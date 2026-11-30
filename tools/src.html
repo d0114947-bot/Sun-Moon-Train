@@ -9509,7 +9509,7 @@ const SL3D=(()=>{
      float n=vn3(d*2.2)*.6+vn3(d*5.)*.3+vn3(d*11.)*.1;
      vec3 base=mix(vec3(.0015,.002,.008),vec3(.012,.014,.05),smoothstep(-.6,.05,up)*(1.-smoothstep(.05,.9,up))+.25);
      vec3 neb=mix(vec3(.02,.03,.11),vec3(.06,.025,.12),vn3(d*1.3+3.));
-     neb=mix(neb,vec3(.03,.06,.14),moon*.5);
+     neb=mix(neb,vec3(.07,.04,.16),moon*.7);
      vec3 col=base+neb*smoothstep(.45,.85,n)*1.2;
      col+=vec3(.06,.05,.09)*exp(-abs(up)*9.)*.6;   /* 地平線一圈淡淡的光 */
      float s=stars(d,260.,.93)*1.6+stars(d,110.,.975)*2.6+stars(d,520.,.9)*.7;
@@ -9537,9 +9537,16 @@ const SL3D=(()=>{
      vec3 Rf=reflect(-V,N);
      vec3 skyc=mix(vec3(.02,.025,.07),vec3(.004,.006,.02),smoothstep(0.,.5,Rf.y));
      float sp=pow(max(dot(Rf,sun),0.),900.)*60.+pow(max(dot(Rf,sun),0.),60.)*.6;
-     vec3 deep=mix(vec3(.004,.018,.06),vec3(.004,.03,.07),moon);
-     vec3 col=deep*(.55+.45*max(N.y,0.))+skyc*fr*1.4+vec3(1.,.8,.55)*sp*mix(1.,.5,moon);
+     vec3 deep=vec3(.004,.018,.06);
+     vec3 col=deep*(.55+.45*max(N.y,0.))+skyc*fr*1.4+mix(vec3(1.,.8,.55),vec3(.75,.8,1.),moon)*sp*mix(1.,.6,moon);
      col+=vec3(.01,.03,.09)*.12;
+     if(moon>.01){                                      /* 月界：海面下流動的發光紋路（從水面下透上來，越遠越淡） */
+      vec2 m=p*.012+vec2(t*.006,-t*.004);
+      float v1=abs(vn(m)*2.-1.), v2=abs(vn(m*2.7+11.)*2.-1.);
+      float vein=smoothstep(.035,0.,v1)*.9+smoothstep(.025,0.,v2)*.5;
+      float pulse=.55+.45*sin(t*.7+p.x*.004+p.y*.003);
+      float under=(1.-fr)*exp(-dist/2600.)*edge;
+      col+=mix(vec3(.02,.6,.85),vec3(.45,.3,1.),vn(m*.5+3.))*vein*pulse*under*moon; }
      gl_FragColor=vec4(col,1.); ${TAIL} }`.replace(/EDGE_Z/g,EDGE.toFixed(1))}));
   scene.add(ocean);
   /* ---- 斷口的發光水線 ---- */
@@ -9553,7 +9560,7 @@ const SL3D=(()=>{
    cg.rotateY(Math.PI); cg.translate(0,0,-EDGE-3); cg.computeVertexNormals();
    const cliff=new T.Mesh(cg,new T.MeshStandardMaterial({color:new T.Color(.045,.04,.045),roughness:.95,flatShading:true}));
    scene.add(cliff); }
-  /* ---- 瀑布：整片沿拋物線落進太空，越往下越透明、散成光 ---- */
+  /* ---- 瀑布：整片沿拋物線落進太空；紋路是月光粼粼的光，緩慢往上升（不是往下墜），越往下越淡 ---- */
   { const NX=400, NT=48, pos=[], uv=[], idx=[];
    for(let j=0;j<=NT;j++){ const t=j/NT; for(let i=0;i<=NX;i++){ pos.push(-WIDE+2*WIDE*i/NX,.25-FALL*t*t,-EDGE-OUT*t); uv.push(i/NX,t); } }
    for(let j=0;j<NT;j++) for(let i=0;i<NX;i++){ const a=j*(NX+1)+i; idx.push(a,a+1,a+NX+2,a,a+NX+2,a+NX+1); }
@@ -9562,26 +9569,33 @@ const SL3D=(()=>{
     vertexShader:`varying vec2 vU; varying vec3 vW; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader:`varying vec2 vU; varying vec3 vW; uniform float t; uniform float moon; ${NOISE}
      void main(){ float y=vU.y*${FALL}.;
-      float n=vn(vec2(vW.x*.45,(y-t*55.)*.018))*.65+vn(vec2(vW.x*1.3,(y-t*70.)*.05))*.35;
-      float a=smoothstep(.38,.78,n)*.85+.1;
-      float fade=1.-smoothstep(.12,1.,vU.y); float top=smoothstep(.03,0.,vU.y);
-      vec3 c=mix(vec3(.75,.85,1.),vec3(.6,.75,1.15),moon)*(1.6*a+.2)+vec3(1.,.95,.85)*top*2.;
-      gl_FragColor=vec4(c,clamp((a*.9+top)*fade,0.,1.)); ${TAIL} }`}));
+      float yy=y+t*9.;                                   /* 紋路往上漂（深度變小＝往上） */
+      float r1=vn(vec2(vW.x*.1,yy*.6)), r2=vn(vec2(vW.x*.26+7.,yy*1.3+t*.25));
+      float rip=pow(max(r1*r2*2.4-.95,0.),1.5)*7.;        /* 橫向拉長的粼粼波光 */
+      vec2 gq=vec2(vW.x*.35,yy*.55), id=floor(gq), fq=fract(gq)-.5; float h=h21(id);
+      float tw=pow(.5+.5*sin(t*(1.2+h*2.5)+h*60.),8.);
+      float sp=step(.9,h)*smoothstep(.35,0.,length(fq*vec2(1.,2.2)))*tw*2.5;   /* 一閃一閃的光點 */
+      float sheet=.55+.2*vn(vec2(vW.x*.02,yy*.03));      /* 深藍的水幕本體（擋住後面的岩壁） */
+      float gl=rip+sp;
+      float fade=1.-smoothstep(.15,1.,vU.y); float top=smoothstep(.03,0.,vU.y)*.6;
+      vec3 deep=mix(vec3(.012,.035,.1),vec3(.03,.03,.11),moon)*(.8+.6*vn(vec2(vW.x*.05,yy*.08)));
+      vec3 c=deep+mix(vec3(.78,.86,1.),vec3(.8,.76,1.05),moon)*gl*1.8+vec3(.9,.95,1.)*top*1.5;
+      gl_FragColor=vec4(c,clamp((sheet+gl+top)*fade,0.,1.)); ${TAIL} }`}));
    fall.renderOrder=2; scene.add(fall); }
-  /* ---- 瀑布底部散開的水光 ---- */
+  /* ---- 瀑布前緩緩往上飄的光點 ---- */
   { const N=7000, p=new Float32Array(N*3), ph=new Float32Array(N);
-   for(let i=0;i<N;i++){ p[i*3]=(Math.random()*2-1)*7000; p[i*3+1]=-260-Math.random()*260; p[i*3+2]=-EDGE-70-Math.random()*90; ph[i]=Math.random(); }
+   for(let i=0;i<N;i++){ p[i*3]=(Math.random()*2-1)*7000; p[i*3+1]=-560+Math.random()*120; p[i*3+2]=-EDGE-60-Math.random()*90; ph[i]=Math.random(); }
    const sg=new T.BufferGeometry(); sg.setAttribute('position',new T.BufferAttribute(p,3)); sg.setAttribute('ph',new T.BufferAttribute(ph,1));
    const spray=new T.Points(sg,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:U,
-    vertexShader:`attribute float ph; uniform float t; varying float vA; void main(){ vec3 q=position; float k=fract(ph+t*.035);
-     q.y-=k*320.; q.z-=k*60.; q.x+=sin(t*.5+ph*30.)*4.; vA=sin(k*3.1416)*(.6+.4*sin(t*2.+ph*50.));
+    vertexShader:`attribute float ph; uniform float t; varying float vA; void main(){ vec3 q=position; float k=fract(ph+t*.018);
+     q.y+=k*420.; q.z+=k*45.; q.x+=sin(t*.5+ph*30.)*4.; vA=sin(k*3.1416)*(.6+.4*sin(t*2.+ph*50.));
      vec4 mv=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*mv; gl_PointSize=clamp(2600./-mv.z,1.,9.); }`,
     fragmentShader:`varying float vA; uniform float moon; void main(){ float r=length(gl_PointCoord-.5); float a=smoothstep(.5,0.,r)*vA;
-     gl_FragColor=vec4(mix(vec3(1.,.85,.6),vec3(.6,.8,1.),moon)*a,a); }`}));
+     gl_FragColor=vec4(mix(vec3(.85,.9,1.),vec3(.8,.75,1.),moon)*a,a); }`}));
    spray.frustumCulled=false; scene.add(spray); }
   /* ---- 燈光 ---- */
-  const sl=new T.DirectionalLight(new T.Color(1,.72,.38),2.6); sl.position.copy(SUN).multiplyScalar(1000); scene.add(sl);
-  const ml=new T.DirectionalLight(new T.Color(.55,.6,1),.5); ml.position.set(-600,600,800); scene.add(ml);
+  const sl=LT.sun=new T.DirectionalLight(new T.Color(1,.72,.38),2.6); sl.position.copy(SUN).multiplyScalar(1000); scene.add(sl);
+  const ml=LT.moon=new T.DirectionalLight(new T.Color(.55,.6,1),.5); ml.position.set(-600,600,800); scene.add(ml);
   scene.add(new T.HemisphereLight(new T.Color(.15,.18,.4),new T.Color(.02,.03,.08),.6));
   /* ---- 碎石（Blender 匯出的位置；共用 6 種岩塊） ---- */
   const L=SL3D_LAYOUT||{deb:[],st:[],pal:[],sh:[]}, dummy=new T.Object3D();
@@ -9604,15 +9618,15 @@ const SL3D=(()=>{
    updStones(0); }
   /* ---- 行星、衛星、太陽 ---- */
   const ball=(r,pos,col,em,ei)=>{ const m=new T.Mesh(new T.SphereGeometry(r,64,32),new T.MeshStandardMaterial({color:col,emissive:em||new T.Color(0,0,0),emissiveIntensity:ei||0,roughness:.6})); m.position.set(...pos); scene.add(m); return m; };
-  ball(1680,[7000,2200,-13600],new T.Color(.08,.25,.6),new T.Color(.1,.3,.8),.35);
+  LT.planet=ball(1680,[7000,2200,-13600],new T.Color(.08,.25,.6),new T.Color(.1,.3,.8),.35);
   ball(60,[900,700,-2200],new T.Color(.5,.45,.38));
   ball(30,[2600,-900,-4800],new T.Color(.45,.42,.4));
   { const sd=new T.Mesh(new T.SphereGeometry(80,32,16),new T.MeshBasicMaterial({color:new T.Color(4,3,1.8)})); sd.position.set(1400,60,-3000); scene.add(sd);
    const cv=document.createElement('canvas'); cv.width=cv.height=128; const x=cv.getContext('2d'), gr=x.createRadialGradient(64,64,0,64,64,64);
    gr.addColorStop(0,'rgba(255,220,160,.9)'); gr.addColorStop(.2,'rgba(255,190,120,.35)'); gr.addColorStop(1,'rgba(255,170,100,0)'); x.fillStyle=gr; x.fillRect(0,0,128,128);
-   const glow=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),blending:T.AdditiveBlending,depthWrite:false,transparent:true})); glow.scale.set(1400,1400,1); glow.position.copy(sd.position); scene.add(glow); }
+   const glow=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),blending:T.AdditiveBlending,depthWrite:false,transparent:true})); glow.scale.set(1400,1400,1); glow.position.copy(sd.position); scene.add(glow); LT.sd=sd; LT.glow=glow; }
  }
- let SD=null;
+ let SD=null; const LT={};
  function updStones(t){ const d=SD||(SD=new T3.Object3D());
   for(const g of stones){ g.list.forEach((s,i)=>{ d.position.set(s.p[0],s.p[1]+Math.sin(t*.3+s.ph)*Math.max(1.5,s.s*.35),s.p[2]); d.rotation.set(s.r[0],s.r[1]+t*s.sp,s.r[2]); d.scale.set(s.s,s.sy,s.s); d.updateMatrix(); g.im.setMatrixAt(i,d.matrix); }); g.im.instanceMatrix.needsUpdate=true; } }
  function attach(el){ host=el; if(!R||!el) return; const c=R.domElement; if(c.parentNode!==el) el.insertBefore(c,el.firstChild); }
@@ -9622,6 +9636,8 @@ const SL3D=(()=>{
   cam.position.set(C.x,C.y,-C.z); cam.rotation.set(0,-C.yaw,0); cam.updateMatrixWorld(true);
   const n=1, f=C.f; cam.projectionMatrix.makePerspective(-(W/2)/f*n,(W/2)/f*n,C.hy/f*n,-(H-C.hy)/f*n,n,150000); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   sky.position.copy(cam.position); U.t.value=t; U.moon.value+=(((state&&state.world&&state.world.dimension==='moon')?1:0)-U.moon.value)*.05;
+  const mo=U.moon.value; if(LT.sun){ LT.sun.intensity=2.6*(1-mo*.85); LT.moon.intensity=.5+mo*1.3; LT.planet.material.emissiveIntensity=.35+mo*.6;
+   LT.sd.visible=mo<.98; LT.sd.scale.setScalar(1-mo*.9); LT.glow.material.opacity=1-mo; }   /* 月界：太陽隱去、光變冷、行星亮起 */
   updStones(t); R.render(scene,cam); return true; }
  /* 邊界：飛不過去、掉不下去。斷口以外沒有海面托住，可以沿著瀑布往下飛，到瀑布結尾為止 */
  function bound(P){ if(!ready) return null; let hit=null;
