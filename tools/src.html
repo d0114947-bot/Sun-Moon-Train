@@ -9618,9 +9618,41 @@ const SL3D=(()=>{
    updStones(0); }
   /* ---- 行星、衛星、太陽 ---- */
   const ball=(r,pos,col,em,ei)=>{ const m=new T.Mesh(new T.SphereGeometry(r,64,32),new T.MeshStandardMaterial({color:col,emissive:em||new T.Color(0,0,0),emissiveIntensity:ei||0,roughness:.6})); m.position.set(...pos); scene.add(m); return m; };
-  LT.planet=ball(1680,[7000,2200,-13600],new T.Color(.08,.25,.6),new T.Color(.1,.3,.8),.35);
-  ball(60,[900,700,-2200],new T.Color(.5,.45,.38));
-  ball(30,[2600,-900,-4800],new T.Color(.45,.42,.4));
+  /* ---- 月亮：有坑洞的 3D 月球。原本的世界＝月亮本體的灰色；月界＝被光照成紫紅色的漸層 ---- */
+  { const tw=1024, th=512, ca=document.createElement('canvas'), ch=document.createElement('canvas'); ca.width=ch.width=tw; ca.height=ch.height=th;
+   const xa=ca.getContext('2d'), xh=ch.getContext('2d'); let sd=7;
+   const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+   xa.fillStyle='rgb(150,148,145)'; xa.fillRect(0,0,tw,th); xh.fillStyle='rgb(128,128,128)'; xh.fillRect(0,0,tw,th);
+   const blob=(x,cx,cy,rx,ry,col)=>{ for(const ox of [-tw,0,tw]){ x.save(); x.translate(cx+ox,cy); x.scale(1,ry/rx); const g=x.createRadialGradient(0,0,0,0,0,rx); g.addColorStop(0,col); g.addColorStop(1,col.replace(/[\d.]+\)$/,'0)')); x.fillStyle=g; x.beginPath(); x.arc(0,0,rx,0,7); x.fill(); x.restore(); } };
+   for(let i=0;i<500;i++){ const v=rnd()<.5?'255,255,255':'0,0,0'; blob(xa,rnd()*tw,rnd()*th,6+rnd()*40,4+rnd()*25,`rgba(${v},${.05+rnd()*.06})`); }   /* 表面的斑駁 */
+   for(let i=0;i<14;i++){ const cy=th*(.25+rnd()*.5), r=40+rnd()*110; blob(xa,rnd()*tw,cy,r*1.4,r*.8,`rgba(55,55,60,${.35+rnd()*.25})`); }   /* 暗色的月海 */
+   for(let i=0;i<420;i++){ const cy=th*(.06+rnd()*.88), lat=(cy/th-.5)*Math.PI, r=(rnd()<.85?2+rnd()*9:10+rnd()*30), sx=1/Math.max(.25,Math.cos(lat)), cx=rnd()*tw;   /* 坑洞 */
+    for(const ox of [-tw,0,tw]){ for(const [x,floor,rim] of [[xa,'rgba(70,68,66,.55)','rgba(225,222,215,.5)'],[xh,'rgba(40,40,40,.9)','rgba(225,225,225,.9)']]){
+     x.save(); x.translate(cx+ox,cy); x.scale(sx,1);
+     let g=x.createRadialGradient(0,0,0,0,0,r); g.addColorStop(0,floor); g.addColorStop(.72,floor); g.addColorStop(.86,rim); g.addColorStop(1,rim.replace(/[\d.]+\)$/,'0)'));
+     x.fillStyle=g; x.beginPath(); x.arc(0,0,r,0,7); x.fill(); x.restore(); } } }
+   const mapA=new T.CanvasTexture(ca), mapH=new T.CanvasTexture(ch); mapA.colorSpace=T.SRGBColorSpace; mapA.wrapS=mapH.wrapS=T.RepeatWrapping; mapA.anisotropy=mapH.anisotropy=4;
+   const mm=new T.ShaderMaterial({uniforms:{mapA:{value:mapA},mapH:{value:mapH},moon:U.moon,L:{value:new T.Vector3(-.55,.45,1).normalize()},Lm:{value:new T.Vector3(.85,.25,.6).normalize()}},
+    vertexShader:`varying vec2 vU; varying vec3 vW; varying vec3 vN; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader:`varying vec2 vU; varying vec3 vW; varying vec3 vN; uniform sampler2D mapA; uniform sampler2D mapH; uniform float moon; uniform vec3 L; uniform vec3 Lm;
+     vec3 bumpN(vec3 n){ vec2 dx=dFdx(vU), dy=dFdy(vU); float h=texture2D(mapH,vU).r, s=3.;
+      vec2 dH=vec2(texture2D(mapH,vU+dx).r-h,texture2D(mapH,vU+dy).r-h)*s;
+      vec3 sx=dFdx(vW), sy=dFdy(vW), r1=cross(sy,n), r2=cross(n,sx); float det=dot(sx,r1);
+      vec3 g=sign(det)*(dH.x*r1+dH.y*r2); return normalize(abs(det)*n-g); }
+     void main(){ vec3 n=bumpN(normalize(vN)); vec3 alb=texture2D(mapA,vU).rgb;
+      float d=max(dot(n,L),0.), wrap=smoothstep(-.25,.6,dot(n,L));
+      vec3 day=alb*(vec3(1.,.98,.95)*d*1.5+vec3(.05,.055,.07));                       /* 月亮本體的灰色 */
+      float dm=max(dot(n,Lm),0.), gm=smoothstep(-.35,1.,dot(n,Lm));
+      vec3 lit=mix(vec3(.3,.07,.75),vec3(1.35,.25,.6),gm);                              /* 紫→紫紅的漸層光 */
+      vec3 mn=alb*(lit*(dm*2.4+.22)+vec3(.06,.02,.12));
+      float rim=pow(1.-max(dot(normalize(vN),normalize(cameraPosition-vW)),0.),3.);
+      mn+=vec3(1.,.3,.75)*rim*.5*gm;
+      gl_FragColor=vec4(mix(day,mn,moon),1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+     }`});
+   const moonBall=(r,pos,ry)=>{ const m=new T.Mesh(new T.SphereGeometry(r,96,48),mm); m.position.set(...pos); m.rotation.y=ry; scene.add(m); return m; };
+   LT.planet=moonBall(1680,[7000,2200,-13600],.4); moonBall(60,[900,700,-2200],2.1); moonBall(30,[2600,-900,-4800],4.3); }
   { const sd=new T.Mesh(new T.SphereGeometry(80,32,16),new T.MeshBasicMaterial({color:new T.Color(4,3,1.8)})); sd.position.set(1400,60,-3000); scene.add(sd);
    const cv=document.createElement('canvas'); cv.width=cv.height=128; const x=cv.getContext('2d'), gr=x.createRadialGradient(64,64,0,64,64,64);
    gr.addColorStop(0,'rgba(255,220,160,.9)'); gr.addColorStop(.2,'rgba(255,190,120,.35)'); gr.addColorStop(1,'rgba(255,170,100,0)'); x.fillStyle=gr; x.fillRect(0,0,128,128);
@@ -9636,7 +9668,7 @@ const SL3D=(()=>{
   cam.position.set(C.x,C.y,-C.z); cam.rotation.set(0,-C.yaw,0); cam.updateMatrixWorld(true);
   const n=1, f=C.f; cam.projectionMatrix.makePerspective(-(W/2)/f*n,(W/2)/f*n,C.hy/f*n,-(H-C.hy)/f*n,n,150000); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   sky.position.copy(cam.position); U.t.value=t; U.moon.value+=(((state&&state.world&&state.world.dimension==='moon')?1:0)-U.moon.value)*.05;
-  const mo=U.moon.value; if(LT.sun){ LT.sun.intensity=2.6*(1-mo*.85); LT.moon.intensity=.5+mo*1.3; LT.planet.material.emissiveIntensity=.35+mo*.6;
+  const mo=U.moon.value; if(LT.sun){ LT.sun.intensity=2.6*(1-mo*.85); LT.moon.intensity=.5+mo*1.3;
    LT.sd.visible=mo<.98; LT.sd.scale.setScalar(1-mo*.9); LT.glow.material.opacity=1-mo; }   /* 月界：太陽隱去、光變冷、行星亮起 */
   updStones(t); R.render(scene,cam); return true; }
  /* 邊界：飛不過去、掉不下去。斷口以外沒有海面托住，可以沿著瀑布往下飛，到瀑布結尾為止 */
