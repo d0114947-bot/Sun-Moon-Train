@@ -37,6 +37,16 @@ with sync_playwright() as p:
     # 飛出邊界
     ev("Object.assign(SI3D.P,{x:99999,y:-9999,z:99999,vx:0,vy:0,vz:0})"); W(500); P=ev("SI3D.P")
     ok('D1 bounds hold (side / bottom at the star river)',P['x']<=3200 and P['y']>=-200 and P['z']<=7000,P)
+    # 一直往前飛：被柔性邊界擋住
+    ev("closeAll();document.querySelectorAll('#layer .dlg,#layer .cine,#layer .ov').forEach(e=>e.remove())"); W(300)
+    ok('D0 no dialog blocks the flight controls',not ev("!!document.querySelector('#layer .dlg,#layer .cine,#layer .ov')"))
+    ev("Object.assign(SI3D.P,{x:0,y:300,z:6500,yaw:0,pitch:0,vx:0,vy:0,vz:0})"); pg.keyboard.down('w'); pg.keyboard.down('Shift'); W(4000); pg.keyboard.up('Shift'); pg.keyboard.up('w'); P=ev("SI3D.P")
+    ok('D3 flying forward forever stops at the boundary (and was really flying)',6600<P['z']<=6700,P)
+    pg.screenshot(path='si_wall.png')
+    # 一直往下降：停在星河上空
+    ev("Object.assign(SI3D.P,{x:-1200,y:-170,z:600,yaw:0,pitch:0,vx:0,vy:-40,vz:0})"); pg.keyboard.down('c'); W(6000); pg.keyboard.up('c'); P=ev("SI3D.P")
+    ok('D4 descending forever stops above the star river (and really went down)',-190<=P['y']<-170.5,P)
+    pg.screenshot(path='si_floor.png')
     # 站在島上不會穿過去
     ev("Object.assign(SI3D.P,{x:SI3D_LAYOUT.isl[SI3D_LAYOUT.main][0],y:-30,z:SI3D_LAYOUT.isl[SI3D_LAYOUT.main][2]+5,vx:0,vy:0,vz:0})"); W(500); P=ev("SI3D.P")
     ok('D2 cannot be inside an island (pushed out on top)',P['y']>1,P)
