@@ -17,6 +17,10 @@ with sync_playwright() as p:
     ids=ev("hsList('out:starIslands').filter(h=>!h.readout).map(h=>h.id).sort()"); mk=ev("SI3D.marks.map(m=>m.id).sort()")
     ok('A4 every outside hotspot has a 3D marker',ids==mk,(ids,mk))
     pg.screenshot(path='si_start.png')
+    z=ev("SI3D.zoo"); ok('Z1 islands have hills/peaks/valleys/ridges, debris and jumping/flying creatures',set(z['kinds'])>={'hill','peak','valley','ridge'} and len(z['gaz'])>=10 and z['hop']>=15 and z['flock']>=4 and z['dfly']>=20 and z['rays']>=4 and z['debris']>200,z)
+    try: pg.wait_for_function("SI3D.zoo.gaz.some(g=>g[3])",timeout=90000); jumped=True
+    except Exception: jumped=False
+    ok('Z2 a crystal gazelle leaps between islands',jumped)
     # 往前飛：按 W 不會回列車
     pg.keyboard.down('w'); W(1500); pg.keyboard.up('w'); W(300)
     ok('B1 W flies (does not go back to the train)',ev("state.currentPhase")=='outside' and ev("SI3D.on()"))
