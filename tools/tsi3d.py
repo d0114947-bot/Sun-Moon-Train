@@ -21,6 +21,12 @@ with sync_playwright() as p:
     try: pg.wait_for_function("SI3D.zoo.gaz.some(g=>g[3])",timeout=90000); jumped=True
     except Exception: jumped=False
     ok('Z2 a crystal gazelle leaps between islands',jumped)
+    mt=ev("SI3D.maxTop()"); ok('Z3 some mountains are very tall, but still under the ceiling',650<mt<1450,mt)
+    d0=ev("SI3D.dim"); pg.keyboard.press('m')
+    try: pg.wait_for_function(f"Math.abs(SI3D.dim.sun-{1-d0['target']})<.03",timeout=90000)
+    except Exception: pass
+    d1=ev("SI3D.dim"); ok('W1 M switches between 日界 (white) and 月界',d1['target']==1-d0['target'] and abs(d1['sun']-d1['target'])<.03,(d0,d1))
+    if d1['target']==1: pg.keyboard.press('m'); pg.wait_for_function("SI3D.dim.sun<.03",timeout=90000)
     # 往前飛：按 W 不會回列車
     pg.keyboard.down('w'); W(1500); pg.keyboard.up('w'); W(300)
     ok('B1 W flies (does not go back to the train)',ev("state.currentPhase")=='outside' and ev("SI3D.on()"))
