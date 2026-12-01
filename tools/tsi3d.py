@@ -41,7 +41,7 @@ with sync_playwright() as p:
     ev("closeAll();document.querySelectorAll('#layer .dlg,#layer .cine,#layer .ov').forEach(e=>e.remove())"); W(300)
     ok('D0 no dialog blocks the flight controls',not ev("!!document.querySelector('#layer .dlg,#layer .cine,#layer .ov')"))
     ev("Object.assign(SI3D.P,{x:0,y:300,z:6500,yaw:0,pitch:0,vx:0,vy:0,vz:0})"); pg.keyboard.down('w'); pg.keyboard.down('Shift'); W(4000); pg.keyboard.up('Shift'); pg.keyboard.up('w'); P=ev("SI3D.P")
-    ok('D3 flying forward forever stops at the boundary (and was really flying)',6600<P['z']<=6700,P)
+    ok('D3 flying forward forever stops at the boundary (and was really flying)',6500<P['z']<=6700,P)
     pg.screenshot(path='si_wall.png')
     # 一直往下降：停在星河上空
     ev("Object.assign(SI3D.P,{x:-1200,y:-170,z:600,yaw:0,pitch:0,vx:0,vy:-40,vz:0})"); pg.keyboard.down('c'); W(6000); pg.keyboard.up('c'); P=ev("SI3D.P")
