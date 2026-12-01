@@ -11012,7 +11012,7 @@ const TRS3D=(()=>{
  const U={t:{value:0},crack:{value:null},open:{value:0}};
  const P={x:0,y:0,z:0,yaw:Math.PI,pitch:-.05,vx:0,vy:0,vz:0,bst:0};
  const keys={}, tch={mx:0,mz:0,up:0,dn:0}; let drag=null, touchUI=false, marks=[], mkT=0, near=null, warnT=-99, spr=null, sheet=null;
- let SKY=null, BEAM=null, GHOST=null, DIALS=[], CRK=null, EYE=null, SEED=null, hintT=0, hinted=false;
+ let SEA=null, SKY=null, BEAM=null, GHOST=null, DIALS=[], CRK=null, EYE=null, SEED=null, hintT=0, hinted=false;
  /* 任務狀態：idle → open（海裂開、記錄中）→ rise（種子浮上來）→ close */
  const Q={st:'idle',rec:0,need:5,c:[0,0],dir:0,len:300,cool:0,ex:0,seenT:0};
  const want=()=>!failed&&!!SL3D_URL&&(!navigator.webdriver||!!window.TRS3D_TEST);
@@ -11070,7 +11070,10 @@ const TRS3D=(()=>{
  /* ---------- 岩石：形狀和碰撞共用 ---------- */
  const rockF=(nx,ny,nz,s)=>1+.16*Math.sin(nx*3.1+s)*Math.cos(nz*2.7+s*1.7)+.09*Math.sin(nx*7.3-ny*5.1+nz*6.2+s)+.05*Math.sin(nx*15.1+ny*13.7+s*2.3)-(ny<-.2?.15:0);
  /* ---------- 海面高度（給碰撞用；跟海的頂點著色器同一組波） ---------- */
- const WV=[[.012,.004,1.1,.9,0],[-.006,.011,.8,.7,1.7],[.02,-.013,.4,1.4,3.1],[.031,.022,.22,1.9,4.2]];
+ /* 海浪：照插畫——深藍的長浪＋一層層的短浪；ω 取負號 → 浪往回走（時間在這裡倒流） */
+ const WV=[[140,2.4,80,0],[85,1.6,105,1.7],[52,1.0,60,3.1],[31,.6,125,4.2],[19,.35,90,.7],[11,.2,40,2.3]].map(([L,A,ang,ph])=>{ const k=2*Math.PI/L, a=ang*Math.PI/180; return [Math.cos(a)*k,Math.sin(a)*k,A,-Math.sqrt(9.8*k)*.8,ph]; });
+ const WVS=WV.map(w=>{ const k=Math.hypot(w[0],w[1]), Qs=(.55/(k*w[2]*WV.length)).toFixed(4), dx=(w[0]/k).toFixed(4), dz=(w[1]/k).toFixed(4);
+  return `ph=${w[0].toFixed(5)}*p.x+${w[1].toFixed(5)}*p.y+${w[3].toFixed(4)}*t+${w[4].toFixed(2)}; h+=${w[2].toFixed(3)}*sin(ph); dsp+=-${Qs}*${w[2].toFixed(3)}*vec2(${dx},${dz})*cos(ph); g+=${w[2].toFixed(3)}*cos(ph)*vec2(${w[0].toFixed(5)},${w[1].toFixed(5)});`; }).join('');
  const seaH=(x,z)=>{ let h=0; for(const w of WV) h+=w[2]*Math.sin(w[0]*x+w[1]*z+w[3]*T+w[4]); return h; };
  function physics(dt){ const i=input(), MS=26, MV=12;
   P.bst+=((i.b&&(i.f||i.s)?1:0)-P.bst)*(1-Math.exp(-dt*3));
@@ -11238,32 +11241,50 @@ const TRS3D=(()=>{
   const L1=new T.DirectionalLight(new T.Color(1,.72,.5),1.5); L1.position.set(0,120,-1000); scene.add(L1);
   const L2=new T.DirectionalLight(new T.Color(.62,.55,1),.55); L2.position.set(300,700,500); scene.add(L2);
   scene.add(new T.HemisphereLight(new T.Color(.42,.3,.6),new T.Color(.12,.07,.2),.55));
-  /* ---------- 海：倒著走的浪、細細的金色時間紋、暮光的倒影；裂開的地方挖空 ---------- */
-  { const WVs=WV.map(w=>`h+=${w[2].toFixed(3)}*sin(${w[0]}*p.x+${w[1]}*p.y+${w[3]}*t+${w[4]}); g+=${w[2].toFixed(3)}*cos(${w[0]}*p.x+${w[1]}*p.y+${w[3]}*t+${w[4]})*vec2(${w[0]},${w[1]});`).join('');
+  /* ---------- 海：照插畫的質感和顏色——深海軍藍、浪頭是透明的青綠色玻璃水、細碎的波紋與高光、細細的白色裂紋；浪往回走；裂開的地方挖空 ---------- */
+  { const WVs=WVS;
    const mat=new T.ShaderMaterial({uniforms:U,transparent:false,
-    vertexShader:`uniform float t; varying vec3 vW; varying vec3 vN; varying float vH; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 p=w.xz; float h=0.; vec2 g=vec2(0.);
-     float fade=1.-smoothstep(1800.,3200.,length(p-vec2(0.,-500.))); ${WVs} w.y+=h*fade; vH=h; vW=w.xyz; vN=normalize(vec3(-g.x*fade,1.,-g.y*fade)); gl_Position=projectionMatrix*viewMatrix*w; }`,
+    vertexShader:`uniform float t; varying vec3 vW; varying vec3 vN; varying float vH; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 p=w.xz; float h=0., ph; vec2 g=vec2(0.), dsp=vec2(0.);
+     float fade=1.-smoothstep(650.,950.,length(p-cameraPosition.xz)); ${WVs} w.y+=h*fade; w.xz+=dsp*fade; vH=h*fade; vW=w.xyz; vN=normalize(vec3(-g.x*fade,1.,-g.y*fade)); gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader:`uniform float t; uniform vec4 crack; uniform float open; varying vec3 vW; varying vec3 vN; varying float vH; ${NOISE}
      float crW(float a){ float u=a/(crack.w*.5); if(abs(u)>=1.) return 0.; return 30.*pow(1.-u*u,.6)*(1.+.22*sin(a*.21+1.3)+.12*sin(a*.67)); }
+     vec2 vor(vec2 x){ vec2 n=floor(x), f=fract(x); float d1=8., d2=8.;
+      for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(i,j), o=vec2(h21(n+g),h21(n+g+9.1)); float d=length(g+o-f); if(d<d1){ d2=d1; d1=d; } else if(d<d2) d2=d; } return vec2(d1,d2); }
+     vec2 dn(vec2 q){ float e=.35; return vec2(vn(q+vec2(e,0.))-vn(q-vec2(e,0.)),vn(q+vec2(0.,e))-vn(q-vec2(0.,e)))/(2.*e); }
      void main(){
       vec2 dv=vW.xz-crack.xy; float ca=cos(crack.z), sa=sin(crack.z), a=dv.x*sa+dv.y*ca, b=dv.x*ca-dv.y*sa;
       float jag=(vn(vec2(a*.35,1.))-.5)*2.*open, edge=crW(a)*open+jag;
       if(open>.01&&abs(b)<edge) discard;
-      vec3 V=normalize(cameraPosition-vW); vec2 q=vW.xz*.04+vec2(vn(vW.xz*.004)*3.,0.); vec3 N=normalize(vN+vec3((vn(q)-.5)*.25,0.,(vn(q+7.)-.5)*.25));
-      float fr=pow(1.-max(dot(N,V),0.),4.)*.9+.04; vec3 R=reflect(-V,N); vec3 S=normalize(vec3(${DUSK}));
-      float sd=dot(R,S); vec3 sk=mix(vec3(.12,.06,.2),vec3(.62,.3,.36),smoothstep(-.1,.3,1.-abs(R.y)*3.))+vec3(1.,.55,.3)*pow(max(sd,0.),12.);
-      vec3 col=mix(vec3(.04,.028,.11),sk,fr);
-      col+=vec3(1.,.75,.45)*pow(max(sd,0.),400.)*3.;   /* 暮光在海面上的一條亮路 */
-      /* 時間紋：細細的金線，慢慢往回流；只有一部分會亮 */
-      vec2 tp=vW.xz*.012+vec2(0.,t*.02); float nl=vn(tp*1.6)*.6+vn(tp*3.7)*.4, ln=1.-smoothstep(0.,.035,abs(fract(nl*5.)-.5)); float mk=smoothstep(.55,.72,vn(vW.xz*.0045+vec2(t*.01,0.)));
-      col+=vec3(1.,.78,.45)*ln*mk*.9;
-      col+=vec3(.55,.5,.8)*smoothstep(.9,1.6,vH)*.35;   /* 浪頂的泡沫 */
-      /* 裂縫邊緣：一圈銀色的光 */
-      if(open>.01){ float e=abs(b)-edge; col+=vec3(.75,.82,1.)*(1.-smoothstep(0.,6.,e))*open*1.4*step(abs(a),crack.w*.5+8.); }
-      float dist=length(cameraPosition-vW); col=mix(col,vec3(.36,.17,.32),smoothstep(1500.,6000.,dist));
+      float dist=length(cameraPosition-vW), near=1.-smoothstep(300.,1400.,dist);
+      vec3 V=normalize(cameraPosition-vW), S=normalize(vec3(${DUSK}));
+      /* 細碎的波紋：三層往回流的小波 */
+      vec2 q=vW.xz; vec2 gr=dn(q*.16+vec2(0.,t*.12))*.5+dn(q*.42+vec2(t*.1,-t*.05))*.3+dn(q*1.1-vec2(t*.2,0.))*.2;
+      vec3 N=normalize(vN+vec3(gr.x,0.,gr.y)*(.55*near+.12));
+      float ndv=max(dot(N,V),0.), fr=.02+.98*pow(1.-ndv,5.);
+      vec3 R=reflect(-V,N); R.y=abs(R.y); float sd=max(dot(R,S),0.);
+      /* 水體：深海軍藍 → 浪頭變成透光的青綠 */
+      float crest=smoothstep(.8,5.,vH), slope=1.-N.y;
+      vec3 deep=vec3(.006,.026,.065), mid=vec3(.016,.075,.15), teal=vec3(.04,.30,.34);
+      vec3 body=mix(deep,mid,smoothstep(-3.,2.5,vH)+slope*.6);
+      body=mix(body,teal,clamp(crest*.85+slope*crest*1.5,0.,1.)*(.55+.45*pow(max(dot(-V,S)*.5+.5,0.),2.)));
+      /* 倒影：天空偏灰藍、暮色那邊帶一點暖光 */
+      vec3 sky=mix(vec3(.1,.14,.22),vec3(.3,.33,.44),smoothstep(0.,.35,R.y))+vec3(.9,.55,.4)*pow(sd,8.)*.25;
+      vec3 col=mix(body,sky,fr*.55);
+      col+=vec3(1.,.92,.85)*(pow(sd,700.)*7.+pow(sd,90.)*.35);   /* 波紋上一顆顆的高光 */
+      col+=vec3(.75,.92,.95)*smoothstep(.55,1.,slope*crest*2.)*.35;   /* 浪頭透光的地方 */
+      /* 浪頂的白：一絲一絲，不是一大片 */
+      float fm=smoothstep(3.2,5.2,vH)*smoothstep(.55,.75,vn(q*.35+vec2(t*.15,0.)));
+      col=mix(col,vec3(.82,.9,.94),fm*.6);
+      /* 海面上細細的白色裂紋（時間的裂痕）：一段一段，近看清楚、遠了淡掉 */
+      vec2 wq=q*.011+vec2(vn(q*.004),vn(q*.004+5.))*.6; vec2 vd=vor(wq); float ev=vd.y-vd.x, ln=1.-smoothstep(0.,fwidth(ev)*.9+.0004,ev);
+      float lm=smoothstep(.5,.66,vn(q*.003+3.))*(1.-smoothstep(500.,1500.,dist));
+      col=mix(col,vec3(.8,.9,.96),ln*lm*.6);
+      /* 裂縫邊緣：一圈細細的白邊，往裡面是深色 */
+      if(open>.01){ float e=abs(b)-edge, on=step(abs(a),crack.w*.5+6.); col=mix(col,vec3(.85,.92,1.),(1.-smoothstep(0.,.7,e))*open*on*.6); col*=1.-.45*(1.-smoothstep(0.,10.,e))*open*on; }
+      col=mix(col,vec3(.34,.27,.40),smoothstep(1500.,6000.,dist));
       gl_FragColor=vec4(col,1.); ${TAIL} }`});
-   const near=new T.Mesh(new T.PlaneGeometry(6400,6400,320,320),mat); near.rotation.x=-Math.PI/2; near.position.set(0,0,-500); scene.add(near);
-   const far=new T.Mesh(new T.PlaneGeometry(90000,90000,2,2),mat); far.rotation.x=-Math.PI/2; far.position.y=-1.6; scene.add(far); }
+   const near=new T.Mesh(new T.PlaneGeometry(2000,2000,400,400),mat); near.rotation.x=-Math.PI/2; near.frustumCulled=false; scene.add(near); SEA=near;   /* 每格 5 公尺，跟著鏡頭走 */
+   const far=new T.Mesh(new T.PlaneGeometry(90000,90000,2,2),mat); far.rotation.x=-Math.PI/2; far.position.y=-.25; scene.add(far); }
   /* ---------- 月亮：坑坑巴巴，像真的（碗形的坑、隆起的坑緣、暗色的月海） ---------- */
   { const moonMat=new T.ShaderMaterial({fog:false,uniforms:{L:{value:new T.Vector3(-.5,.45,.75).normalize()}},
     vertexShader:`varying vec3 vP; varying vec3 vNw; void main(){ vP=normalize(position); vNw=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -11334,9 +11355,10 @@ const TRS3D=(()=>{
     fragmentShader:`uniform float t; varying vec3 vN; varying vec3 vW; varying float vY; ${NOISE}
      void main(){ vec3 V=normalize(cameraPosition-vW), N=normalize(vN); if(!gl_FrontFacing) N=-N; float f=1.-abs(dot(N,V)), fr=pow(f,2.);
       vec3 R=reflect(-V,N); vec3 S=normalize(vec3(${DUSK})); float sd=max(dot(R,S),0.);
-      vec3 col=vec3(.45,.45,.85)*.18+vec3(.72,.78,1.)*fr*.75+vec3(1.,.7,.45)*pow(sd,30.)*1.2;
-      float cau=smoothstep(.62,.7,vn(vW.xz*.25+vec2(vY*.3,t*.05)))*.25; col+=vec3(.85,.85,1.)*cau;
-      float a=mix(.1,.7,smoothstep(.25,1.,f))+cau*.25; gl_FragColor=vec4(col,a); ${TAIL} }`});
+      float th=smoothstep(.0,.6,f);
+      vec3 col=mix(vec3(.05,.30,.34),vec3(.30,.66,.70),th)*.75+vec3(.85,.95,1.)*pow(f,3.5)*.9+vec3(1.,.9,.8)*pow(sd,60.)*1.4;
+      float cau=smoothstep(.6,.68,vn(vec2(vW.x*.22+vY*.15,vW.z*.22)+vec2(t*.05,vY*.08)))*.35; col+=vec3(.8,.95,1.)*cau;   /* 玻璃水裡的波紋光 */
+      float a=mix(.32,.92,smoothstep(.2,.95,f))+cau*.2; gl_FragColor=vec4(col,a); ${TAIL} }`});
    const PR=[[-26,-1],[-18,3],[-11,9],[-5,17],[-1,25],[2,32],[5,37],[9,39.5],[13,38],[16,34],[17,29],[15.5,25],[12.5,22.5],[10,22.5]];
    const memM=new T.MeshBasicMaterial({color:new T.Color(1,.86,.62),transparent:true,opacity:.55,depthWrite:false,fog:false}), memT=new T.MeshBasicMaterial({color:new T.Color(.95,.96,1),transparent:true,opacity:.8,depthWrite:false,fog:false});
    WAVES.forEach((w,wi)=>{ const H=w.H, NX=56, NP=PR.length, pos=[], idx=[];
@@ -11404,14 +11426,14 @@ const TRS3D=(()=>{
   /* ---------- 裂開的海：兩面垂直的「海的斷面」＋深處的銀色裂縫＋銀瞳長肢獸的黑影 ---------- */
   { CRK=new T.Group(); CRK.visible=false; scene.add(CRK); const NS=80, DEP=170;
    const wallM=new T.ShaderMaterial({uniforms:U,transparent:true,side:T.DoubleSide,depthWrite:true,
-    vertexShader:`uniform float open; varying vec3 vL; varying vec3 vW; void main(){ vec3 p=position; p.x*=open; vL=p; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    vertexShader:`uniform float t; uniform float open; varying vec3 vL; varying vec3 vW; void main(){ vec3 q0=position; q0.x*=open; vL=q0; vec4 w=modelMatrix*vec4(q0,1.); vec2 p=w.xz; float h=0., ph; vec2 g=vec2(0.), dsp=vec2(0.); ${WVS} if(position.y>0.) w.y+=h; vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader:`uniform float t; uniform float open; varying vec3 vL; varying vec3 vW; ${NOISE}
      void main(){ float d=clamp(-vL.y/${DEP}.,0.,1.);
-      vec3 col=mix(vec3(.1,.08,.26),vec3(.008,.006,.03),pow(d,.5));
-      col+=vec3(.25,.22,.5)*(.5+.5*sin(vL.y*.9+vn(vec2(vL.z*.04,vL.y*.1))*4.))*.12*(1.-d);   /* 一層一層的水 */
-      float sk=vn(vec2(vL.z*.35,vL.y*.03+t*.25)); col+=vec3(.55,.62,1.)*smoothstep(.78,.86,sk)*.35*(1.-d*.6);   /* 往上浮的細光絲（時間在這裡往回流） */
-      col+=vec3(.8,.85,1.)*(1.-smoothstep(0.,1.8,-vL.y))*.9;   /* 斷面的頂端：細細的銀邊 */
-      gl_FragColor=vec4(col,.96); ${TAIL} }`});
+      vec3 col=mix(vec3(.012,.05,.085),vec3(.003,.009,.018),smoothstep(0.,.3,d)); col=mix(col,vec3(0.,.002,.006),smoothstep(.35,.9,d));   /* 越往下越黑 */
+      col+=vec3(.04,.16,.2)*(.5+.5*sin(vL.y*.7+vn(vec2(vL.z*.05,vL.y*.08))*5.))*.25*(1.-smoothstep(0.,.3,d));   /* 斷面上一層層的水紋 */
+      float sk=vn(vec2(vL.z*.3,vL.y*.03+t*.2)); col+=vec3(.2,.45,.5)*smoothstep(.8,.88,sk)*.18*(1.-d);   /* 很淡的、往上浮的光絲 */
+      col=mix(col,vec3(.8,.92,.98),(1.-smoothstep(0.,.35,-vL.y))*.35);   /* 斷口最上面：細細的白邊 */
+      gl_FragColor=vec4(col,1.); ${TAIL} }`});
    for(const s of [-1,1]){ const pos=[], idx=[];
     for(let i=0;i<=NS;i++){ const a=(i/NS-.5)*Q.len, w=(crW(a)+1.2)*s; for(const y of [.6,-DEP*.35,-DEP]) pos.push(w*(y<-1?.88+.12*(1+y/DEP):1)+(y<-1?Math.sin(a*.3+y)*1.5*s:0),y,a); }
     for(let i=0;i<NS;i++) for(let k=0;k<2;k++){ const a=i*3+k; idx.push(a,a+3,a+4,a,a+4,a+1); }
@@ -11422,9 +11444,9 @@ const TRS3D=(()=>{
    const fl=new T.Mesh(new T.PlaneGeometry(80,Q.len),new T.ShaderMaterial({uniforms:U,
     vertexShader:`uniform float open; varying vec2 vU; void main(){ vU=uv; vec3 p=position; p.x*=open; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
     fragmentShader:`uniform float t; varying vec2 vU; ${NOISE} void main(){ float c=abs(vU.x-.5+(vn(vec2(vU.y*14.,1.))-.5)*.08); float g=exp(-c*90.)*2.+exp(-c*14.)*.35;
-     vec3 col=vec3(.01,.008,.03)+vec3(.75,.85,1.)*g*(.8+.2*sin(t*2.+vU.y*20.)); gl_FragColor=vec4(col,1.); ${TAIL} }`}));
+     vec3 col=vec3(0.,.002,.006)+vec3(.6,.75,.85)*g*.45*(.8+.2*sin(t*2.+vU.y*20.)); gl_FragColor=vec4(col,1.); ${TAIL} }`}));
    fl.rotation.x=-Math.PI/2; fl.position.y=-DEP; CRK.add(fl);
-   const fog=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(.55,.65,1),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); fog.scale.set(60,30,1); fog.position.y=-DEP+10; CRK.add(fog);
+   const fog=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(.2,.35,.45),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.15})); fog.scale.set(60,30,1); fog.position.y=-DEP+10; CRK.add(fog);
    /* 銀瞳長肢獸的黑影：細長的黑色身體、很長的手腳、頭上一隻銀色的大眼睛 */
    const sh=new T.MeshBasicMaterial({color:new T.Color(0,0,.01),transparent:true,opacity:.9}), g=new T.Group();
    const bd=new T.Mesh(new T.CapsuleGeometry(1.1,9,6,10),sh); bd.rotation.x=Math.PI/2; g.add(bd);
@@ -11454,7 +11476,7 @@ const TRS3D=(()=>{
   cam.fov=62+8*P.bst; cam.updateProjectionMatrix(); SKY.position.copy(cam.position);
   spr.position.set(P.x,P.y+Math.sin(T*2)*.15,P.z); const k=Math.floor(T*10)%52; sheet.offset.set((k%8)/8,1-(Math.floor(k/8)+1)/7);
   spr.material.rotation+=(clamp(-(P.vx*c-P.vz*s)*-.02,-.3,.3)-spr.material.rotation)*.1;
-  U.t.value=T; BEAM.rotation.y=beamA();
+  U.t.value=T; BEAM.rotation.y=beamA(); SEA.position.set(Math.round(cam.position.x/5)*5,0,Math.round(cam.position.z/5)*5);
   DIALS.forEach(d=>{ d.rings.rotation.z=T*d.sp*24; d.hands.forEach((h,i)=>h.m.rotation.z=i*2.1+T*h.hs*24); });
   GHOST.position.x=-2600+((T*60)%5200);
   WAVES.forEach(w=>{ if(w.mg&&w.mg.userData.hands){ const h=w.mg.userData.hands; h[0].rotation.z=.9-T*.05; h[1].rotation.z=-1.6-T*.004; } });
@@ -11465,7 +11487,7 @@ const TRS3D=(()=>{
   get Q(){ return {st:Q.st,rec:Q.rec,need:Q.need,open:U.open.value,seen:!!Q.seen,cool:Q.cool}; }, beamHit:()=>beamHit(), get T(){ return T; },
   /* 測試用：把精靈放進燈塔的光裡、縮短記錄時間 */
   _toBeam(){ Q.cool=0; const a=beamA()+.35, d=260; P.x=LH.x+Math.sin(a)*d; P.z=LH.z+Math.cos(a)*d; P.y=LH.lamp-d*Math.tan(.052); P.vx=P.vy=P.vz=0; P.yaw=a; },
-  _open(){ Q.cool=0; crackOpen(); }, _need(n){ Q.need=n; }, _lookEye(){ if(!EYE) return; const p=EYE.g.position; P.x=p.x; P.z=p.z+60; P.y=10; P.yaw=Math.PI; P.pitch=-.9; } };
+  _open(){ Q.cool=0; crackOpen(); }, _need(n){ Q.need=n; }, _lookEye(){ if(!EYE) return; const p=EYE.g.position, s=Math.sin(Q.dir), c=Math.cos(Q.dir), k=EYE.dir||1; P.x=p.x-s*k*40; P.z=p.z-c*k*40; P.y=12; P.yaw=Q.dir+(k<0?Math.PI:0); P.pitch=-1.; } };
 })();
 
 const ACT1=(()=>{
