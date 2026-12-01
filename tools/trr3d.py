@@ -19,8 +19,16 @@ with sync_playwright() as p:
     ok('A4 every outside hotspot has a 3D marker',ids==mk and len(ids)>=8,(ids,mk))
     ev("closeAll();document.querySelectorAll('#layer .dlg,#layer .cine,#layer .ov').forEach(e=>e.remove())"); W(300)
     pg.screenshot(path='rr_start.png')
+    z=ev("RR3D.zoo"); ok('Z1 day: small animals exist and only the day group is visible',len(z['walk'])>=20 and z['flock']>=3 and z['flies']>=20 and z['dayVis'] and not z['moonVis'] and z['target']==0,z)
+    w0=z['walk']; W(3000); w1=ev("RR3D.zoo.walk"); moved=sum(1 for a,b in zip(w0,w1) if abs(a[0]-b[0])+abs(a[1]-b[1])>.5)
+    ok('Z2 day: animals run around',moved>=5,moved)
+    ev("Object.assign(RR3D.P,{x:SI3D_LAYOUT?RR3D_LAYOUT.start[0]:0,y:RR3D_LAYOUT.start[1]+6,z:RR3D_LAYOUT.start[2]-20,yaw:0,pitch:-.1,vx:0,vy:0,vz:0})"); W(1200)
+    pg.screenshot(path='rr_day_animals.png')
     # 重力朝上：什麼都不按，會慢慢往上飄
-    y0=ev("RR3D.P.y"); W(7000); y1=ev("RR3D.P.y")
+    y0=ev("RR3D.P.y")
+    try: pg.wait_for_function(f"RR3D.P.y>{y0}+.5",timeout=25000)
+    except Exception: pass
+    y1=ev("RR3D.P.y")
     ok('B1 gravity is upward: idle drifts up',y1>y0+.3,(y0,y1))
     # 按 C 往下：停在地面上（不會穿進地裡）
     pg.keyboard.down('c'); W(5000); pg.keyboard.up('c'); P=ev("RR3D.P"); g=ev("(()=>{ return 0 })()")
@@ -41,6 +49,21 @@ with sync_playwright() as p:
     ok('C3 the rising waterfall is a hotspot you can read',ev("RR3D.near&&RR3D.near.id")=='out-falls-rr',ev("RR3D.near&&RR3D.near.id"))
     m=ev("RR3D.marks.find(m=>m.id==='out-inv-rr').p"); ev(f"Object.assign(RR3D.P,{{x:{m[0]}+30,y:{m[1]}-40,z:{m[2]}-140,yaw:-.2,pitch:.35,vx:0,vy:0,vz:0}})"); W(1200)
     pg.screenshot(path='rr_inv.png')
+    # 月界版本
+    pg.keyboard.press('m')
+    try: pg.wait_for_function("RR3D.zoo.moon>.97",timeout=90000)
+    except Exception: pass
+    z=ev("RR3D.zoo")
+    ok('M1 M switches to the moon side: colours blend over and space creatures appear',z['target']==1 and z['moon']>.95 and z['moonVis'] and not z['dayVis'] and z['jelly']>=10 and z['whale']>=2 and z['manta']>=6 and z['school']>=4,z)
+    ok('M2 the switch button shows 月界 as active',ev("document.querySelector('.si-dim b.on').textContent").find('月界')>=0)
+    ev("Object.assign(RR3D.P,{x:RR3D_LAYOUT.start[0],y:RR3D_LAYOUT.start[1]+6,z:RR3D_LAYOUT.start[2]-20,yaw:0,pitch:.12,vx:0,vy:0,vz:0})"); W(1500); pg.screenshot(path='rr_moon_a.png')
+    ev("Object.assign(RR3D.P,{x:RR3D_LAYOUT.start[0]+40,y:RR3D_LAYOUT.start[1]+90,z:RR3D_LAYOUT.start[2]+200,yaw:.3,pitch:.05,vx:0,vy:0,vz:0})"); W(1500); pg.screenshot(path='rr_moon_b.png')
+    j=ev("(()=>{ const z=RR3D.zoo; return null })()")
+    pg.keyboard.press('m')
+    try: pg.wait_for_function("RR3D.zoo.moon<.03",timeout=90000)
+    except Exception: pass
+    z=ev("RR3D.zoo")
+    ok('M3 M again goes back to the day side',z['target']==0 and z['moon']<.05 and z['dayVis'],z)
     # 邊界：往上一直飄、往旁邊一直飛
     ev("Object.assign(RR3D.P,{x:0,y:700,z:600,vx:0,vy:60,vz:0})"); W(3000); P=ev("RR3D.P")
     ok('D1 floating up forever stops at the ceiling',P['y']<=720,P)
