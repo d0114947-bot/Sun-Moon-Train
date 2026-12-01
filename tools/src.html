@@ -2299,6 +2299,17 @@ img.memimg.vis{object-fit:contain!important;background:none!important;filter:dro
 
 /* ---------- 星河浮島 3D ---------- */
 .si3d{position:fixed;inset:0;z-index:6;background:#05040f;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;font-family:var(--f-body)}
+.si3d .trs-q{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 18px);transform:translateX(-50%);min-width:300px;max-width:86vw;padding:10px 18px 12px;border-radius:14px;border:1px solid rgba(200,215,255,.55);background:rgba(10,8,30,.78);color:#eef0ff;text-align:center;box-shadow:0 0 24px rgba(150,170,255,.25);animation:fin .6s;pointer-events:none}
+.si3d .trs-qt{font:15px var(--f-display);letter-spacing:.14em;color:#dfe6ff}
+.si3d .trs-qs{margin-top:3px;font-size:13px;opacity:.85}
+.si3d .trs-bar{margin-top:8px;height:5px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+.si3d .trs-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9fb2ff,#f2f5ff);transition:width .2s}
+.si3d .trs-vf{position:absolute;inset:14% 18%;pointer-events:none}
+.si3d .trs-vf i{position:absolute;width:34px;height:34px;border:2px solid rgba(230,236,255,.85)}
+.si3d .trs-vf i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.si3d .trs-vf i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.si3d .trs-vf i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.si3d .trs-vf i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.si3d .trs-vf b{position:absolute;right:8px;top:6px;font:12px var(--f-display);letter-spacing:.2em;color:#ff9aa8;animation:trsBlink 1s steps(2) infinite}
+@keyframes trsBlink{50%{opacity:.2}}
 .si3d .si-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .si3d .si-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#cfc6ff;letter-spacing:.4em;font-family:var(--f-display);animation:fin 1s}
 .si3d .si-lbs{position:absolute;inset:0;pointer-events:none}
@@ -9264,7 +9275,7 @@ document.addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA|SELECT/.test(e.targe
   if(cn){ e.preventDefault(); cn.click(); return; } if(sb){ e.preventDefault(); sb.click(); } return; }
  if(!RUNNING||!'wasd'.includes(k)||k.length!==1||document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing):not(.drawer),#layer .board,#mainscreen')||TRANS.busy) return;
  const c=state.currentCarriage, C=CARRIAGES[c];
- if(state.currentPhase==='outside'){ if(SI3D.on()||RR3D.on()) return;   /* 星河浮島、逆生之境 3D：WASD 是飛行 */
+ if(state.currentPhase==='outside'){ if(SI3D.on()||RR3D.on()||TRS3D.on()) return;   /* 星河浮島、逆生之境 3D：WASD 是飛行 */
   if(k==='s'||k==='w'){ const b=document.querySelector('#scene [data-hs^="out-back"],#scene [data-hs^="out-board"]'); if(b){ e.preventDefault(); b.click(); } } return; }
  if(k==='a'||k==='d'){ e.preventDefault();
   if(c==='observatory'&&document.getElementById('osky')){ OSKY.f+=k==='a'?-.12:.12; oskyPut(); return; }
@@ -10895,6 +10906,560 @@ const RR3D=(()=>{
  function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
   try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); }   /* 熱點每 0.4 秒（實際時間）同步一次；剛打開時立刻同步 */ updMarks(dt); frame(); }catch(e){ console.error(e); failed=true; close(); } }
  return { sync, on:()=>!!el, get zoo(){ return {walk:WALK.map(w=>[w.x,w.z,w.g.position.y,w.kind]),flock:FLOCK.length,flies:FLIES.length,jelly:JELLY.length,whale:WHALE.length,manta:MANTA.length,school:SCHOOL.length,moths:MOTHS.length,dayVis:!!(DAYG&&DAYG.visible),moonVis:!!(MOONG&&MOONG.visible),moon:U.moon.value,target:MOONT}; }, dimToggle:()=>dimToggle(), get dbg(){ return {mkT,T,raf,last,marks:marks.length,near:near&&near.id}; }, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC };
+})();
+
+/* =====================================================================
+   時隙之海：車外（下車後）的地點資料——熱點、採集、隱藏發現、同行乘客的話、深海的小任務
+   ・3D（TRS3D）開著的時候，熱點變成海上的標記；3D 打不開時，照樣是插畫＋按鈕
+   ・小任務「深海的黑影」：被燈塔的光照到 → 海裂開 → 記錄銀瞳長肢獸的黑影 → 深海浮上暮種的影子（暮種的線索，一次性）
+   ===================================================================== */
+FORAGE.timeriftSea={spots:[[28,82],[80,86],[14,68],[88,60]],pool:[['sand',5],['dew',4],['stardust',3],['sd:shellbloom',3],['sd:memnut',2],['sd:veilseed',2],['sd:urchin',1],['sd:inkseed',1],['sd:mothwing',1],['sd:lantern',1],['sd:pearlgrain',1]]};
+HIDDEN.timeriftSea=[
+ {id:'ts_drop',need:'water',name:'停在半空的雨滴',at:{x:58,y:30},text:'{who}伸手碰了碰一滴停在半空的雨。雨滴輕輕晃了一下，又停住了——裡面包著一顆很小的種子，像被時間忘在那裡。',give:[['sd:veilseed',1],['dew',3]]},
+ {id:'ts_lip',need:'fly',name:'浪尖上的水花',at:{x:42,y:18},text:'{who}飛到一道停住的浪頭上。浪尖的水花一顆一顆停在空中，最上面那顆裡，有一點種子形狀的光。',give:[['sd:shellbloom',1],['stardust',2]]},
+ {id:'ts_memory',need:'sense',name:'浪裡的笑聲',at:{x:70,y:46},text:'{who}把耳朵貼近一道玻璃一樣的浪。浪裡有人在笑——很久以前的某一刻，一直在重複。笑聲最清楚的地方，落下一顆種子。',give:[['sd:memnut',1],['dew',1]]},
+ {id:'ts_shore',need:'night',name:'燈塔照不到的岩縫',at:{x:16,y:56},text:'{who}鑽進燈塔岩背面的岩縫。光一圈一圈地掃過去，只有這裡永遠是暗的。岩縫最裡面，躺著一顆像夜一樣的種子。',give:[['sd:inkseed',1],['sand',2]]},
+ {id:'ts_foam',need:'plant',name:'泡沫裡長出來的芽',at:{x:34,y:72},text:'{who}在浪變成泡沫的地方蹲下來。泡沫裡，有一株很小的芽，正從「剛剛結束的那一刻」裡長出來。',give:[['sd:pearlgrain',1],['dew',2]]},
+ {id:'ts_ring',need:'ancient',name:'燈塔底座的刻紋',at:{x:22,y:40},text:'{who}撥開燈塔底座的海苔。石頭上刻著一圈一圈的紋路——跟古樹、星砂、斷崖上是同一種筆法。最裡面那一圈，刻成了一個鐘面。',give:[['sd:lantern',1],['mosslight',1]]},
+ {id:'ts_scope',cond:()=>state.scopeAt===stopKey(),hint:'這次停靠用望遠鏡看過',name:'望遠鏡裡那道浪',at:{x:62,y:36},text:'剛才在望遠鏡裡看見的那道浪，就停在這裡。浪裡映著一列白色的列車——車窗裡，好像有人在揮手。浪腳邊，留著一顆種子。',give:[['sd:urchin',1]]},
+ {id:'ts_dim',cond:()=>resStage()===2||resStage()===3,hint:'深層共鳴（界染度 35 以上）',name:'時間打結的地方',at:{x:84,y:50},text:'界染讓時間在眼前打了一個結……同一道浪拍了三次岸。第三次退下去的時候，沙上留著一顆種子。',give:[['sd:mothwing',1]]}];
+Object.entries({
+ sola:'海浪停在半空中……星河也會停下來嗎？我要記下來。……記什麼？就記「停下來的浪很漂亮」。',
+ felinia:'浪停在風裡。……風還在吹，浪卻不動。這裡的時間，比風還固執。',
+ leviathaurora:'所有的時間都流進這片海。……我游過那麼多地方，原來最後都會到這裡。',
+ cinder:'沙子跟著潮水往回走。……帆鼓起來了，可是我在往後退。',
+ aelis:'浪裡有很多聲音，都是以前的。……我把最溫柔的那一個，唱回去給它。',
+ pyro:'海好冷。……（牠把尾巴的火縮小一點）我不要把停住的浪烤化了。',
+ vandora:'燈塔的光掃過來，影子就被拉得好長。……我躲在你的影子裡。',
+ frost:'浪停在半空，像結冰一樣。……可是它不冷。這是另一種停住。',
+ sirenora:'這片海在做夢。夢見的全是已經發生過的事。……我不吵醒它。',
+ titan:'……海底，有一道很深的縫。我的腳，感覺得到它在呼吸。',
+ lynx:'浪停住的時候，可以踩上去嗎？……我試試看。不行的話，你要接住我。',
+ strider:'潮聲是倒著的。……我的耳朵，一直想轉回去聽。',
+ windkoi:'浪頂上有風！……我去浪尖上游一圈，在它落下來之前回來。',
+ mnemo:'每一道浪裡都有一段記憶。……這裡，是我見過最大的記憶庫。我去看看有沒有我的。',
+ cabbfrog:'海、海浪停在頭上！呱……它、它不會突然掉下來吧？',
+ skywhale:'……海裡的時間很深。比天空還深。……我想潛下去，又有點怕。',
+ scythe:'（左邊的鳥）到家了。（右邊的鳥）浪又卡住了好幾道。（中間的鳥）……今天，要切開哪一道？',
+ porcel:'泡沫裡有剛剛結束的一刻。……我去收一點，泡給你喝。不燙。',
+ tidemane:'是家。……（鬃毛散成霧）浪變成泡沫的地方，我就是從那裡長出來的。',
+ pulsewyrm:'燈塔的光，一閃、一閃。……我的光點，跟著它一起數。',
+ rivertrunk:'這裡的水好鹹！……可是，所有的河最後都到這裡。我的河也是。',
+ bloomeel:'海裡的花，都停在開到一半的時候。……我、我也停一下好了。',
+ voidroot:'……海底那道縫，跟虛空的形狀有點像。我的根，往那邊伸了一下。',
+ husk:'是家。……（殼上的兩隻眼睛同時看向海）今晚的浪，我先替你看一遍。',
+ jadewing:'海風好鹹！哈啾！……浪怎麼不會掉下來？牠們在等什麼嗎？',
+ witherwalk:'……時間在這裡，一格一格地跳。（牠的枝響了一下）我的落葉，也停在半空了。',
+ silvereye:'是家。……（銀色的眼睛看向海面）裂縫在下面。我在那裡，看過很多停住的東西。',
+ dawnsail:'地平線上，暮色一直停在那裡。……日和月交換的那一瞬間，在這裡，好像永遠不會結束。',
+ grinfox:'燈、燈塔的光掃過來了！……我、我躲在你後面，等它過去。',
+ skyfox:'浪停在半空！我去最高的那道浪上面看看！',
+ moonwyrm:'……這片海，月光照下來，會一直停在水面上。我喜歡這種停住。',
+ sandwyrm:'海邊的沙……一直被潮水帶回去。我、我抓緊一點，不要被帶走。',
+ treeling:'海裡沒有樹……可是浪裡有！看，那道浪裡映著一整片森林。'
+}).forEach(([k,v])=>{ if(COMP_LINE[k]) COMP_LINE[k].timeriftSea=v; });
+/* 小任務：深海的黑影 */
+const TRS_Q={
+ done:()=>!!(state.storyFlags&&state.storyFlags.trsDeep),
+ /* 完成：深海浮上來的是「暮種的影子」——封存種子・丙的線索（一次性） */
+ finish(after){ if(TRS_Q.done()){ after&&after(); return; } state.storyFlags.trsDeep=1;
+  logJ('在時隙之海，記錄到銀瞳長肢獸在深海裂縫裡移動的黑影。','life');
+  const open=seedOpen('seed_ancient_c');
+  const L=[['self','（裂縫深處，有一點光慢慢浮上來。像一顆種子，又像一顆種子的影子。）'],['self','光碰到指尖的時候，耳邊響起很輕的一句話——'],['self','「暮色，是日與月交換的那一瞬間。」']];
+  if(open) L.push(['self','……是暮種的聲音。它已經醒了，只是想讓我知道，它是從這片海的最深處來的。']);
+  else L.push(['self','……是暮種。森羅溫室種子櫃裡的封存種子・丙，在跟這顆光說話。'],['self','把它放在溫室的晶石上，在日界和月界交換的那一瞬間——它就會醒來。']);
+  if(!open) sqSet('c',2);
+  SFX&&SFX.chime&&SFX.chime(); save();
+  dialogueScript(L,()=>{ logJ(open?'深海浮上來的光，是暮種的影子。':'深海浮上來的光，是暮種的影子：把封存種子・丙放在晶石上，切換一次日界／月界。','find'); after&&after(); render(); }); },
+ /* 插畫畫面（3D 打不開時）：走到燈塔的光裡，整段在對話裡發生 */
+ run2D(){ if(TRS_Q.done()) return dialogueScript([['self','燈塔的光一圈一圈地掃過海面。'],['self','……深處那道裂縫，已經安靜下來了。']],()=>render());
+  dialogueScript([['self','（站到燈塔的光裡。光掃過來的那一瞬間——）'],['self','腳下的海，裂開了。'],['self','海面像被切開一樣，露出一道垂直的、深藍色的斷面。斷面的最下面，有一點銀色的光。'],
+   ['self','……有東西在動。細長的、黑色的身影，用很長很長的手腳，沿著裂縫的牆爬過去。頭上只有一隻銀色的眼睛。'],['self','（小任務：記錄牠的身影。）'],['self','……一、二、三、四、五。'],['self','記錄好了。銀色的眼睛眨了一下，往更深的地方游去。']],()=>TRS_Q.finish()); }
+};
+HSDEF.push(
+ {id:'out-lh-trs',scene:'out:timeriftSea',name:'燈塔岩',at:{x:22,y:44},layer:2,imp:()=>!TRS_Q.done(),
+  act:el=>{ if(typeof TRS3D!=='undefined'&&TRS3D.on()) return whisper(el,TRS_Q.done()?'燈塔的光一圈一圈地掃過海面。深處的裂縫已經安靜下來了。':'燈塔的光一圈一圈地掃過海面。……被光照到的地方，海好像會裂開。站到光裡去看看。'); TRS_Q.run2D(); }},
+ {id:'out-wave-trs',scene:'out:timeriftSea',name:'停在半空的浪',at:{x:56,y:52},layer:1,hint:'一道浪停在半空中，浪尖捲成一個透明的管子。管子裡映著一座城市——那是很久以前的某一刻，一直在重複，永遠拍不到岸。'},
+ {id:'out-train-trs',scene:'out:timeriftSea',name:'浪裡的白色列車',at:{x:74,y:40},layer:1,hint:'這道浪裡，映著一列白色的列車。車窗亮著燈，煙囪冒著煙——跟這列車很像，又不太一樣。……是很久以前的它嗎？'},
+ {id:'out-rift-trs',scene:'out:timeriftSea',name:'海底的時間裂縫',at:{x:46,y:76},layer:2,hint:()=>TRS_Q.done()?'海面下那道銀色的裂縫，已經安靜下來了。偶爾，深處還會閃一下銀色的光。':'海面下有一道很深的銀色裂縫，裡面的時間是靜止的。……燈塔的光掃過的時候，裂縫好像會醒過來。'},
+ {id:'out-hid-trs',scene:'out:timeriftSea',get name(){ const h=hiddenNow(); return h?h.name:''; },get at(){ const h=hiddenNow(); return h?h.at:{x:-50,y:-50}; },layer:3,track:false,show:()=>!!hiddenNow(),imp:()=>true,act:()=>hiddenOpen()},
+ ...[0,1,2,3].map(i=>({id:`out-f${i}-trs`,scene:'out:timeriftSea',name:'閃著微光的東西',get at(){ const f=forageNow(); return f&&f.spots[i]?{x:f.spots[i].x,y:f.spots[i].y}:{x:-50,y:-50}; },layer:2,track:false,imp:()=>true,show:forageShow(i),act:()=>forageTake(i)})),
+ {id:'out-comp-trs',scene:'out:timeriftSea',name:()=>state.companion?PASSENGERS[state.companion].name:'',shape:'npc',cls:'idle-stand',color:()=>state.companion?PASSENGERS[state.companion].color:'#fff',get sprite(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?p.image:null; },get sx(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?`;--sh:22%;--ar:${p.ar||'590/420'}`:''; },at:COMP_SLOT,layer:4,track:false,show:()=>!!state.companion,act:()=>compTalk()},
+ {id:'out-back-trs',scene:'out:timeriftSea',name:'返回列車',shape:'back',at:{x:9,y:50},act:'back:'});
+
+/* =====================================================================
+   時隙之海（月界）3D：下車之後，在停住的浪之間自由飛行
+   來源：Blender 場景 time_rift_sea.blend（座標：Blender (bx,by,bz) → three (bx, bz, -by)；暮光在 -z 方向）
+   ・海浪是倒著走的（時間在這裡往回流）；停在半空的玻璃浪裡映著過去：城市、人影、鐘面、白色列車
+   ・燈塔的光一圈一圈掃過海面；被光照到 → 腳下的海裂開（垂直的海的斷面）→ 深處有銀瞳長肢獸的黑影
+     → 小任務：讓牠留在畫面裡，自動記錄幾秒 → 深海浮上「暮種的影子」（TRS_Q.finish：暮種的線索，一次性）
+   ・熱點沿用原本的插畫按鈕（同 SI3D／RR3D）；three.js 載入失敗或自動測試（除非 TRS3D_TEST）就維持插畫畫面
+   ===================================================================== */
+const TRS3D=(()=>{
+ const LOC='timeriftSea';
+ const BD=[-1300,1300,3,650,-2000,600], MARGIN=140;
+ const TRAIN=[-40,3,300], LH={x:-380,z:-260,base:38,lamp:71.5}, DUSK=[0,.1,-1];
+ const ROCKS=[[-380,-10,-260,95,48,70,1],[-270,-6,-220,40,20,32,2],[-470,-6,-320,55,26,40,3],[-340,-4,-165,22,14,18,4],[-220,-3,-290,14,10,12,5]];
+ /* 停住的浪：Blender (x,y) 位置、朝向（度）、長、高倍率、浪裡的記憶 */
+ const WAVES=[[-60,260,200,130,1.25,'train'],[220,420,160,110,1.05,'city'],[-260,640,215,150,1.5,'clock'],[420,780,150,95,.9,'people'],[60,980,185,170,1.8,'city'],[-520,980,230,120,1.15,'people'],[650,1250,165,140,1.4,'clock'],[-150,1450,195,190,2.1,'train']].map(a=>({x:a[0],z:-a[1],yaw:a[2]*Math.PI/180,len:a[3],H:a[4],kind:a[5]}));
+ let T3=null, R=null, scene=null, cam=null, ready=false, failed=false, loading=null, el=null, raf=0, last=0, T=0, built=false;
+ const U={t:{value:0},crack:{value:null},open:{value:0}};
+ const P={x:0,y:0,z:0,yaw:Math.PI,pitch:-.05,vx:0,vy:0,vz:0,bst:0};
+ const keys={}, tch={mx:0,mz:0,up:0,dn:0}; let drag=null, touchUI=false, marks=[], mkT=0, near=null, warnT=-99, spr=null, sheet=null;
+ let SKY=null, BEAM=null, GHOST=null, DIALS=[], CRK=null, EYE=null, SEED=null, hintT=0, hinted=false;
+ /* 任務狀態：idle → open（海裂開、記錄中）→ rise（種子浮上來）→ close */
+ const Q={st:'idle',rec:0,need:5,c:[0,0],dir:0,len:300,cool:0,ex:0,seenT:0};
+ const want=()=>!failed&&!!SL3D_URL&&(!navigator.webdriver||!!window.TRS3D_TEST);
+ const here=()=>RUNNING&&state&&state.currentPhase==='outside'&&state.currentLocation===LOC;
+ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+ const blocked=()=>!!document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing):not(.drawer),#layer .board,#mainscreen')||(typeof TRANS!=='undefined'&&TRANS.busy);
+ function sync(){ if(here()&&want()) open(); else close(); }
+ function open(){ if(el) return; el=document.createElement('div'); el.className='si3d trs3d'+(touchUI?' touch':'');
+  el.innerHTML=`<div class="si-load">時隙之海……</div><div class="si-lbs"></div><button class="si-pr" hidden></button>
+   <div class="trs-q" hidden><div class="trs-qt"></div><div class="trs-qs"></div><div class="trs-bar"><i></i></div></div><div class="trs-vf" hidden><i></i><i></i><i></i><i></i><b>● REC</b></div>
+   <button class="si-back" title="回到列車（R）">↩ 回列車</button>
+   <div class="si-help">W A S D 移動・按住拖曳轉向・Shift 加速・Space／C 上升下降・E 互動</div>
+   <div class="si-stick"><i></i></div><button class="si-u" aria-label="上升">▲</button><button class="si-d" aria-label="下降">▼</button>`;
+  document.body.appendChild(el); bind(); reset(); hinted=false; hintT=0;
+  if(!loading) loading=import(new URL(SL3D_URL,location.href).href).then(m=>{ T3=m; build(); ready=true; }).catch(e=>{ failed=true; console.warn('時隙之海 3D 載入失敗，改用插畫畫面',e); close(); });
+  loading.then(()=>{ if(!el||!ready) return; el.insertBefore(R.domElement,el.firstChild); el.querySelector('.si-load').remove(); last=0; if(!raf) raf=requestAnimationFrame(loop); });
+ }
+ function close(){ if(!el) return; if(raf) cancelAnimationFrame(raf); raf=0; unbind(); el.remove(); el=null; marks.forEach(m=>{ if(m.obj&&scene) scene.remove(m.obj); }); marks=[]; near=null;
+  if(Q.st!=='idle'){ Q.st='idle'; Q.rec=0; U.open.value=0; if(CRK) CRK.visible=false; if(SEED) SEED.visible=false; } }
+ function reset(){ P.x=TRAIN[0]+12; P.y=TRAIN[1]+12; P.z=TRAIN[2]-30; P.yaw=Math.PI; P.pitch=-.05; P.vx=P.vy=P.vz=0; P.bst=0; }
+ /* ---------- 輸入（同星河浮島） ---------- */
+ const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
+  keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); };
+ const KU=e=>{ keys[e.code]=false; };
+ const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
+ function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
+  const cv=el, stick=el.querySelector('.si-stick'), knob=stick.querySelector('i');
+  const st=e=>{ const r=stick.getBoundingClientRect(), dx=(e.clientX-r.left-r.width/2)/(r.width/2), dy=(e.clientY-r.top-r.height/2)/(r.height/2), m=Math.hypot(dx,dy), k=m>1?1/m:1;
+   tch.mx=dx*k; tch.mz=-dy*k; knob.style.transform=`translate(${dx*k*34}px,${dy*k*34}px)`; };
+  stick.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); try{ stick.setPointerCapture(e.pointerId); }catch(_){} st(e); });
+  stick.addEventListener('pointermove',e=>{ if(stick.hasPointerCapture(e.pointerId)) st(e); });
+  const sr=()=>{ tch.mx=tch.mz=0; knob.style.transform=''; }; stick.addEventListener('pointerup',sr); stick.addEventListener('pointercancel',sr);
+  const hold=(b,k)=>{ b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); try{ b.setPointerCapture(e.pointerId); }catch(_){} tch[k]=1; });
+   const r=()=>{ tch[k]=0; }; b.addEventListener('pointerup',r); b.addEventListener('pointercancel',r); };
+  hold(el.querySelector('.si-u'),'up'); hold(el.querySelector('.si-d'),'dn');
+  el.querySelector('.si-pr').addEventListener('click',e=>{ e.stopPropagation(); if(near) fire(near); });
+  el.querySelector('.si-back').addEventListener('click',e=>{ e.stopPropagation(); back(); });
+  el.querySelector('.si-lbs').addEventListener('click',e=>{ const b=e.target.closest('[data-mk]'); if(!b) return; e.stopPropagation(); const m=marks.find(x=>x.id===b.dataset.mk); if(!m) return;
+   if(m.dist<=m.reach*1.6) fire(m); else toast('再飛近一點，才碰得到。'); });
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('pointerdown',e=>{ if(e.target.closest('button,.si-stick,[data-mk]')) return; if(e.pointerType==='touch'&&!touchUI){ touchUI=true; el.classList.add('touch'); }
+   drag={x:e.clientX,y:e.clientY,id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+  cv.addEventListener('pointermove',e=>{ if(!drag||drag.id!==e.pointerId||blocked()) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
+   P.yaw-=dx*.005; P.pitch=clamp(P.pitch-dy*.004,-1.1,.9); });
+  const de=()=>{ drag=null; }; cv.addEventListener('pointerup',de); cv.addEventListener('pointercancel',de);
+  try{ if(matchMedia('(pointer:coarse)').matches){ touchUI=true; el.classList.add('touch'); } }catch(e){} }
+ function unbind(){ removeEventListener('keydown',KD,true); removeEventListener('keyup',KU); removeEventListener('blur',BL); BL(); }
+ function input(){ const k=keys; if(blocked()) return {f:0,s:0,v:0,b:false};
+  const f=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)+tch.mz, s=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+tch.mx,
+   v=(k.Space?1:0)-(k.KeyC||k.ControlLeft?1:0)+tch.up-tch.dn, b=!!(k.ShiftLeft||k.ShiftRight)||Math.hypot(tch.mx,tch.mz)>.92;
+  return {f:clamp(f,-1,1),s:clamp(s,-1,1),v:clamp(v,-1,1),b}; }
+ function fire(m){ if(blocked()) return; const b=document.querySelector(`#scene [data-hs="${m.id}"]`); if(b){ b.click(); SFX&&SFX.tone&&SFX.tone(1175,0,.25,'triangle',.02); } }
+ function back(){ if(blocked()) return; const b=document.querySelector('#scene [data-hs^="out-back"]'); if(b) b.click(); }
+ /* ---------- 岩石：形狀和碰撞共用 ---------- */
+ const rockF=(nx,ny,nz,s)=>1+.16*Math.sin(nx*3.1+s)*Math.cos(nz*2.7+s*1.7)+.09*Math.sin(nx*7.3-ny*5.1+nz*6.2+s)+.05*Math.sin(nx*15.1+ny*13.7+s*2.3)-(ny<-.2?.15:0);
+ /* ---------- 海面高度（給碰撞用；跟海的頂點著色器同一組波） ---------- */
+ const WV=[[.012,.004,1.1,.9,0],[-.006,.011,.8,.7,1.7],[.02,-.013,.4,1.4,3.1],[.031,.022,.22,1.9,4.2]];
+ const seaH=(x,z)=>{ let h=0; for(const w of WV) h+=w[2]*Math.sin(w[0]*x+w[1]*z+w[3]*T+w[4]); return h; };
+ function physics(dt){ const i=input(), MS=26, MV=12;
+  P.bst+=((i.b&&(i.f||i.s)?1:0)-P.bst)*(1-Math.exp(-dt*3));
+  const s=Math.sin(P.yaw), c=Math.cos(P.yaw), sp=MS*(1+2*P.bst), cp=Math.cos(P.pitch), spp=Math.sin(P.pitch);
+  const tx=(i.f*cp*s-i.s*c)*sp, tz=(i.f*cp*c+i.s*s)*sp; let ty=i.f*spp*sp*.8+i.v*MV;
+  if(!i.f&&!i.v) ty+=Math.sin(T*1.1)*.6;
+  const k=1-Math.exp(-dt*(i.f||i.s?(P.bst>.2?3.2:2.2):1.4)), kv=1-Math.exp(-dt*(i.v||i.f?2.6:1.6));
+  P.vx+=(tx-P.vx)*k; P.vz+=(tz-P.vz)*k; P.vy+=(ty-P.vy)*kv;
+  P.x+=P.vx*dt; P.z+=P.vz*dt; P.y+=P.vy*dt;
+  /* 岩石、燈塔：推出去 */
+  for(const r of ROCKS){ const qx=(P.x-r[0])/r[3], qy=(P.y-r[1])/r[4], qz=(P.z-r[2])/r[5], l=Math.hypot(qx,qy,qz); if(l>1.5||l<1e-4) continue;
+   const f=rockF(qx/l,qy/l,qz/l,r[6])+1.8/r[4]; if(l<f){ const k2=f/l; P.x=r[0]+qx*k2*r[3]; P.y=r[1]+qy*k2*r[4]; P.z=r[2]+qz*k2*r[5]; if(P.vy<0&&qy>0) P.vy=0; } }
+  { const dx=P.x-LH.x, dz=P.z-LH.z, d=Math.hypot(dx,dz); if(P.y<LH.base+42&&P.y>LH.base-2&&d<8.5){ const k2=8.5/Math.max(d,.01); P.x=LH.x+dx*k2; P.z=LH.z+dz*k2; } }
+  /* 海面：不會掉進海裡（裂開的地方除外：可以往下看，但最多到斷面的一半） */
+  const sh=seaH(P.x,P.z)+2.2, inC=Q.st!=='idle'&&inCrack(P.x,P.z,.85);
+  if(!inC&&P.y<sh){ P.y=sh; if(P.vy<0) P.vy=0; }
+  if(inC&&P.y<-70){ P.y=-70; if(P.vy<0) P.vy=0; }
+  bound(dt); }
+ function bound(dt){ let h=null;
+  const soft=(k,v,lo,hi,dir)=>{ const a=P[k]-lo, b=hi-P[k];
+   if(a<MARGIN&&dir[0]!=='none'){ const f=1-a/MARGIN; P[v]+=f*f*60*dt; if(P[v]<0) P[v]*=1-Math.min(1,f*6*dt); if(f>.3&&!h) h=dir[0]; }
+   if(b<MARGIN){ const f=1-b/MARGIN; P[v]-=f*f*60*dt; if(P[v]>0) P[v]*=1-Math.min(1,f*6*dt); if(f>.3&&!h) h=dir[1]; } };
+  soft('x','vx',BD[0],BD[1],['side','side']); soft('z','vz',BD[4],BD[5],['side','side']); soft('y','vy',-1e9,BD[3],['none','high']);
+  if(P.x<BD[0]){ P.x=BD[0]; P.vx=Math.max(0,P.vx); h='side'; } if(P.x>BD[1]){ P.x=BD[1]; P.vx=Math.min(0,P.vx); h='side'; }
+  if(P.z<BD[4]){ P.z=BD[4]; P.vz=Math.max(0,P.vz); h='side'; } if(P.z>BD[5]){ P.z=BD[5]; P.vz=Math.min(0,P.vz); h='side'; }
+  if(P.y>BD[3]){ P.y=BD[3]; P.vy=Math.min(0,P.vy); h='high'; }
+  if(h&&T-warnT>40){ warnT=T; toast(h==='high'?'太高了。星盤的光，好像在輕輕把我推回去。':'再過去，時間就流得太快了。……回到浪的旁邊吧。'); } }
+ /* ---------- 裂縫：中心、方向、長度；寬度沿著長度變、邊緣是鋸齒 ---------- */
+ const crW=(a)=>{ const u=a/(Q.len/2); if(Math.abs(u)>=1) return 0; return 30*Math.pow(1-u*u,.6)*(1+.22*Math.sin(a*.21+1.3)+.12*Math.sin(a*.67)); };
+ function inCrack(x,z,k){ const dx=x-Q.c[0], dz=z-Q.c[1], ca=Math.cos(Q.dir), sa=Math.sin(Q.dir), a=dx*sa+dz*ca, b=dx*ca-dz*sa; return Math.abs(b)<crW(a)*U.open.value*(k||1); }
+ /* ---------- 燈塔的光：兩道光束，慢慢轉；照到精靈就讓海裂開 ---------- */
+ const beamA=()=>T*.72;
+ function beamHit(){ const dx=P.x-LH.x, dz=P.z-LH.z, d=Math.hypot(dx,dz); if(d<25||d>520) return false;   /* 要飛近燈塔岩才會被照到（列車停的地方照不到） */
+  const a=Math.atan2(dx,dz); for(const b of [beamA(),beamA()+Math.PI]){ let da=a-b; da=Math.atan2(Math.sin(da),Math.cos(da)); const w=Math.atan2(1.2+d*.062,d);
+   if(Math.abs(da)<w*1.15){ const by=LH.lamp-d*Math.tan(.052); if(Math.abs(P.y-by)<(1.2+d*.062)*1.2+3) return true; } } return false; }
+ function hud(){ const q=el&&el.querySelector('.trs-q'), vf=el&&el.querySelector('.trs-vf'); if(!q) return;
+  const show=Q.st==='open'||Q.st==='rise'; q.hidden=!show||TRS_Q.done()&&Q.st!=='rise'; vf.hidden=!(Q.st==='open'&&Q.seen&&!TRS_Q.done());
+  if(q.hidden) return;
+  q.querySelector('.trs-qt').textContent='◈ 小任務・深海的黑影';
+  q.querySelector('.trs-qs').textContent=Q.st==='rise'?'記錄好了。……深處，有一點光浮上來了。':Q.seen?'記錄中……讓牠一直留在畫面裡':'海裂開了。往下看——找到牠，把牠的身影記錄下來';
+  q.querySelector('.trs-bar i').style.width=(Math.min(1,Q.rec/Q.need)*100).toFixed(1)+'%'; }
+ function crackOpen(){ if(Q.st!=='idle'||Q.cool>0) return; const s=Math.sin(P.yaw), c=Math.cos(P.yaw);
+  Q.dir=P.yaw; Q.c=[P.x+s*70,P.z+c*70]; Q.len=300; Q.st='open'; Q.rec=0; Q.ex=0; Q.seen=false; Q.seenT=0;
+  U.crack.value.set(Q.c[0],Q.c[1],Q.dir,Q.len); CRK.position.set(Q.c[0],0,Q.c[1]); CRK.rotation.y=Q.dir; CRK.visible=true; EYE.u=-Q.len*.4; EYE.g.visible=true;
+  SFX&&SFX.tone&&(SFX.tone(98,0,1.6,'sine',.05),SFX.tone(147,.15,1.4,'sine',.03));
+  if(TRS_Q.done()) toast('燈塔的光掃過來——海又裂開了。深處，銀色的眼睛還在那裡。');
+  else toast('燈塔的光照到你了——腳下的海，裂開了。'); hud(); }
+ function crackClose(){ Q.st='close'; }
+ function updQuest(dt,rdt){ if(Q.cool>0) Q.cool-=dt;
+  /* 進場的暗示：燈塔的光會讓海裂開 */
+  if(!hinted&&!TRS_Q.done()&&(hintT+=rdt)>3&&!blocked()){ hinted=true; toast('燈塔的光一圈一圈地掃過海面。……被光照到的地方，好像有什麼會醒過來。'); }
+  if(Q.st==='idle'){ U.open.value=Math.max(0,U.open.value-dt*.5); if(U.open.value<=0) CRK.visible=false; if(beamHit()&&!blocked()) crackOpen(); return; }
+  if(Q.st==='open'||Q.st==='rise') U.open.value=Math.min(1,U.open.value+dt*.6);
+  /* 黑影：沿著裂縫，在深處慢慢地爬 */
+  EYE.u+=dt*(9+3*Math.sin(T*.4))*(EYE.dir||1); if(Math.abs(EYE.u)>Q.len*.42){ EYE.dir=-(EYE.dir||1); EYE.u=Math.sign(EYE.u)*Q.len*.42; }
+  const ca=Math.cos(Q.dir), sa=Math.sin(Q.dir), ex=Q.c[0]+sa*EYE.u+ca*Math.sin(T*.3)*6, ez=Q.c[1]+ca*EYE.u-sa*Math.sin(T*.3)*6, ey=-95+Math.sin(T*.5)*8;
+  EYE.g.position.set(ex,ey,ez); EYE.g.rotation.y=Q.dir+(EYE.dir<0?Math.PI:0);
+  EYE.legs.forEach((l,i)=>{ const ph=T*2.2+i*1.3; l.hip.rotation.z=l.s*(1.1+.35*Math.sin(ph)); l.hip.rotation.x=.45*Math.cos(ph); l.knee.rotation.z=-l.s*(1.2+.3*Math.sin(ph+1)); });
+  EYE.eye.material.opacity=.75+.25*Math.sin(T*3);
+  if(Q.st==='open'){ const v=new T3.Vector3(ex,ey+4,ez).project(cam), d=Math.hypot(P.x-ex,P.y-ey,P.z-ez);
+   Q.seen=U.open.value>.7&&v.z<1&&Math.abs(v.x)<.85&&Math.abs(v.y)<.85&&d<460&&!blocked();
+   if(Q.seen&&!TRS_Q.done()){ Q.rec+=dt; if(Q.rec>=Q.need){ Q.st='rise'; SEED.visible=true; SEED.position.set(ex,ey,ez); SEED.userData.t=0; SFX&&SFX.chime&&SFX.chime(); } }
+   if(TRS_Q.done()&&(Q.ex+=dt)>18) crackClose();
+   if(Math.hypot(P.x-Q.c[0],P.z-Q.c[1])>700) crackClose(); }
+  if(Q.st==='rise'){ const s=SEED, u=s.userData; u.t+=dt;   /* 銀色的眼睛眨一下、往深處游走；一點光從深處浮上來，飄到精靈身邊 */
+   EYE.g.position.y-=u.t*u.t*2; const tx=P.x, ty=P.y+.5, tz=P.z, k=Math.min(1,dt*(u.t<4?.35:1.6));
+   if(u.t<4){ s.position.y+=(Math.max(ty-6,s.position.y+dt*22)-s.position.y)*Math.min(1,dt*2); s.position.x+=(tx-s.position.x)*k*.2; s.position.z+=(tz-s.position.z)*k*.2; }
+   else { s.position.x+=(tx-s.position.x)*k; s.position.y+=(ty-s.position.y)*k; s.position.z+=(tz-s.position.z)*k; }
+   s.rotation.y+=dt*1.5; s.children[1].material.opacity=.6+.4*Math.sin(T*4);
+   if(Math.hypot(s.position.x-tx,s.position.y-ty,s.position.z-tz)<3.5&&!blocked()){ s.visible=false; Q.st='close'; TRS_Q.finish(()=>{}); } }
+  if(Q.st==='close'){ U.open.value=Math.max(0,U.open.value-dt*.35); if(U.open.value<=0){ Q.st='idle'; CRK.visible=false; EYE.g.visible=false; Q.cool=25; } }
+  hud(); }
+ /* ---------- 熱點 → 3D 位置 ---------- */
+ const wPt=(i,ox,oy,oz)=>{ const w=WAVES[i], c=Math.cos(w.yaw), s=Math.sin(w.yaw); return [w.x+ox*c+oz*s,oy*w.H,w.z-ox*s+oz*c]; };
+ function anchor(h){ const id=h.id;
+  if(id.startsWith('out-back')) return {p:[TRAIN[0],TRAIN[1]+6,TRAIN[2]-6],reach:24};
+  if(id==='out-lh-trs') return {p:[LH.x+12,LH.base+4,LH.z+12],reach:30};
+  if(id==='out-wave-trs') return {p:wPt(1,0,30,-20),reach:40};
+  if(id==='out-train-trs') return {p:wPt(0,0,30,-22),reach:40};
+  if(id==='out-rift-trs') return {p:[150,6,-640],reach:50};
+  if(id.startsWith('out-comp')){ const s=Math.sin(P.yaw), c=Math.cos(P.yaw); return {p:[P.x-c*8-s*2,P.y+1.2,P.z+s*8-c*2],reach:11,follow:true}; }
+  if(id.startsWith('out-hid')){ const H=typeof hiddenNow==='function'&&hiddenNow(), hid=H&&H.id;
+   if(hid==='ts_drop') return {p:[80,40,-200],reach:20};
+   if(hid==='ts_lip') return {p:wPt(2,0,46,-10),reach:24};
+   if(hid==='ts_memory') return {p:wPt(3,0,22,-14),reach:22};
+   if(hid==='ts_shore') return {p:[LH.x-60,10,LH.z-60],reach:22};
+   if(hid==='ts_foam') return {p:wPt(5,25,4,-20),reach:20};
+   if(hid==='ts_ring') return {p:[LH.x+10,LH.base+3,LH.z-8],reach:18};
+   if(hid==='ts_scope') return {p:wPt(7,0,40,-20),reach:30};
+   if(hid==='ts_dim') return {p:[420,12,-420],reach:24}; }
+  const a=h.at||{x:50,y:50}, i=Math.abs(Math.floor(a.x*31+a.y*17))%WAVES.length, w=WAVES[i];
+  return {p:[w.x+(a.x-50)*1.6,6,w.z+50+(a.y-50)*.8],reach:18}; }
+ function refresh(){ if(typeof hsList!=='function') return; const list=hsList('out:'+LOC).filter(h=>!h.readout), ids=new Set(list.map(h=>h.id));
+  marks=marks.filter(m=>{ if(ids.has(m.id)) return true; if(m.obj) scene.remove(m.obj); if(m.lb) m.lb.remove(); return false; });
+  for(const h of list){ let m=marks.find(x=>x.id===h.id); const npc=(h.shape==='npc'), sprUrl=npc&&h.sprite;
+   if(!m){ m={id:h.id}; marks.push(m);
+    m.lb=document.createElement('button'); m.lb.className='si-lb'; m.lb.dataset.mk=h.id; el.querySelector('.si-lbs').appendChild(m.lb);
+    m.obj=new T3.Group(); scene.add(m.obj);
+    const orb=new T3.Sprite(new T3.SpriteMaterial({map:glowTex(),blending:T3.AdditiveBlending,depthWrite:false,transparent:true,color:new T3.Color(1,.9,.7)})); orb.scale.set(5,5,1); m.obj.add(orb); m.orb=orb;
+    if(h.id.startsWith('out-back')) orb.visible=false;
+    if(sprUrl){ const tex=new T3.TextureLoader().load(sprUrl,tx=>{ const ar=tx.image.width/tx.image.height; m.sp.scale.set(3*ar,3,1); }); tex.colorSpace=T3.SRGBColorSpace;
+     m.sp=new T3.Sprite(new T3.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); m.sp.scale.set(5,4.2,1); m.sp.position.y=1.6; m.obj.add(m.sp); orb.scale.set(3,3,1); orb.position.y=-.4; } }
+   const st=hsState(h); m.st=st; m.name=hsName(h); m.npc=npc; const A=anchor(h); m.A=A; m.reach=A.reach;
+   if(!A.follow||!m.p) m.p=A.p.slice();
+   m.lb.textContent=m.name; m.lb.classList.toggle('imp',st==='important'); m.lb.classList.toggle('done',st==='done'); m.lb.classList.toggle('back',h.id.startsWith('out-back'));
+   m.orb.material.color.setRGB(...(st==='important'?[1,.82,.45]:st==='done'?[.45,.42,.6]:[.75,.7,1])); } }
+ function updMarks(dt){ const W=el.clientWidth, H=el.clientHeight, v=new T3.Vector3(); let best=null;
+  for(const m of marks){ if(m.A&&m.A.follow){ const A=anchor({id:m.id}); for(let k=0;k<3;k++) m.p[k]+=(A.p[k]-m.p[k])*(1-Math.exp(-dt*2.5)); }
+   m.obj.position.set(m.p[0],m.p[1]+Math.sin(T*1.3+m.p[0])*.4,m.p[2]); m.orb.material.opacity=.75+.25*Math.sin(T*2+m.p[2]);
+   m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]);
+   v.set(m.p[0],m.p[1]+(m.sp?4.6:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900));
+   m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
+   const score=m.dist+(m.A&&m.A.follow?14:0); if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
+  { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }
+  const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm));
+  if(nm!==near){ near=nm; const pr=el.querySelector('.si-pr'); if(near){ pr.hidden=false; pr.innerHTML=`<b>${touchUI?'點一下':'E'}</b>${esc(near.name)}`; } else pr.hidden=true; } }
+ /* ---------- 共用 ---------- */
+ let GT=null;
+ function glowTex(){ if(GT) return GT; const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'), g=x.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.18,'rgba(255,255,255,.55)'); g.addColorStop(.5,'rgba(255,255,255,.12)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,128,128);
+  GT=new T3.CanvasTexture(c); return GT; }
+ const NOISE=`
+  float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+  float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+  float h31(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+  float vn3(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+   return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+              mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }
+  float fbm3(vec3 p){ float a=.5, s=0.; for(int i=0;i<5;i++){ s+=a*vn3(p); p*=2.03; a*=.5; } return s; }`;
+ const TAIL=`
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+`;
+ /* 天空：深紫星空、地平線上一道很細的金線、往上變粉再變紫、被暮光照亮的雲帶（同 Blender 的 TimeRiftSky） */
+ const SKYFS=`varying vec3 vD; uniform float t; ${NOISE}
+  float stars(vec3 d,float sc,float th){ vec3 p=d*sc, i=floor(p); float h=h31(i); if(h<th) return 0.;
+   vec3 o=vec3(h31(i+7.1),h31(i+3.7),h31(i+1.3))*.6+.2; float r=length(fract(p)-o); return smoothstep(.22,0.,r)*(.55+.45*sin(t*(1.+h*3.)+h*40.)); }
+  vec3 ramp(float h){
+   if(h<0.) return mix(mix(vec3(.5,.22,.2),vec3(.07,.04,.14),smoothstep(-.006,-.06,h)),vec3(.025,.015,.06),smoothstep(-.06,-1.,h));
+   vec3 c=mix(vec3(1.6,.95,.45),vec3(1.,.52,.3),smoothstep(0.,.006,h));
+   c=mix(c,vec3(.62,.3,.36),smoothstep(.006,.024,h)); c=mix(c,vec3(.36,.17,.36),smoothstep(.024,.06,h));
+   c=mix(c,vec3(.16,.08,.28),smoothstep(.06,.16,h)); c=mix(c,vec3(.06,.035,.14),smoothstep(.16,.44,h)); return mix(c,vec3(.012,.008,.03),smoothstep(.44,1.,h)); }
+  void main(){ vec3 d=normalize(vD); float h=d.y; vec3 S=normalize(vec3(${DUSK}));
+   float sd=dot(d,S), lit=clamp((sd+.2)/1.2,0.,1.);
+   vec3 col=ramp(h);
+   col+=vec3(1.1,.55,.3)*pow(max(sd,0.),20.)*.8+vec3(.6,.25,.2)*pow(max(sd,0.),4.)*.25*smoothstep(-.05,.2,h);
+   float n=fbm3(vec3(d.x*2.2,d.z*2.2,d.y*2.2)+3.); col+=vec3(.35,.18,.7)*smoothstep(.5,.8,n)*.18*smoothstep(.0,.4,h);
+   float cn=fbm3(vec3(d.x*3.6,-d.z*3.6,d.y*72.)), cm=smoothstep(.48,.66,cn), band=smoothstep(.004,.05,h)*(1.-smoothstep(.12,.3,h));
+   vec3 cc=mix(vec3(.16,.1,.24),vec3(1.3,.62,.45),lit); cc+=vec3(1.,.7,.5)*smoothstep(.48,.52,cn)*(1.-smoothstep(.52,.6,cn))*lit*.6; col=mix(col,cc,cm*band);
+   col+=vec3(2.2,1.4,.7)*smoothstep(.012,0.,h)*smoothstep(-.006,0.,h)*lit;
+   col+=vec3(.95,.92,1.)*(stars(d,260.,.95)*1.3+stars(d,110.,.985)*2.)*smoothstep(.05,.4,h)*(1.-cm*band);
+   gl_FragColor=vec4(col,1.); ${TAIL} }`;
+ const SKYVS=`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+ /* ---------- 建場景 ---------- */
+ function build(){ const T=T3; if(built) return; built=true;
+  R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.05;
+  R.domElement.className='si-cv'; scene=new T.Scene(); if(window.TRS3D_TEST) window.TRS3D_SCENE=scene; cam=new T.PerspectiveCamera(62,1,.5,60000);
+  U.crack.value=new T.Vector4(0,0,0,300);
+  const sky=new T.Mesh(new T.SphereGeometry(50000,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:U,vertexShader:SKYVS,fragmentShader:SKYFS}));
+  sky.renderOrder=-10; sky.frustumCulled=false; scene.add(sky); SKY=sky;
+  { const es=new T.Scene(); es.add(new T.Mesh(new T.SphereGeometry(40,48,24),new T.ShaderMaterial({side:T.BackSide,uniforms:{t:{value:3}},vertexShader:SKYVS,fragmentShader:SKYFS})));
+   const pm=new T.PMREMGenerator(R); scene.environment=pm.fromScene(es,.02,.1,100).texture; scene.environmentIntensity=.6; }
+  scene.fog=new T.FogExp2(new T.Color(.3,.15,.28),.00022);
+  const L1=new T.DirectionalLight(new T.Color(1,.72,.5),1.5); L1.position.set(0,120,-1000); scene.add(L1);
+  const L2=new T.DirectionalLight(new T.Color(.62,.55,1),.55); L2.position.set(300,700,500); scene.add(L2);
+  scene.add(new T.HemisphereLight(new T.Color(.42,.3,.6),new T.Color(.12,.07,.2),.55));
+  /* ---------- 海：倒著走的浪、細細的金色時間紋、暮光的倒影；裂開的地方挖空 ---------- */
+  { const WVs=WV.map(w=>`h+=${w[2].toFixed(3)}*sin(${w[0]}*p.x+${w[1]}*p.y+${w[3]}*t+${w[4]}); g+=${w[2].toFixed(3)}*cos(${w[0]}*p.x+${w[1]}*p.y+${w[3]}*t+${w[4]})*vec2(${w[0]},${w[1]});`).join('');
+   const mat=new T.ShaderMaterial({uniforms:U,transparent:false,
+    vertexShader:`uniform float t; varying vec3 vW; varying vec3 vN; varying float vH; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 p=w.xz; float h=0.; vec2 g=vec2(0.);
+     float fade=1.-smoothstep(1800.,3200.,length(p-vec2(0.,-500.))); ${WVs} w.y+=h*fade; vH=h; vW=w.xyz; vN=normalize(vec3(-g.x*fade,1.,-g.y*fade)); gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader:`uniform float t; uniform vec4 crack; uniform float open; varying vec3 vW; varying vec3 vN; varying float vH; ${NOISE}
+     float crW(float a){ float u=a/(crack.w*.5); if(abs(u)>=1.) return 0.; return 30.*pow(1.-u*u,.6)*(1.+.22*sin(a*.21+1.3)+.12*sin(a*.67)); }
+     void main(){
+      vec2 dv=vW.xz-crack.xy; float ca=cos(crack.z), sa=sin(crack.z), a=dv.x*sa+dv.y*ca, b=dv.x*ca-dv.y*sa;
+      float jag=(vn(vec2(a*.35,1.))-.5)*2.*open, edge=crW(a)*open+jag;
+      if(open>.01&&abs(b)<edge) discard;
+      vec3 V=normalize(cameraPosition-vW); vec2 q=vW.xz*.04+vec2(vn(vW.xz*.004)*3.,0.); vec3 N=normalize(vN+vec3((vn(q)-.5)*.25,0.,(vn(q+7.)-.5)*.25));
+      float fr=pow(1.-max(dot(N,V),0.),4.)*.9+.04; vec3 R=reflect(-V,N); vec3 S=normalize(vec3(${DUSK}));
+      float sd=dot(R,S); vec3 sk=mix(vec3(.12,.06,.2),vec3(.62,.3,.36),smoothstep(-.1,.3,1.-abs(R.y)*3.))+vec3(1.,.55,.3)*pow(max(sd,0.),12.);
+      vec3 col=mix(vec3(.04,.028,.11),sk,fr);
+      col+=vec3(1.,.75,.45)*pow(max(sd,0.),400.)*3.;   /* 暮光在海面上的一條亮路 */
+      /* 時間紋：細細的金線，慢慢往回流；只有一部分會亮 */
+      vec2 tp=vW.xz*.012+vec2(0.,t*.02); float nl=vn(tp*1.6)*.6+vn(tp*3.7)*.4, ln=1.-smoothstep(0.,.035,abs(fract(nl*5.)-.5)); float mk=smoothstep(.55,.72,vn(vW.xz*.0045+vec2(t*.01,0.)));
+      col+=vec3(1.,.78,.45)*ln*mk*.9;
+      col+=vec3(.55,.5,.8)*smoothstep(.9,1.6,vH)*.35;   /* 浪頂的泡沫 */
+      /* 裂縫邊緣：一圈銀色的光 */
+      if(open>.01){ float e=abs(b)-edge; col+=vec3(.75,.82,1.)*(1.-smoothstep(0.,6.,e))*open*1.4*step(abs(a),crack.w*.5+8.); }
+      float dist=length(cameraPosition-vW); col=mix(col,vec3(.36,.17,.32),smoothstep(1500.,6000.,dist));
+      gl_FragColor=vec4(col,1.); ${TAIL} }`});
+   const near=new T.Mesh(new T.PlaneGeometry(6400,6400,320,320),mat); near.rotation.x=-Math.PI/2; near.position.set(0,0,-500); scene.add(near);
+   const far=new T.Mesh(new T.PlaneGeometry(90000,90000,2,2),mat); far.rotation.x=-Math.PI/2; far.position.y=-1.6; scene.add(far); }
+  /* ---------- 月亮：坑坑巴巴，像真的（碗形的坑、隆起的坑緣、暗色的月海） ---------- */
+  { const moonMat=new T.ShaderMaterial({fog:false,uniforms:{L:{value:new T.Vector3(-.5,.45,.75).normalize()}},
+    vertexShader:`varying vec3 vP; varying vec3 vNw; void main(){ vP=normalize(position); vNw=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader:`uniform vec3 L; varying vec3 vP; varying vec3 vNw; ${NOISE}
+     float crater(vec3 p,float sc,float dens){ p*=sc; vec3 i=floor(p); float best=1e9, r=.3, keep=0.;
+      for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) for(int z=-1;z<=1;z++){ vec3 c=i+vec3(x,y,z); vec3 o=c+vec3(h31(c),h31(c+3.1),h31(c+7.7)); float d=length(p-o); if(d<best){ best=d; r=.18+.27*h31(c+1.9); keep=step(h31(c+5.3),dens); } }
+      float tt=best/r; float bowl=tt<1.?tt*tt-1.:0.; float rim=tt<1.?smoothstep(.75,1.,tt)*.35:.35*(1.-smoothstep(1.,1.7,tt)); return (bowl+rim)*keep; }
+     float H(vec3 p){ return crater(p,2.2,.5)+crater(p,6.,.6)*.45+crater(p,15.,.7)*.2+crater(p,38.,.75)*.08+vn3(p*60.)*.06; }
+     void main(){ vec3 p=vP; float h=H(p);
+      vec3 n=normalize(vNw); vec3 dx=dFdx(vNw), dy=dFdy(vNw); float hx=dFdx(h), hy=dFdy(h); n=normalize(n-(hx*normalize(dx+1e-6)+hy*normalize(dy+1e-6))*1.2);
+      float mar=fbm3(p*1.3+2.), alb=mix(.5,.19,smoothstep(.44,.58,mar))*clamp(.7+(h+.6)*.65,.6,1.35);
+      float dif=max(dot(n,L),0.); vec3 col=vec3(alb)*vec3(1.,.9,1.08)*(dif*1.05+.05)+vec3(.04,.025,.08);
+      gl_FragColor=vec4(col,1.); ${TAIL} }`});
+   for(const [x,y,z,r] of [[1500,1350,-4200,420],[-1900,700,-3900,110]]){ const m=new T.Mesh(new T.SphereGeometry(r,96,64),moonMat); m.position.set(x,y,z); scene.add(m); } }
+  /* ---------- 金色星盤＋晷針、橫跨天空的軌道線 ---------- */
+  const gold=new T.MeshBasicMaterial({color:new T.Color(1,.66,.3),fog:false,transparent:true,opacity:.9});
+  for(const [x,y,z,Rr,tl,sp] of [[-350,1250,-3300,620,.1,.0008],[900,620,-2600,210,-.35,-.0015],[-2200,1500,-3000,330,.5,.0011]]){
+   const g=new T.Group(); g.position.set(x,y,z); g.lookAt(TRAIN[0],60,TRAIN[2]); g.rotateZ(tl); scene.add(g); const rings=new T.Group(); g.add(rings);
+   [1,.93,.72,.5,.2].forEach((k,i)=>rings.add(new T.Mesh(new T.TorusGeometry(Rr*k,Rr*(i?.006:.01),5,k>.4?160:64),gold)));
+   const tk=new T.InstancedMesh(new T.BoxGeometry(1,1,1),gold,72), o=new T.Object3D();
+   for(let i=0;i<60;i++){ const a=i/60*Math.PI*2, big=i%5===0; o.position.set(Math.cos(a)*Rr*.965,Math.sin(a)*Rr*.965,0); o.rotation.set(0,0,a); o.scale.set(Rr*(big?.05:.025),Rr*(big?.008:.004),Rr*.006); o.updateMatrix(); tk.setMatrixAt(i,o.matrix); }
+   for(let i=0;i<12;i++){ const a=i/12*Math.PI*2; o.position.set(Math.cos(a)*Rr*.61,Math.sin(a)*Rr*.61,0); o.rotation.set(0,0,a); o.scale.set(Rr*.22,Rr*.003,Rr*.003); o.updateMatrix(); tk.setMatrixAt(60+i,o.matrix); }
+   rings.add(tk);
+   const hands=[[.85,.025,sp*6],[.55,.04,sp*.5]].map(([ln,w,hs],k)=>{ const s=new T.Shape(); s.moveTo(-w*.3*Rr,-w*2.5*Rr); s.lineTo(w*.3*Rr,-w*2.5*Rr); s.lineTo(w*Rr,0); s.lineTo(w*.25*Rr,ln*Rr); s.lineTo(-w*.25*Rr,ln*Rr); s.lineTo(-w*Rr,0);
+    const m=new T.Mesh(new T.ShapeGeometry(s),gold); m.position.z=Rr*.01*(k+1); m.rotation.z=k*2.1; g.add(m); return {m,hs}; });
+   DIALS.push({rings,sp,hands}); }
+  for(const [Rr,rx,rz,sc] of [[2600,1.25,.2,.55],[3200,1.38,-.1,.55],[2100,1.1,.6,.55]]){ const m=new T.Mesh(new T.TorusGeometry(Rr,2.2,4,256),gold); m.position.set(0,500,-2600); m.rotation.set(rx-Math.PI/2,0,rz); m.scale.set(1,sc,1); scene.add(m); }
+  /* ---------- 時間緞帶：兩端收細、邊緣金線、表面一條條的流光、纏繞的金絲、沿途的水珠 ---------- */
+  { const ribM=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:`varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader:`uniform float t; varying vec2 vU; ${NOISE}
+     void main(){ float e=min(vU.y,1.-vU.y), ed=1.-smoothstep(0.,.035,e);
+      float w=.5+.5*sin(vU.y*56.5+vn(vec2(vU.x*2.-t*.3,vU.y*4.))*5.+t*.4), st=smoothstep(.82,.98,w);
+      vec2 g=vec2(vU.x*8.-t*.6,vU.y*6.); float sp=pow(1.-smoothstep(0.,.08,length(fract(g)-vec2(h21(floor(g)),h21(floor(g)+3.)))),2.)*step(.8,h21(floor(g)+9.));
+      vec3 col=mix(vec3(.55,.52,.85)*.25,vec3(1.,.8,.52),max(ed,st*.7))+vec3(1.)*sp*1.5;
+      float a=mix(.08,.85,max(ed,st))+sp*.6; gl_FragColor=vec4(col,a); ${TAIL} }`});
+   const thrM=new T.MeshBasicMaterial({color:new T.Color(1,.78,.48),fog:false}), drops=[];
+   let sd=17; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+   for(let k=0;k<6;k++){ const x0=-1500+rnd()*2600, y0=400+rnd()*2200, z0=150+rnd()*370, ln=1000+rnd()*800, w=16+rnd()*16, ph=rnd()*6, tw=.8+rnd()*1.4, NS=220;
+    const path=t=>[x0+t*ln, z0+Math.sin(t*5+ph*2)*80, -(y0+Math.sin(t*3+ph)*170+Math.sin(t*9+ph)*25)];
+    const pos=[], uv=[], idx=[];
+    for(let i=0;i<=NS;i++){ const t=i/NS, p=path(t), tp=Math.pow(Math.sin(Math.PI*t),.7), ang=Math.sin(t*4+ph)*tw, oy=Math.sin(ang), oz=-Math.cos(ang), ww=w*tp*(1+.15*Math.sin(t*17+ph));
+     for(const s of [-1,-.33,.33,1]){ pos.push(p[0],p[1]+oy*ww*s,p[2]+oz*ww*s); uv.push(t*ln/90,(s+1)/2); } }
+    for(let i=0;i<NS;i++) for(let j=0;j<3;j++){ const a=i*4+j; idx.push(a,a+4,a+5,a,a+5,a+1); }
+    const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx);
+    const m=new T.Mesh(g,ribM); m.renderOrder=2; scene.add(m);
+    for(let th=0;th<2;th++){ const pts=[]; for(let i=0;i<=160;i++){ const t=.03+.94*i/160, p=path(t), a=t*30+th*Math.PI+ph, r=w*(.8+.4*Math.sin(t*7+th))*Math.pow(Math.sin(Math.PI*t),.5);
+      pts.push(new T.Vector3(p[0],p[1]+Math.sin(a)*r*.7,p[2]-Math.cos(a)*r)); }
+     scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),320,.35+th*.2,4,false),thrM)); }
+    for(let i=0;i<50;i++){ const p=path(rnd()); drops.push([p[0]+(rnd()-.5)*16,p[1]+(rnd()-.5)*3*w,p[2]+(rnd()-.5)*3*w,.6+rnd()*1.8]); } }
+   /* 停住的雨滴：從天上一路停到海面；浪尖的水花 */
+   for(let i=0;i<520;i++) drops.push([-700+rnd()*1400,3+rnd()*157,-(-150+rnd()*1750),.18+rnd()*.32,1.9]);
+   WAVES.forEach((w,i)=>{ for(let k=0;k<45;k++){ const p=wPt(i,(rnd()-.5)*.9*w.len,14+rnd()*26,-(12+rnd()*18)*w.H); drops.push([p[0],p[1],p[2],(.15+rnd()*.75)*w.H]); } });
+   const dm=new T.MeshStandardMaterial({color:new T.Color(.85,.85,1),metalness:.9,roughness:.04,envMapIntensity:1.4,emissive:new T.Color(.25,.24,.4)});
+   const im=new T.InstancedMesh(new T.SphereGeometry(1,10,8),dm,drops.length), o=new T.Object3D();
+   drops.forEach((d,i)=>{ o.position.set(d[0],d[1],d[2]); o.scale.set(d[3],d[3]*(d[4]||1),d[3]); o.updateMatrix(); im.setMatrixAt(i,o.matrix); }); scene.add(im);
+   /* 漂浮的晶體 */
+   const cm=new T.MeshStandardMaterial({color:new T.Color(.85,.82,1),metalness:.3,roughness:.05,transparent:true,opacity:.75,emissive:new T.Color(.45,.38,.8),emissiveIntensity:.5,envMapIntensity:1.5});
+   const ci=new T.InstancedMesh(new T.OctahedronGeometry(1,0),cm,70);
+   for(let i=0;i<70;i++){ o.position.set(-1300+rnd()*2600,25+rnd()*395,-(-500+rnd()*2900)); o.rotation.set(rnd()*6,rnd()*6,rnd()*6); const s=2+rnd()*7; o.scale.set(s*.45,s*1.2,s*.45); o.updateMatrix(); ci.setMatrixAt(i,o.matrix); } scene.add(ci);
+   /* 停在半空的魚 */
+   const fm=new T.MeshStandardMaterial({color:new T.Color(.55,.6,.85),metalness:.8,roughness:.25,emissive:new T.Color(.3,.35,.55)});
+   for(let i=0;i<14;i++){ const g=new T.Group(), b=new T.Mesh(new T.SphereGeometry(1,12,8),fm); b.scale.set(1.7,.75,.45); g.add(b); const tl=new T.Mesh(new T.ConeGeometry(.9,1.2,3),fm); tl.rotation.z=Math.PI/2; tl.position.x=-2.1; tl.scale.z=.2; g.add(tl);
+    g.position.set(-400+rnd()*900,6+rnd()*34,-(100+rnd()*1100)); g.rotation.set(0,rnd()*6.28,(rnd()-.5)*1.2); g.scale.setScalar(1.2+rnd()*2); scene.add(g); } }
+  /* ---------- 停在半空的浪：玻璃一樣，浪尖往前捲成管子；管子裡映著過去 ---------- */
+  { const wm=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,
+    vertexShader:`varying vec3 vN; varying vec3 vW; varying float vY; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); vY=position.y; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader:`uniform float t; varying vec3 vN; varying vec3 vW; varying float vY; ${NOISE}
+     void main(){ vec3 V=normalize(cameraPosition-vW), N=normalize(vN); if(!gl_FrontFacing) N=-N; float f=1.-abs(dot(N,V)), fr=pow(f,2.);
+      vec3 R=reflect(-V,N); vec3 S=normalize(vec3(${DUSK})); float sd=max(dot(R,S),0.);
+      vec3 col=vec3(.45,.45,.85)*.18+vec3(.72,.78,1.)*fr*.75+vec3(1.,.7,.45)*pow(sd,30.)*1.2;
+      float cau=smoothstep(.62,.7,vn(vW.xz*.25+vec2(vY*.3,t*.05)))*.25; col+=vec3(.85,.85,1.)*cau;
+      float a=mix(.1,.7,smoothstep(.25,1.,f))+cau*.25; gl_FragColor=vec4(col,a); ${TAIL} }`});
+   const PR=[[-26,-1],[-18,3],[-11,9],[-5,17],[-1,25],[2,32],[5,37],[9,39.5],[13,38],[16,34],[17,29],[15.5,25],[12.5,22.5],[10,22.5]];
+   const memM=new T.MeshBasicMaterial({color:new T.Color(1,.86,.62),transparent:true,opacity:.55,depthWrite:false,fog:false}), memT=new T.MeshBasicMaterial({color:new T.Color(.95,.96,1),transparent:true,opacity:.8,depthWrite:false,fog:false});
+   WAVES.forEach((w,wi)=>{ const H=w.H, NX=56, NP=PR.length, pos=[], idx=[];
+    for(let i=0;i<=NX;i++){ const t=i/NX*2-1, x=t*w.len/2, a=Math.pow(Math.max(0,1-t*t),.45), curl=Math.pow(Math.max(0,1-Math.abs(t)*1.35),.6), wob=Math.sin(t*7+wi*3+1)*.08+Math.sin(t*15+wi*6+2)*.04;
+     PR.forEach(([py,pz],k)=>{ let Y=py, Z=pz; if(k>=8){ Y=9+(py-9)*curl; Z=39.5*a+(pz-39.5)*curl*a; } else { Z=pz*a; Y=py*(.6+.4*a); }
+      pos.push(x,Z*H*(1+wob)-1,-Y*H*(1+wob)); }); }
+    for(let i=0;i<NX;i++) for(let k=0;k<NP-1;k++){ const a=i*NP+k; idx.push(a,a+NP,a+NP+1,a,a+NP+1,a+1); }
+    const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
+    const grp=new T.Group(); grp.position.set(w.x,0,w.z); grp.rotation.y=w.yaw; scene.add(grp);
+    const m=new T.Mesh(g,wm); m.renderOrder=3; grp.add(m);
+    /* 記憶 */
+    const mg=new T.Group(); mg.position.set(0,24*H,-8*H); mg.scale.setScalar(H); grp.add(mg); let sd=wi*7+3; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+    const box=(x,y,z,sx,sy,sz,mm)=>{ const b=new T.Mesh(new T.BoxGeometry(sx,sy,sz),mm||memM); b.position.set(x,y,z); mg.add(b); return b; };
+    if(w.kind==='city') for(let i=0;i<16;i++){ const x=(rnd()-.5)*44, h=4+rnd()*11, ww=1.2+rnd()*1.8; box(x,-8+h/2,0,ww,h,ww*.8); if(rnd()<.4){ const c=new T.Mesh(new T.ConeGeometry(ww*.6,ww*1.6,6),memM); c.position.set(x,-8+h+ww*.8,0); mg.add(c); } }
+    if(w.kind==='people') for(let i=0;i<7;i++){ const x=(rnd()-.5)*36, s=(.8+rnd()*.4)*2.2; const b=new T.Mesh(new T.CylinderGeometry(s*.25,s*.55,s*2.4,10),memM); b.position.set(x,-6+s*1.2,0); mg.add(b); const hd=new T.Mesh(new T.SphereGeometry(s*.32,12,8),memM); hd.position.set(x,-6+s*2.75,0); mg.add(hd); }
+    if(w.kind==='clock'){ const Rr=7; for(const rr of [Rr,Rr*.9]) mg.add(new T.Mesh(new T.TorusGeometry(rr,.18,4,64),memM)); for(let i=0;i<12;i++){ const a=i/12*Math.PI*2, b=box(Math.cos(a)*Rr*.8,Math.sin(a)*Rr*.8,0,Rr*.12,.3,.3); b.rotation.z=a; }
+     const h1=box(0,0,.3,.4,Rr*.7,.3); h1.geometry.translate(0,Rr*.35,0); h1.position.set(0,0,.3); h1.rotation.z=.9; const h2=box(0,0,.4,.6,Rr*.45,.3); h2.geometry.translate(0,Rr*.22,0); h2.position.set(0,0,.4); h2.rotation.z=-1.6; mg.userData.hands=[h1,h2]; }
+    if(w.kind==='train'){ for(let c=0;c<5;c++){ const x=14-c*7.4; box(x,-4,0,7,1.8,1.4,memT); const r=new T.Mesh(new T.CylinderGeometry(.7,.7,7,10,1,false,0,Math.PI),memT); r.rotation.set(0,0,Math.PI/2); r.position.set(x,-3,0); mg.add(r); } box(-24,-5.2,0,60,.15,.3,memT); }
+    w.mg=mg; }); }
+  /* ---------- 燈塔岩＋燈塔＋旋轉的光束 ---------- */
+  { const rm=new T.MeshStandardMaterial({color:new T.Color(.17,.15,.22),roughness:.9,flatShading:true,envMapIntensity:.4});
+   rm.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;\nfloat hh(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453); }')
+     .replace('#include <color_fragment>','#include <color_fragment>\nfloat rn=hh(floor(vWp*.4)); diffuseColor.rgb*=.75+.5*rn; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.26,.24),smoothstep(6.,0.,vWp.y)*.6);'); };
+   ROCKS.forEach(r=>{ const g=new T.IcosahedronGeometry(1,4), a=g.attributes.position;
+    for(let i=0;i<a.count;i++){ const x=a.getX(i), y=a.getY(i), z=a.getZ(i), l=Math.hypot(x,y,z), f=rockF(x/l,y/l,z/l,r[6]); a.setXYZ(i,x*f,y*f,z*f); }
+    g.computeVertexNormals(); const m=new T.Mesh(g,rm); m.position.set(r[0],r[1],r[2]); m.scale.set(r[3],r[4],r[5]); scene.add(m); });
+   const stripe=new T.CanvasTexture((()=>{ const c=document.createElement('canvas'); c.width=4; c.height=64; const x=c.getContext('2d'); for(let i=0;i<8;i++){ x.fillStyle=i%2?'#2e2440':'#c8c0d0'; x.fillRect(0,i*8,4,8); } return c; })()); stripe.colorSpace=T.SRGBColorSpace;
+   const twm=new T.MeshStandardMaterial({map:stripe,roughness:.55});
+   const cyl=(r1,r2,h,y,m,s)=>{ const c=new T.Mesh(new T.CylinderGeometry(r2,r1,h,s||24),m); c.position.set(LH.x,y+h/2,LH.z); scene.add(c); return c; };
+   cyl(6.5,4.2,30,LH.base,twm); cyl(6.2,6.2,1,LH.base+30,new T.MeshStandardMaterial({color:new T.Color(.2,.16,.28),metalness:.6,roughness:.4}));
+   cyl(3.6,3.6,5,LH.base+31,new T.MeshBasicMaterial({color:new T.Color(1.2,.95,.65)}),12);
+   cyl(4.6,.3,5,LH.base+36,new T.MeshStandardMaterial({color:new T.Color(.14,.1,.2),metalness:.6,roughness:.35}),12);
+   const lamp=new T.PointLight(new T.Color(1,.8,.55),2600,600,1.6); lamp.position.set(LH.x,LH.lamp,LH.z); scene.add(lamp);
+   const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.8,.55),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.8})); halo.scale.set(40,40,1); halo.position.set(LH.x,LH.lamp,LH.z); scene.add(halo);
+   const bm=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false,uniforms:U,
+    vertexShader:`varying float vL; varying vec3 vN; varying vec3 vW; void main(){ vL=clamp(position.y/760.,0.,1.); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader:`uniform float t; varying float vL; varying vec3 vN; varying vec3 vW; ${NOISE} void main(){ vec3 V=normalize(cameraPosition-vW); float f=abs(dot(normalize(vN),V));
+     float a=(1.-vL)*.55*pow(f,1.5)*(.8+.2*vn(vec2(vL*30.-t*.5,0.))); gl_FragColor=vec4(vec3(1.,.82,.58)*a,1.); }`});
+   BEAM=new T.Group(); BEAM.position.set(LH.x,LH.lamp,LH.z); scene.add(BEAM);
+   for(const a of [0,Math.PI]){ const c=new T.Mesh(new T.CylinderGeometry(1.2+760*.062,1.2,760,24,1,true),bm); c.geometry.translate(0,380,0); const piv=new T.Group(); piv.rotation.y=a; c.rotation.x=Math.PI/2+.052; piv.add(c); BEAM.add(piv); } }
+  /* ---------- 時間裂縫：海面下的銀色裂縫＋往上的淡淡光幕 ---------- */
+  { const pts=[]; let x=-150, y=300, sd=21; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+   for(let i=0;i<70;i++){ pts.push([x,-y]); x+=8+rnd()*8; y+=8+rnd()*14+Math.sin(i*.4)*6; }
+   const pos=[], uv=[], idx=[]; pts.forEach(([x,z],i)=>{ pos.push(x,-2,z,x,40,z); uv.push(i/69*8,0,i/69*8,1); if(i){ const a=(i-1)*2; idx.push(a,a+2,a+3,a,a+3,a+1); } });
+   const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx);
+   scene.add(new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:U,
+    vertexShader:`varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader:`uniform float t; varying vec2 vU; ${NOISE} void main(){ float a=(1.-vU.y)*(1.-vU.y)*.4*(.6+.6*vn(vec2(vU.x*3.,vU.y*2.-t*.2))); gl_FragColor=vec4(vec3(.75,.82,1.)*a,1.); }`}))); }
+  /* ---------- 遠方掠過的古列車（半透明、發光）＋海上的光軌 ---------- */
+  { const gm=new T.MeshBasicMaterial({color:new T.Color(.92,.93,1),transparent:true,opacity:.45,blending:T.AdditiveBlending,depthWrite:false,fog:false}), wn=new T.MeshBasicMaterial({color:new T.Color(1,.82,.55),fog:false});
+   const g=new T.Group(); for(let c=0;c<7;c++){ const x=-c*26; const b=new T.Mesh(new T.BoxGeometry(24,4.2,3.4),gm); b.position.set(x,2.8,0); g.add(b); const w=new T.Mesh(new T.BoxGeometry(20,1.2,3.5),wn); w.position.set(x,3.4,0); g.add(w); }
+   const tr=new T.Mesh(new T.PlaneGeometry(900,5),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false,
+    vertexShader:`varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader:`varying vec2 vU; void main(){ float a=pow(vU.x,2.5)*.8; gl_FragColor=vec4(vec3(.85,.8,1.)*a,1.); }`})); tr.rotation.x=-Math.PI/2; tr.position.set(-430,-68.5,0); g.add(tr);
+   g.position.set(-1800,70,-2300); scene.add(g); GHOST=g; }
+  /* ---------- 我們的列車：停在海上一條金色的軌道上 ---------- */
+  { const body=new T.MeshStandardMaterial({color:new T.Color(.62,.57,.5),roughness:.4,metalness:.55}), roof=new T.MeshStandardMaterial({color:new T.Color(.22,.2,.3),roughness:.5,metalness:.5}), win=new T.MeshBasicMaterial({color:new T.Color(1.05,.82,.5)}), gd=new T.MeshBasicMaterial({color:new T.Color(1.3,1.05,.6)});
+   const grp=new T.Group(); for(let i=0;i<6;i++){ const x=(i-2.5)*24, car=new T.Mesh(new T.BoxGeometry(22,4.4,5.2),body); car.position.set(x,2.2,0); grp.add(car);
+    const r=new T.Mesh(new T.CylinderGeometry(2.7,2.7,22,16),roof); r.rotation.set(0,0,Math.PI/2); r.scale.set(.35,1,1); r.position.set(x,4.4,0); grp.add(r);
+    for(const sz of [-1,1]){ const w=new T.Mesh(new T.BoxGeometry(19,1.3,.1),win); w.position.set(x,2.8,sz*2.62); grp.add(w); } }
+   const rail=new T.Mesh(new T.BoxGeometry(2000,.25,.5),gd); rail.position.set(0,-.2,0); grp.add(rail);
+   const glow=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.8,.5),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.5})); glow.scale.set(80,30,1); glow.position.set(0,2,0); grp.add(glow);
+   grp.position.set(TRAIN[0],TRAIN[1],TRAIN[2]); scene.add(grp); }
+  /* ---------- 裂開的海：兩面垂直的「海的斷面」＋深處的銀色裂縫＋銀瞳長肢獸的黑影 ---------- */
+  { CRK=new T.Group(); CRK.visible=false; scene.add(CRK); const NS=80, DEP=170;
+   const wallM=new T.ShaderMaterial({uniforms:U,transparent:true,side:T.DoubleSide,depthWrite:true,
+    vertexShader:`uniform float open; varying vec3 vL; varying vec3 vW; void main(){ vec3 p=position; p.x*=open; vL=p; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader:`uniform float t; uniform float open; varying vec3 vL; varying vec3 vW; ${NOISE}
+     void main(){ float d=clamp(-vL.y/${DEP}.,0.,1.);
+      vec3 col=mix(vec3(.1,.08,.26),vec3(.008,.006,.03),pow(d,.5));
+      col+=vec3(.25,.22,.5)*(.5+.5*sin(vL.y*.9+vn(vec2(vL.z*.04,vL.y*.1))*4.))*.12*(1.-d);   /* 一層一層的水 */
+      float sk=vn(vec2(vL.z*.35,vL.y*.03+t*.25)); col+=vec3(.55,.62,1.)*smoothstep(.78,.86,sk)*.35*(1.-d*.6);   /* 往上浮的細光絲（時間在這裡往回流） */
+      col+=vec3(.8,.85,1.)*(1.-smoothstep(0.,1.8,-vL.y))*.9;   /* 斷面的頂端：細細的銀邊 */
+      gl_FragColor=vec4(col,.96); ${TAIL} }`});
+   for(const s of [-1,1]){ const pos=[], idx=[];
+    for(let i=0;i<=NS;i++){ const a=(i/NS-.5)*Q.len, w=(crW(a)+1.2)*s; for(const y of [.6,-DEP*.35,-DEP]) pos.push(w*(y<-1?.88+.12*(1+y/DEP):1)+(y<-1?Math.sin(a*.3+y)*1.5*s:0),y,a); }
+    for(let i=0;i<NS;i++) for(let k=0;k<2;k++){ const a=i*3+k; idx.push(a,a+3,a+4,a,a+4,a+1); }
+    const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setIndex(idx); CRK.add(new T.Mesh(g,wallM)); }
+   /* 兩端的牆 */
+   for(const e of [-1,1]){ const g=new T.PlaneGeometry(4,DEP); g.translate(0,-DEP/2,0); const m=new T.Mesh(g,wallM); m.position.z=e*Q.len*.5; CRK.add(m); }
+   /* 底：很暗，中間一道銀色的時間裂縫 */
+   const fl=new T.Mesh(new T.PlaneGeometry(80,Q.len),new T.ShaderMaterial({uniforms:U,
+    vertexShader:`uniform float open; varying vec2 vU; void main(){ vU=uv; vec3 p=position; p.x*=open; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+    fragmentShader:`uniform float t; varying vec2 vU; ${NOISE} void main(){ float c=abs(vU.x-.5+(vn(vec2(vU.y*14.,1.))-.5)*.08); float g=exp(-c*90.)*2.+exp(-c*14.)*.35;
+     vec3 col=vec3(.01,.008,.03)+vec3(.75,.85,1.)*g*(.8+.2*sin(t*2.+vU.y*20.)); gl_FragColor=vec4(col,1.); ${TAIL} }`}));
+   fl.rotation.x=-Math.PI/2; fl.position.y=-DEP; CRK.add(fl);
+   const fog=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(.55,.65,1),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); fog.scale.set(60,30,1); fog.position.y=-DEP+10; CRK.add(fog);
+   /* 銀瞳長肢獸的黑影：細長的黑色身體、很長的手腳、頭上一隻銀色的大眼睛 */
+   const sh=new T.MeshBasicMaterial({color:new T.Color(0,0,.01),transparent:true,opacity:.9}), g=new T.Group();
+   const bd=new T.Mesh(new T.CapsuleGeometry(1.1,9,6,10),sh); bd.rotation.x=Math.PI/2; g.add(bd);
+   const hd=new T.Mesh(new T.SphereGeometry(1.6,12,10),sh); hd.position.set(0,.4,6); g.add(hd);
+   const legs=[]; for(let i=0;i<6;i++){ const sd2=i%2?1:-1, z=3-Math.floor(i/2)*3; const hip=new T.Group(); hip.position.set(sd2*.9,0,z); g.add(hip);
+    const up=new T.Mesh(new T.CylinderGeometry(.22,.3,8,5),sh); up.position.y=-4; hip.add(up);
+    const knee=new T.Group(); knee.position.y=-8; hip.add(knee); const lw=new T.Mesh(new T.CylinderGeometry(.12,.22,9,5),sh); lw.position.y=-4.5; knee.add(lw);
+    legs.push({hip,knee,s:sd2}); }
+   const eyeM=new T.SpriteMaterial({map:glowTex(),color:new T.Color(.85,.9,1),blending:T.AdditiveBlending,depthWrite:false,depthTest:false,transparent:true,opacity:1}), eye=new T.Sprite(eyeM); eye.renderOrder=8;   /* 銀色的眼睛：隔著海水也看得見 */ eye.scale.set(12,12,1); eye.position.set(0,.8,7.2); g.add(eye);
+   const eyeC=new T.Mesh(new T.SphereGeometry(.7,12,10),new T.MeshBasicMaterial({color:new T.Color(1.4,1.45,1.6)})); eyeC.position.set(0,.8,7.3); g.add(eyeC);
+   g.scale.setScalar(3.2); g.visible=false; scene.add(g);
+   EYE={g,eye,legs,u:0,dir:1};
+   /* 浮上來的：暮種的影子——像種子的形狀、暮色的光 */
+   SEED=new T.Group(); const sm=new T.Mesh(new T.SphereGeometry(1,16,12),new T.MeshBasicMaterial({color:new T.Color(1.3,.75,.85)})); sm.scale.set(.8,1.2,.8); SEED.add(sm);
+   const sg=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.62,.75),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.9})); sg.scale.set(12,12,1); SEED.add(sg);
+   SEED.visible=false; SEED.userData={t:0}; scene.add(SEED); }
+  /* 精靈 */
+  { const tex=new T.TextureLoader().load('spirit-back-sheet.webp'); tex.colorSpace=T.SRGBColorSpace; tex.repeat.set(1/8,1/7); sheet=tex;
+   spr=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); spr.scale.set(399/220*2.6,2.6,1); spr.renderOrder=5; scene.add(spr);
+   const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.75,.85),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); spr.add(halo); halo.scale.set(1.4,2.5,1); }
+ }
+ function frame(dt){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+  if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
+  const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
+  cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); if(cam.position.y<seaH(cam.position.x,cam.position.z)+.8&&!(Q.st!=='idle'&&inCrack(cam.position.x,cam.position.z,.85))) cam.position.y=seaH(cam.position.x,cam.position.z)+.8;
+  cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20);
+  cam.fov=62+8*P.bst; cam.updateProjectionMatrix(); SKY.position.copy(cam.position);
+  spr.position.set(P.x,P.y+Math.sin(T*2)*.15,P.z); const k=Math.floor(T*10)%52; sheet.offset.set((k%8)/8,1-(Math.floor(k/8)+1)/7);
+  spr.material.rotation+=(clamp(-(P.vx*c-P.vz*s)*-.02,-.3,.3)-spr.material.rotation)*.1;
+  U.t.value=T; BEAM.rotation.y=beamA();
+  DIALS.forEach(d=>{ d.rings.rotation.z=T*d.sp*24; d.hands.forEach((h,i)=>h.m.rotation.z=i*2.1+T*h.hs*24); });
+  GHOST.position.x=-2600+((T*60)%5200);
+  WAVES.forEach(w=>{ if(w.mg&&w.mg.userData.hands){ const h=w.mg.userData.hands; h[0].rotation.z=.9-T*.05; h[1].rotation.z=-1.6-T*.004; } });
+  R.render(scene,cam); }
+ function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
+  try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updQuest(dt,rdt); frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
+ return { sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC,
+  get Q(){ return {st:Q.st,rec:Q.rec,need:Q.need,open:U.open.value,seen:!!Q.seen,cool:Q.cool}; }, beamHit:()=>beamHit(), get T(){ return T; },
+  /* 測試用：把精靈放進燈塔的光裡、縮短記錄時間 */
+  _toBeam(){ Q.cool=0; const a=beamA()+.35, d=260; P.x=LH.x+Math.sin(a)*d; P.z=LH.z+Math.cos(a)*d; P.y=LH.lamp-d*Math.tan(.052); P.vx=P.vy=P.vz=0; P.yaw=a; },
+  _open(){ Q.cool=0; crackOpen(); }, _need(n){ Q.need=n; }, _lookEye(){ if(!EYE) return; const p=EYE.g.position; P.x=p.x; P.z=p.z+60; P.y=10; P.yaw=Math.PI; P.pitch=-.9; } };
 })();
 
 const ACT1=(()=>{
@@ -13731,7 +14296,7 @@ const LATE_PAX=['porcel','tidemane','pulsewyrm','rivertrunk','bloomeel','voidroo
    return (state.journeyCount||0)>=16&&PASSENGERS[id].home===state.currentLocation; }); }; }
 { const r0=render; render=function(){ deckTrim(); return r0.apply(this,arguments); }; }
 /* 星河浮島 3D：每次畫面更新後，檢查要不要打開／關掉 3D 飛行 */
-{ const r0=render; render=function(){ const o=r0.apply(this,arguments); try{ SI3D.sync(); }catch(e){ console.error(e); } try{ RR3D.sync(); }catch(e){ console.error(e); } return o; }; }
+{ const r0=render; render=function(){ const o=r0.apply(this,arguments); try{ SI3D.sync(); }catch(e){ console.error(e); } try{ RR3D.sync(); }catch(e){ console.error(e); } try{ TRS3D.sync(); }catch(e){ console.error(e); } return o; }; }
 function boot(){ try{ new Image().src=INTRO_BG; }catch(e){} try{ normalizeState(); }catch(e){ gameErr(e); } try{ render(); }catch(e){ gameErr(e); } try{ showMain(); }catch(e){ gameErr(e); } }
 boot();
 </script>
