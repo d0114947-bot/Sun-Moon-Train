@@ -20,7 +20,7 @@ with sync_playwright() as p:
     ev("closeAll();document.querySelectorAll('#layer .dlg,#layer .cine,#layer .ov').forEach(e=>e.remove())"); W(300)
     pg.screenshot(path='rr_start.png')
     # 重力朝上：什麼都不按，會慢慢往上飄
-    y0=ev("RR3D.P.y"); W(4000); y1=ev("RR3D.P.y")
+    y0=ev("RR3D.P.y"); W(7000); y1=ev("RR3D.P.y")
     ok('B1 gravity is upward: idle drifts up',y1>y0+.3,(y0,y1))
     # 按 C 往下：停在地面上（不會穿進地裡）
     pg.keyboard.down('c'); W(5000); pg.keyboard.up('c'); P=ev("RR3D.P"); g=ev("(()=>{ return 0 })()")

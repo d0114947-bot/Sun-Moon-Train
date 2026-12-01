@@ -10153,7 +10153,7 @@ const RR3D=(()=>{
   if(fx<0||fy<0||fx>HN-1||fy>HN-1) return -1e9; const i=Math.min(HN-2,Math.floor(fx)), j=Math.min(HN-2,Math.floor(fy)), u=fx-i, v=fy-j, h=(a,b)=>HF[b][a]/2;
   return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v; }
  const INV=L.inv.map((a,i)=>({x:a[0],y:a[1],z:a[2],r:a[3],d:a[4],ph:i*1.9}));
- let LILY=[], RAIN=null, SUN=null;
+ let LILY=[], RAIN=null, SUN=null, FLOATY=[], FLOAT_O=null, LEAFU=null;
  const want=()=>!failed&&!!SL3D_URL&&(!navigator.webdriver||!!window.RR3D_TEST);
  const here=()=>RUNNING&&state&&state.currentPhase==='outside'&&state.currentLocation===LOC;
  const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -10432,6 +10432,89 @@ const RR3D=(()=>{
     fragmentShader:`varying float vA; varying float vK; void main(){ vec2 c=gl_PointCoord-.5; float r=vK>.5?length(c):length(c*vec2(2.6,1.)); float a=smoothstep(.5,0.,r)*vA*(vK>.5?.9:.55);
      gl_FragColor=vec4(mix(vec3(.85,.97,1.),vec3(1.,.9,.95),vK),a); }`}));
    m.frustumCulled=false; scene.add(m); }
+  /* ---------- 更多「倒著」的植物與地景：花往下開、藤往上長、果實往天上掉、松果和小石頭浮起來；倒懸島底下垂著花、藤、果實 ---------- */
+  { let sd=4242; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; }, pick=a=>a[Math.floor(rnd()*a.length)];
+   const d=new T.Object3D(), col=new T.Color();
+   /* 共用的形狀 */
+   const cupG=new T.LatheGeometry([new T.Vector2(.02,0),new T.Vector2(.22,.12),new T.Vector2(.42,.42),new T.Vector2(.56,.74),new T.Vector2(.5,.78)],10); cupG.computeVertexNormals();
+   const stemG=new T.CylinderGeometry(.035,.05,1,5); stemG.translate(0,.5,0);
+   const vineGs=[0,1,2].map(v=>{ const pts=[]; for(let k=0;k<=12;k++){ const t=k/12; pts.push(new T.Vector3(Math.sin(t*(5+v*2)+v)*.08*(1+t),t,Math.cos(t*(4+v)+v*2)*.08*(1+t))); } return new T.TubeGeometry(new T.CatmullRomCurve3(pts),40,.018,5,false); });
+   const leafG=new T.PlaneGeometry(.5,.25); leafG.translate(.25,0,0);
+   const fruitG=new T.SphereGeometry(.5,12,10);
+   const coneG=new T.LatheGeometry([0,1,2,3,4,5,6].map(i=>new T.Vector2(i%2?.42-i*.035:.3-i*.03,i*.16)),7); coneG.computeVertexNormals();
+   const rockG=new T.IcosahedronGeometry(1,1); { const a=rockG.attributes.position, c={}; for(let i=0;i<a.count;i++){ const k=a.getX(i).toFixed(2)+a.getY(i).toFixed(2)+a.getZ(i).toFixed(2), j=c[k]||(c[k]=.75+rnd()*.5); a.setXYZ(i,a.getX(i)*j,a.getY(i)*j*.7,a.getZ(i)*j); } rockG.computeVertexNormals(); }
+   const moundG=new T.SphereGeometry(1,20,8,0,Math.PI*2,0,Math.PI/2);
+   const stalG=new T.ConeGeometry(1,1,9,3); stalG.translate(0,-.5,0); stalG.rotateX(Math.PI);
+   /* 材質 */
+   const petalM=new T.MeshStandardMaterial({roughness:.45,side:T.DoubleSide,emissive:new T.Color(.05,.04,.03)});
+   const greenM=new T.MeshStandardMaterial({color:new T.Color(.13,.32,.11),roughness:.75,side:T.DoubleSide});
+   const fruitM=new T.MeshStandardMaterial({roughness:.35,emissive:new T.Color(.06,.03,.02)});
+   const coneM=new T.MeshStandardMaterial({color:new T.Color(.42,.28,.16),roughness:.85,flatShading:true,side:T.DoubleSide});
+   const rockM2=new T.MeshStandardMaterial({map:TX.rock[0],normalMap:TX.rock[1],roughness:.92});
+   const moundM=new T.MeshStandardMaterial({map:TX.grass[0],normalMap:TX.grass[1],color:new T.Color(.9,1,.85),roughness:.95});
+   const FLOWER=[[1,.62,.78],[1,.86,.4],[.78,.66,1],[1,1,.95],[.6,.85,1],[1,.5,.42]], FRUIT=[[.95,.35,.25],[1,.65,.2],[.55,.3,.75],[.95,.85,.3]];
+   const IM=(g,m,n,grp)=>{ const im=new T.InstancedMesh(g,m,n); im.count=0; (grp||scene).add(im); return im; };
+   const put=(im,x,y,z,sx,sy,sz,rx,ry,rz,c)=>{ d.position.set(x,y,z); d.rotation.set(rx||0,ry||0,rz||0); d.scale.set(sx,sy,sz); d.updateMatrix(); const i=im.count++; im.setMatrixAt(i,d.matrix); if(c) im.setColorAt(i,col.setRGB(...c)); return i; };
+   const okGround=(x,z)=>{ const g=ground(x,z); if(g<-1e8) return null; if(Math.abs(ground(x+3,z)-ground(x-3,z))>2.4||Math.abs(ground(x,z+3)-ground(x,z-3))>2.4) return null; return g; };   /* 避開斷崖 */
+   const inPool=(x,z)=>L.pools.some(p=>{ const xs=p.map(v=>v[0]), zs=p.map(v=>v[2]); return x>Math.min(...xs)-4&&x<Math.max(...xs)+4&&z>Math.min(...zs)-4&&z<Math.max(...zs)+4; });
+   /* 地面：花往下開（彎彎的莖，花朵朝著地面）、藤蔓往天空爬、果實浮在植物上方、松果和小石頭微微浮起、土丘和石頭 */
+   const N=5200, cups=IM(cupG,petalM,N), stems=IM(stemG,greenM,N+600), vines=[0,1,2].map(v=>IM(vineGs[v],greenM,320)), leaves=IM(leafG,greenM,3000),
+    fruits=IM(fruitG,fruitM,320), cones=IM(coneG,coneM,260), rocks=IM(rockG,rockM2,560), mounds=IM(moundG,moundM,140);
+   FLOATY=[];
+   for(let n=0;n<9000;n++){ const nearS=n<2200, x=nearS?S0[0]+(rnd()-.5)*700:-1100+rnd()*2200, z=nearS?S0[2]-150+rnd()*900:-520+rnd()*2640,   /* 下車附近多種一點 */ g=okGround(x,z); if(g==null||inPool(x,z)) continue; const r=rnd();
+    if(r<.42&&cups.count<N){   /* 一叢往下開的花 */
+     const c=pick(FLOWER), k=4+Math.floor(rnd()*7); for(let j=0;j<k&&cups.count<N;j++){ const px=x+(rnd()-.5)*9, pz=z+(rnd()-.5)*9, h=1.2+rnd()*2.6, s=.9+rnd()*1.2, yaw=rnd()*6.28;
+      put(stems,px,g,pz,1,h,1,0,yaw,.25); const tx=px-Math.sin(.25)*Math.cos(yaw)*h, ty=g+Math.cos(.25)*h, tz=pz+Math.sin(.25)*Math.sin(yaw)*h;   /* 莖彎向一邊，花朵朝著地面開 */
+      put(cups,tx,ty+s*.15,tz,s,s,s,Math.PI+(rnd()-.5)*.6,yaw,(rnd()-.5)*.5,c); } }
+    else if(r<.52){ const v=Math.floor(rnd()*3), L_=10+rnd()*24;   /* 往天上爬的藤 */
+     if(vines[v].count<320){ put(vines[v],x,g,z,18,L_,18,0,rnd()*6.28,0); for(let j=0;j<5&&leaves.count<3000;j++){ const t=.15+j*.17; put(leaves,x,g+L_*t,z,2+rnd()*2,2+rnd()*2,1,rnd()*.8,rnd()*6.28,rnd()*.6); } } }
+    else if(r<.6&&fruits.count<320){ const c=pick(FRUIT), s=.6+rnd()*.9, y=g+2+rnd()*6;   /* 往天上掉的果實：浮在空中 */
+     const i=put(fruits,x,y,z,s,s*1.1,s,0,0,0,c); FLOATY.push({im:fruits,i,x,y,z,s:[s,s*1.1,s],ph:rnd()*6.28,amp:.6+rnd()}); put(stems,x,y+s*.5,z,.6,.5,.6); }
+    else if(r<.67&&cones.count<260){ const s=.7+rnd()*.8, fl=rnd()<.4, y=fl?g+1.5+rnd()*4:g+.2;   /* 松果：有的躺在地上，有的已經浮起來 */
+     const i=put(cones,x,y,z,s,s,s,fl?rnd()*3:Math.PI/2,rnd()*6.28,0); if(fl) FLOATY.push({im:cones,i,x,y,z,s:[s,s,s],ph:rnd()*6.28,amp:.8,spin:1}); }
+    else if(r<.88&&rocks.count<560){ const s=.6+rnd()*rnd()*7, fl=s<1.6&&rnd()<.35, y=fl?g+1+rnd()*3:g+s*.25;   /* 石頭；小的會浮起來 */
+     const i=put(rocks,x,y,z,s,s,s,rnd()*3,rnd()*6.28,rnd()*3); if(fl) FLOATY.push({im:rocks,i,x,y,z,s:[s,s,s],ph:rnd()*6.28,amp:.5,spin:.4}); }
+    else if(mounds.count<140){ const s=6+rnd()*16; put(mounds,x,g-s*.15,z,s,s*(.25+rnd()*.2),s*(.7+rnd()*.5),0,rnd()*6.28,0); } }
+   [cups,stems,...vines,leaves,fruits,cones,rocks,mounds].forEach(im=>{ im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; });
+   /* 倒懸島底下：花朝下開、藤往下垂、果實和松果掛著、土往下長成鐘乳 */
+   INV.forEach((I,n)=>{ const grp=new T.Group(); grp.position.set(I.x,I.y,I.z); scene.add(grp); I.mesh.push(grp);
+    const hc=IM(cupG,petalM,150,grp), hs=IM(stemG,greenM,200,grp), hv=[0,1,2].map(v=>IM(vineGs[v],greenM,30,grp)), hf=IM(fruitG,fruitM,30,grp), hk=IM(coneG,coneM,20,grp), st=IM(stalG,moundM,10,grp);
+    const P2=()=>{ const a=rnd()*6.28, q=Math.sqrt(rnd())*.9; return [Math.cos(a)*I.r*q,-Math.sin(a)*I.r*q,q]; };
+    for(let j=0;j<20;j++){ const [x,z]=P2(), c=pick(FLOWER); for(let k=0;k<7;k++){ const px=x+(rnd()-.5)*10, pz=z+(rnd()-.5)*10, h=2+rnd()*4, s=1.6+rnd()*2; put(hs,px,-.2,pz,2,-h,2); put(hc,px,-.2-h,pz,s,s,s,Math.PI,rnd()*6.28,0,c); } }
+    for(let j=0;j<30;j++){ const [x,z,q]=P2(), v=j%3; put(hv[v],x,-.3,z,28,-(14+rnd()*50)*(1-q*.4),28,0,rnd()*6.28,0); }
+    for(let j=0;j<24;j++){ const [x,z]=P2(), s=1.8+rnd()*1.8, h=3+rnd()*6; put(hs,x,-.2,z,1.6,-h,1.6); put(hf,x,-.2-h-s*.5,z,s,s*1.15,s,0,0,0,pick(FRUIT)); }
+    for(let j=0;j<16;j++){ const [x,z]=P2(), s=2+rnd()*2, h=2+rnd()*4; put(hs,x,-.2,z,1.4,-h,1.4); put(hk,x,-.2-h,z,s,-s,s); }
+    for(let j=0;j<7;j++){ const [x,z]=P2(), s=4+rnd()*9; put(st,x,-.3,z,s,s*(1.2+rnd()*1.5),s); }
+    [hc,hs,...hv,hf,hk,st].forEach(im=>{ im.instanceMatrix.needsUpdate=true; if(im.instanceColor) im.instanceColor.needsUpdate=true; }); }); }
+  /* ---------- 往上飄的落葉、花瓣：不同區域不一樣 ---------- */
+  /* 列車附近＝白金色百合花瓣；前面的階地＝粉紅花瓣；中段＝新綠的葉子；倒懸森林那邊＝紅橙的落葉 */
+  { const N=4200, g=new T.InstancedBufferGeometry(); g.index=new T.PlaneGeometry(1,1).index; g.setAttribute('position',new T.PlaneGeometry(1,1).attributes.position); g.setAttribute('uv',new T.PlaneGeometry(1,1).attributes.uv);
+   const off=new Float32Array(N*4), ex=new Float32Array(N*2); let sd=77; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+   for(let i=0;i<N;i++){ const x=-1100+rnd()*2200, z=-520+rnd()*2640, gy=Math.max(0,ground(x,z));
+    const nearInv=INV.some(I=>Math.hypot(I.x-x,I.z-z)<I.r*2.2), reg=nearInv?3:z<-250?0:z<500?1:z<1300?2:3;
+    off[i*4]=x; off[i*4+1]=gy; off[i*4+2]=z; off[i*4+3]=reg+rnd()*.9; ex[i*2]=rnd(); ex[i*2+1]=.6+rnd()*.9; }
+   g.setAttribute('off',new T.InstancedBufferAttribute(off,4)); g.setAttribute('ex',new T.InstancedBufferAttribute(ex,2)); g.instanceCount=N;
+   const m=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:U,
+    vertexShader:`attribute vec4 off; attribute vec2 ex; uniform float t; varying vec2 vU; varying float vR; varying float vA;
+     mat3 rot(vec3 a){ vec3 s=sin(a), c=cos(a); return mat3(c.y*c.z,c.y*s.z,-s.y, s.x*s.y*c.z-c.x*s.z,s.x*s.y*s.z+c.x*c.z,s.x*c.y, c.x*s.y*c.z+s.x*s.z,c.x*s.y*s.z-s.x*c.z,c.x*c.y); }
+     uniform vec3 cp;
+     void main(){ vU=uv; float ph=ex.x, H=150., k=fract(ph+t*(.012+.01*fract(ph*17.)));
+      vec3 b=vec3(cp.x+mod(off.x-cp.x+300.,600.)-300.,0.,cp.z+mod(off.z-cp.z+300.,600.)-300.);   /* 在精靈周圍 600m 內循環 */
+      vR=b.z<-250.?0.:b.z<500.?1.:b.z<1300.?2.:3.; vR+=fract(ph*13.)*.9;
+      vec3 p=vec3(b.x+sin(t*.35+ph*40.)*6.+k*14.*sin(ph*9.),cp.y-50.+k*H,b.z+cos(t*.3+ph*30.)*6.); vR=floor(vR)+fract(vR);
+      vA=smoothstep(0.,.08,k)*(1.-smoothstep(.75,1.,k));
+      float rr=floor(vR); float sz=(rr==2.||rr==3.)?2.2:1.6; vec3 q=rot(vec3(t*(.8+ph)+ph*20.,t*(.5+ph*.7),t*.3+ph*9.))*(position*vec3(sz,sz*.6,1.)*ex.y);
+      gl_Position=projectionMatrix*viewMatrix*vec4(p+q,1.); }`,
+    fragmentShader:`varying vec2 vU; varying float vR; varying float vA;
+     void main(){ vec2 c=vU-.5; float rr=floor(vR); float leaf=(rr==2.||rr==3.)?1.:0.;
+      float sh=leaf>.5?abs(c.y)-.42*(1.-pow(abs(c.x*2.),1.6)):length(c*vec2(1.,1.6))-.45;   /* 葉子是尖尖的，花瓣是圓的 */
+      if(sh>0.) discard;
+      vec3 col=rr==0.?vec3(1.,.96,.82):rr==1.?vec3(1.,.72,.84):rr==2.?vec3(.55,.85,.35):mix(vec3(.95,.5,.18),vec3(.85,.22,.15),fract(vR*7.));
+      col*=.85+.3*(1.-length(c)); gl_FragColor=vec4(col,.9*vA);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+     }`}));
+   m.material.uniforms=Object.assign({cp:RAIN?RAIN.cp:{value:new T.Vector3()}},U); LEAFU=m.material.uniforms; m.frustumCulled=false; m.renderOrder=4; scene.add(m); }
   /* 列車：停在最前面那層階地旁邊 */
   { const t=L.train, grp=new T.Group(), body=new T.MeshStandardMaterial({color:new T.Color(.62,.57,.5),roughness:.4,metalness:.55}),
     roof=new T.MeshStandardMaterial({color:new T.Color(.22,.2,.3),roughness:.5,metalness:.5}), win=new T.MeshBasicMaterial({color:new T.Color(1.05,.82,.5)});
@@ -10462,12 +10545,13 @@ const RR3D=(()=>{
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20);
-  cam.fov=62+8*P.bst; cam.updateProjectionMatrix(); SKY.position.copy(cam.position); VEIL.pp.value=spr?spr.position:VEIL.pp.value; RAIN.cp.value.copy(cam.position);
+  cam.fov=62+8*P.bst; cam.updateProjectionMatrix(); SKY.position.copy(cam.position); VEIL.pp.value=spr?spr.position:VEIL.pp.value; RAIN.cp.value.copy(cam.position); if(LEAFU) LEAFU.cp.value.copy(cam.position);
   spr.position.set(P.x,P.y+Math.sin(T*1.6)*.3,P.z); const k=Math.floor(T*8)%52; sheet.offset.set((k%8)/8,1-(Math.floor(k/8)+1)/7);   /* 飄：上下晃得比較大、拍翅慢一點 */
   spr.material.rotation+=(clamp(-(P.vx*c-P.vz*s)*-.02,-.3,.3)+Math.sin(T*.7)*.06-spr.material.rotation)*.08;
   U.t.value=T;
   LILY.forEach(l=>{ const k=.5+.5*Math.sin(T*.08+l.ph); l.g.scale.set(1-.22*k,1+.18*k,1-.22*k); });   /* 百合慢慢合回花苞，又打開 */
   INV.forEach(I=>{ const dy=Math.sin(T*.1+I.ph)*2.5; if(I.mesh) I.mesh.forEach(m=>m.position.y=I.y+dy); });
+  { const o=FLOAT_O||(FLOAT_O=new T3.Object3D()), dirty=new Set(); FLOATY.forEach(f=>{ o.position.set(f.x,f.y+Math.sin(T*.6+f.ph)*f.amp,f.z); o.rotation.set(f.spin?T*f.spin*.3+f.ph:0,f.spin?T*f.spin*.2:0,0); o.scale.set(...f.s); o.updateMatrix(); f.im.setMatrixAt(f.i,o.matrix); dirty.add(f.im); }); dirty.forEach(im=>im.instanceMatrix.needsUpdate=true); }   /* 浮起來的果實、松果、小石頭 */
   R.render(scene,cam); }
  function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
   try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); }   /* 熱點每 0.4 秒（實際時間）同步一次；剛打開時立刻同步 */ updMarks(dt); frame(); }catch(e){ console.error(e); failed=true; close(); } }
