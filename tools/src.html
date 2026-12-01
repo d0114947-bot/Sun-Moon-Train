@@ -9968,7 +9968,7 @@ const SI3D=(()=>{
    L.cry.forEach(c=>{ c[1]+=lift(c[0],c[1],c[2]); }); L.trunk.forEach(t=>{ const h=lift(t[0],t[1]-t[3]/2,t[2]); t[1]+=h; t.h=h; });
    L.can.forEach(c=>{ c[1]+=lift(c[0],c[1],c[2]); }); L.fall.forEach(f=>{ const h=lift(f[0],f[1],f[2]); f[1]+=h; f[5]+=h; }); }
   R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.1;
-  R.domElement.className='si-cv'; scene=new T.Scene(); cam=new T.PerspectiveCamera(62,1,.5,60000);
+  R.domElement.className='si-cv'; scene=new T.Scene(); if(window.SI3D_TEST) window.SI3D_SCENE=scene; cam=new T.PerspectiveCamera(62,1,.5,60000);
   /* ---------- 程式產生的材質貼圖（可無縫重複）：顏色＋凹凸（法線） ---------- */
   const TX=(()=>{ const hsh=(x,y,s)=>{ let h=(x*374761393+y*668265263+s*1442695041)|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967296; };
    const vno=(x,y,P,s)=>{ const xi=Math.floor(x), yi=Math.floor(y), fx=x-xi, fy=y-yi, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy), m=k=>((k%P)+P)%P;
@@ -10036,6 +10036,11 @@ const SI3D=(()=>{
     .replace('#include <map_fragment>','vec4 gC=texture2D(map,vMapUv), rC=texture2D(rockMap,vMapUv*3.); diffuseColor*=mix(rC*1.1,gC,smoothstep(.55,.8,vSlope)); float lu=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.96,1.)*(.8+1.2*lu),sunU);'); };
   const mRock=new T.MeshStandardMaterial({map:TX.rock[0],normalMap:TX.rock[1],normalScale:new T.Vector2(1.6,1.6),roughness:.9,metalness:0,envMapIntensity:.5,flatShading:true});
   whiten(mRock,[.95,.94,.98],.62,1.5);   /* 日界：白色大理石般的斷崖 */
+  { const w0=mRock.onBeforeCompile; mRock.onBeforeCompile=sh=>{ w0(sh);   /* 日界：岩層上淡淡的珠光——隨角度、隨岩層一條條變色（貝母那樣） */
+    sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`{ vec3 Vd=normalize(vViewPosition); float fr=pow(1.-abs(dot(normal,Vd)),1.6);
+     float hu=fract(vMapUv.y*.12+dot(normal,vec3(.35,.6,.25))*.35+fr*.45); vec3 ir=.5+.5*cos(6.2832*(hu+vec3(0.,.33,.67))); vec3 pl=mix(vec3(1.),ir,.42);
+     outgoingLight+=sunU*pl*(.07+.26*fr); }
+    #include <opaque_fragment>`); }; }
   /* 會發光的植物群落：先決定位置（也用來照亮島頂、選附近的燈） */
   const GLOW=[[.35,.95,1],[.75,.55,1],[1,.5,.8],[.55,1,.75]];
   ISL.forEach((I,n)=>{ let sd=n*7919+3; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
@@ -10141,11 +10146,13 @@ const SI3D=(()=>{
     const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx);
     const m=new T.Mesh(g,mat); m.renderOrder=2; scene.add(m); }); }
   /* 星河：不是水，是大量緩慢移動的光 */
-  { const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:U,
+  { const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,side:T.DoubleSide,uniforms:U,   /* 月界：alpha=0 等於相加發光；日界：有 alpha，白天空底下也看得見 */
     vertexShader:`varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader:`varying vec2 vU; uniform float t; ${NOISE}
      uniform float sun; void main(){ float c=pow(max(1.-abs(vU.x-.5)*2.,0.),2.2); float n=vn(vec2(vU.x*6.,vU.y*1.2-t*.12))*.65+vn(vec2(vU.x*18.,vU.y*4.-t*.3))*.35;
-      float v=c*(.35+n*1.1); vec3 col=mix(vec3(.25,.18,.55),vec3(1.,.9,.72),clamp(v*1.2,0.,1.))*v*2.4; col=mix(col,mix(vec3(.45,.6,1.),vec3(1.,.75,.9),n)*v*1.1,sun); gl_FragColor=vec4(col,1.); ${TAIL} }`});
+      float st=pow(vn(vec2(vU.x*26.+sin(vU.y*3.)*1.5,vU.y*.9-t*.4)),3.)*1.4, sp=pow(vn(vec2(vU.x*70.,vU.y*14.-t*1.1)),9.)*5.;   /* 順著河一條條流過去的光絲、閃爍的星點 */
+      float v=c*(.3+n*.95+st+sp); vec3 col=mix(vec3(.25,.18,.55),vec3(1.,.9,.72),clamp(v*1.2,0.,1.))*v*2.4; float cv=clamp(c*(.45+n*.55+st*.7),0.,1.); vec3 dc=mix(mix(vec3(.2,.27,.7),vec3(.5,.28,.62),n),vec3(.95,.93,1.),clamp(st*.9+sp,0.,1.));   /* 日界：淡藍紫的河，白色光絲順流而下 */
+      col=mix(col,dc*cv*.8,sun); gl_FragColor=vec4(col,cv*.8*sun); ${TAIL} }`});
    L.river.forEach(pts=>{ const pos=[], uv=[], idx=[], NW=6; let acc=0;
     pts.forEach((p,k)=>{ const a=pts[Math.max(0,k-1)], b=pts[Math.min(pts.length-1,k+1)], dx=b[0]-a[0], dz=b[2]-a[2], l=Math.hypot(dx,dz)||1, sx=-dz/l, sz=dx/l;
      if(k) acc+=Math.hypot(p[0]-pts[k-1][0],p[2]-pts[k-1][2]);
@@ -10161,7 +10168,7 @@ const SI3D=(()=>{
    const pts=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:U,
     vertexShader:`attribute vec3 tg; attribute float ph; uniform float t; varying float vA; void main(){ float k=fract(ph+t*.02); vec3 q=position+tg*(k*90.-45.); q.y+=sin(t+ph*30.)*1.5;
      vA=sin(k*3.1416)*(.6+.4*sin(t*2.3+ph*50.)); vec4 mv=modelViewMatrix*vec4(q,1.); gl_Position=projectionMatrix*mv; gl_PointSize=clamp(3200./-mv.z,1.,8.); }`,
-    fragmentShader:`varying float vA; void main(){ float r=length(gl_PointCoord-.5); float a=smoothstep(.5,0.,r)*vA; gl_FragColor=vec4(vec3(1.,.92,.78)*a,a); }`}));
+    fragmentShader:`varying float vA; uniform float sun; void main(){ float r=length(gl_PointCoord-.5); float a=smoothstep(.5,0.,r)*vA*(1.-sun*.7); gl_FragColor=vec4(mix(vec3(1.,.92,.78),vec3(.7,.75,1.),sun)*a,a); }`}));   /* 日界：星塵淡一點、偏藍，不然白天空底下全糊成白色 */
    pts.frustumCulled=false; scene.add(pts); }
   /* 空氣中漂浮的星塵（重力很輕） */
   { const N=1500, p=new Float32Array(N*3), ph=new Float32Array(N); for(let i=0;i<N;i++){ p[i*3]=(Math.random()-.5)*900; p[i*3+1]=Math.random()*220-60; p[i*3+2]=Math.random()*1000-200; ph[i]=Math.random(); }
