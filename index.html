@@ -9248,7 +9248,7 @@ function hsClick(id,el){
  const lk=h.lock&&h.lock();
  if(lk){ SFX.tone(330,0,.3,'sine',.02); if(h.onLocked){ HSC.layer=2; try{ h.onLocked(); }finally{ HSC.layer=0; } return; } return whisper(el,lk,'lock'); }
  SFX.tone(1175,0,.35,'sine',.015);
- if(h.layer===1) whisper(el,typeof h.hint==='function'?h.hint():h.hint);
+ if(h.layer===1||(h.hint&&!h.act)){ whisper(el,typeof h.hint==='function'?h.hint():h.hint); lookReward(h.id); }   /* 只有文字的地方：第一次看有小回報 */
  else { const n=$('#layer').children.length; HSC.layer=h.layer;
   try{ typeof h.act==='function'?h.act(el):runAct(h.act); }finally{ HSC.layer=0; }
   const last=$('#layer').lastElementChild; if($('#layer').children.length>n&&last&&last.classList.contains('ov')) last.dataset.key=id; }
@@ -9939,7 +9939,7 @@ const SI3D=(()=>{
  function refresh(){ if(typeof hsList!=='function') return; const list=hsList('out:'+LOC).filter(h=>!h.readout);
   const ids=new Set(list.map(h=>h.id));
   marks=marks.filter(m=>{ if(ids.has(m.id)) return true; if(m.obj) scene.remove(m.obj); if(m.lb) m.lb.remove(); return false; });
-  for(const h of list){ let m=marks.find(x=>x.id===h.id); const npc=(h.shape==='npc'), sprUrl=npc&&h.sprite;
+  for(const h of list){ let m=marks.find(x=>x.id===h.id); const npc=(h.shape==='npc'), sprUrl=npc&&h.sprite||(h.plant&&plantImg(h.plant));   /* 長成的植物：直接顯示植物的樣子 */
    if(!m){ m={id:h.id}; marks.push(m);
     m.lb=document.createElement('button'); m.lb.className='si-lb'; m.lb.dataset.mk=h.id; el.querySelector('.si-lbs').appendChild(m.lb);
     m.obj=new T3.Group(); scene.add(m.obj);
@@ -10495,7 +10495,7 @@ const RR3D=(()=>{
  function refresh(){ if(typeof hsList!=='function') return; const list=hsList('out:'+LOC).filter(h=>!h.readout);
   const ids=new Set(list.map(h=>h.id));
   marks=marks.filter(m=>{ if(ids.has(m.id)) return true; if(m.obj) scene.remove(m.obj); if(m.lb) m.lb.remove(); return false; });
-  for(const h of list){ let m=marks.find(x=>x.id===h.id); const npc=(h.shape==='npc'), sprUrl=npc&&h.sprite;
+  for(const h of list){ let m=marks.find(x=>x.id===h.id); const npc=(h.shape==='npc'), sprUrl=npc&&h.sprite||(h.plant&&plantImg(h.plant));   /* 長成的植物：直接顯示植物的樣子 */
    if(!m){ m={id:h.id}; marks.push(m);
     m.lb=document.createElement('button'); m.lb.className='si-lb'; m.lb.dataset.mk=h.id; el.querySelector('.si-lbs').appendChild(m.lb);
     m.obj=new T3.Group(); scene.add(m.obj);
@@ -11003,6 +11003,49 @@ HSDEF.push(
      → 小任務：讓牠留在畫面裡，自動記錄幾秒 → 深海浮上「暮種的影子」（TRS_Q.finish：暮種的線索，一次性）
    ・熱點沿用原本的插畫按鈕（同 SI3D／RR3D）；three.js 載入失敗或自動測試（除非 TRS3D_TEST）就維持插畫畫面
    ===================================================================== */
+/* =====================================================================
+   野外的長成植物：每次停靠，野外有兩株常見的植物已經長大開花（每次停靠換不同的）
+   ・採了收進植物背包：可以送給喜歡的乘客、擺進棲息車廂
+   ・稀有的植物：來這一站的路上，在展望台看過對應的星象，它才會開；每個地方一生只能採一次
+   ・溫室「第一次種成功」的樣本不算在內，還是要自己種出來
+   ===================================================================== */
+const WILD={
+ dawnForest:{common:['bell','mossgrass','goldreed','owlbur'],at:[[26,74],[72,70]],rare:{p:'sunfern',sky:'eclipse',at:[50,58],text:'日月交疊的那一瞬間，古樹根部的陰影裡，一株晨曦蕨把葉子攤開了。藍色的葉尖，一下子亮了起來。'}},
+ starIslands:{common:['glowcap','stardaisy','spirepod','urchin'],at:[[30,62],[68,58]],rare:{p:'tidebloom',sky:'tide',at:[54,72],text:'星河漲潮了。浮島邊緣的一株潮汐花，跟著潮水一開一闔——它早就長大了，一直在等這一刻。'}},
+ reverseRealm:{common:['veilseed','pearlgrain','memnut','mothwing'],at:[[36,66],[62,74]],rare:{p:'glowmoss',sky:'aurora',at:[48,60],text:'界壁極光照下來的時候，倒懸的樹根上，一叢螢苔一點一點亮了。它不是在發芽，是在「變回」開滿光的樣子。'}},
+ timeriftSea:{common:['shellbloom','pearlgrain','lantern','inkseed'],at:[[30,70],[70,66]],rare:{p:'tidelotus',sky:'tide',at:[50,84],text:'時間的潮水漲起來的時候，海底的珊瑚礁上，一朵潮聲蓮張開了。花瓣捲成貝殼，裡面盛著一片月光。'}}};
+const WILD_PLACE={dawnForest:'林子裡',starIslands:'浮島上',reverseRealm:'倒長的森林裡',timeriftSea:'海底的珊瑚礁上'};
+const wildKey=()=>state.journeyCount+'@'+state.currentLocation;
+function wildNow(){ const loc=state.currentLocation, W=WILD[loc]; if(!W||!state||state.currentPhase!=='outside') return [];
+ const j=state.journeyCount||0, c=W.common, tk=(state.wildTaken||{})[wildKey()]||[], p0=c[(j*3+loc.length)%c.length], p1=c[(c.indexOf(p0)+1+j%(c.length-1))%c.length];
+ const L=[{i:0,p:p0,at:W.at[0],taken:tk.includes(0)},{i:1,p:p1,at:W.at[1],taken:tk.includes(1)}];
+ const sk=state.skyAt&&state.skyAt.j===state.journeyCount?state.skyAt.type:null;   /* 來這裡的路上，在展望台看過對應的星象 */
+ if(W.rare&&sk===W.rare.sky&&!((state.wildRare||{})[loc])) L.push({i:2,p:W.rare.p,at:W.rare.at,rare:1,taken:false});
+ return L; }
+const wildAt=i=>wildNow().find(x=>x.i===i)||null;
+function wildTake(i){ const w=wildAt(i); if(!w||w.taken) return; const loc=state.currentLocation, P=PLANTS[w.p];
+ if(w.rare){ state.wildRare=state.wildRare||{}; state.wildRare[loc]=1; } else { state.wildTaken=state.wildTaken||{}; const k=wildKey(); (state.wildTaken[k]=state.wildTaken[k]||[]).push(i); }
+ plantAdd(w.p,1); const first=!state.storyFlags.wildFirst; state.storyFlags.wildFirst=1;
+ logJ(`在${LOCATIONS[loc].name}的${WILD_PLACE[loc]}，採到一株已經長大的${P.name}。`,'find'); SFX.chime&&SFX.chime(); save();
+ const L=[['self',w.rare?WILD[loc].rare.text:`${WILD_PLACE[loc]}，有一株${P.name}已經開花了。${P.desc}`],['self',`（收下了一株長成的${P.name}。現在有 ${plantN(w.p)} 株）`]];
+ if(first) L.push(['self','長成的植物，可以送給喜歡它的乘客，也可以擺進棲息車廂。……溫室裡的樣本，還是要自己種出來才算。']);
+ dialogueScript(L,()=>render()); }
+[['dawnForest','df'],['starIslands','si'],['reverseRealm','rr'],['timeriftSea','trs']].forEach(([loc,sx])=>[0,1,2].forEach(i=>HSDEF.push({id:`out-wild${i}-${sx}`,scene:'out:'+loc,
+ get name(){ const w=wildAt(i); return w?(w.rare?'✦ ':'')+'長成的'+PLANTS[w.p].name:''; },
+ get at(){ const w=wildAt(i); return w?{x:w.at[0],y:w.at[1]}:{x:-50,y:-50}; },
+ get plant(){ const w=wildAt(i); return w?w.p:null; },
+ layer:2,track:false,imp:()=>true,show:()=>{ const w=wildAt(i); return !!w&&!w.taken; },act:()=>wildTake(i)})));
+/* =====================================================================
+   「看一看」的地方：第一次仔細看，會記進筆記，順手帶回一點東西（每個地方一生一次）
+   ===================================================================== */
+const LOOK_REW={'out-moss':[['mosslight',2],['sd:mossgrass',1]],'out-river':[['stardust',3],['sd:stardaisy',1]],
+ 'out-falls-rr':[['dew',3],['sd:pearlgrain',1]],'out-inv-rr':[['sand',2],['sd:deeproot',1]],'out-rain-rr':[['dew',2],['sd:mothwing',1]],'out-lily-rr':[['dew',1],['sd:memnut',1]],
+ 'out-wave-trs':[['dew',2],['sd:shellbloom',1]],'out-train-trs':[['stardust',2],['sd:lantern',1]],'out-rift-trs':[['sand',2],['sd:inkseed',1]]};
+function lookReward(id){ const R=LOOK_REW[id]; if(!R) return; state.lookGot=state.lookGot||{}; if(state.lookGot[id]) return;
+ state.lookGot[id]=state.journeyCount||1; const h=HSDEF.find(x=>x.id===id), nm=h?hsName(h):'', got=R.map(giveOne);
+ logJ(`仔細看了「${nm}」，記進了筆記。`,'find'); save();
+ setTimeout(()=>{ toast(`✎ 記下了「${nm}」——帶回 ${got.join('、')}`); SFX.chime&&SFX.chime(); },650); }
+Object.keys(LOOK_REW).forEach(id=>{ const h=HSDEF.find(x=>x.id===id); if(!h) return; const im=h.imp; h.imp=()=>!(state.lookGot||{})[id]||(typeof im==='function'?im():!!im); });
 const TRS3D=(()=>{
  const LOC='timeriftSea';
  const BD=[-1300,1300,-200,650,-2000,600], MARGIN=140;   /* 往下：海底就是邊界 */
@@ -11120,7 +11163,7 @@ const TRS3D=(()=>{
   let show=false, title='', sub='', prog=0;
   if(Q.st==='idle'&&Q.cool<=0){ const d=Math.hypot(P.x-LH.x,P.z-LH.z);
    if(Q.lit>0){ show=true; title='◈ 燈塔的光照著你'; sub='待在光裡……跟著光飛，有什麼要發生了'; prog=Q.lit; }
-   else if(d<760){ show=true; title='◈ 燈塔的光'; sub=done?'跟著燈塔的光飛、待在光裡——可以再看一次深海的黑影':'跟著燈塔的光飛，待在光裡看看'; } }
+   else if(d<760&&U.uw.value<.5){ show=true; title='◈ 燈塔的光'; sub=done?'跟著燈塔的光飛、待在光裡——可以再看一次深海的黑影':'跟著燈塔的光飛，待在光裡看看'; } }
   else if(Q.st==='open'||Q.st==='rise'){ show=true; title=done&&Q.st!=='rise'?'◈ 深海的黑影（已完成・可以再記錄）':'◈ 小任務・深海的黑影';
    sub=Q.st==='rise'?'記錄好了。……深處，有一點光浮上來了。':Q.seen?'記錄中……讓牠一直留在畫面裡':'海裂開了。往下看——找到牠，把牠的身影記錄下來'; prog=Math.min(1,Q.rec/Q.need); }
   q.hidden=!show; vf.hidden=!(Q.st==='open'&&Q.seen); q.classList.toggle('lit',Q.st==='idle'&&Q.lit>0); if(!show) return;
@@ -11178,11 +11221,12 @@ const TRS3D=(()=>{
    if(hid==='ts_ring') return {p:[LH.x+10,LH.base+3,LH.z-8],reach:18};
    if(hid==='ts_scope') return {p:wPt(7,0,40,-20),reach:30};
    if(hid==='ts_dim') return {p:[420,12,-420],reach:24}; }
+  if(id.startsWith('out-wild')){ const k=+id.charAt(8), R=[[-52,140],[268,-262],[46,-476]][k]||[0,0]; return {p:[R[0],floorH(R[0],R[1])+3.5,R[1]],reach:22}; }   /* 長成的植物：長在海底的珊瑚礁上（要潛下去） */
   const a=h.at||{x:50,y:50}, i=Math.abs(Math.floor(a.x*31+a.y*17))%WAVES.length, w=WAVES[i];
   return {p:[w.x+(a.x-50)*1.6,6,w.z+50+(a.y-50)*.8],reach:18}; }
  function refresh(){ if(typeof hsList!=='function') return; const list=hsList('out:'+LOC).filter(h=>!h.readout), ids=new Set(list.map(h=>h.id));
   marks=marks.filter(m=>{ if(ids.has(m.id)) return true; if(m.obj) scene.remove(m.obj); if(m.lb) m.lb.remove(); return false; });
-  for(const h of list){ let m=marks.find(x=>x.id===h.id); const npc=(h.shape==='npc'), sprUrl=npc&&h.sprite;
+  for(const h of list){ let m=marks.find(x=>x.id===h.id); const npc=(h.shape==='npc'), sprUrl=npc&&h.sprite||(h.plant&&plantImg(h.plant));   /* 長成的植物：直接顯示植物的樣子 */
    if(!m){ m={id:h.id}; marks.push(m);
     m.lb=document.createElement('button'); m.lb.className='si-lb'; m.lb.dataset.mk=h.id; el.querySelector('.si-lbs').appendChild(m.lb);
     m.obj=new T3.Group(); scene.add(m.obj);
