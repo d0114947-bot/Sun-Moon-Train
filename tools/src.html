@@ -78,16 +78,18 @@ button{font:inherit;color:inherit}
  #scene .hs.gp.st-done .lb{opacity:.6}
  /* 有圖的（乘客、主角、植物）：圖本身在滑鼠移上去時亮起來 */
  #scene .mote.sprite.st-normal .spr img,#scene .mote.sprite.st-done .spr img{transition:filter .35s}
- #scene .mote.sprite:not(.hero-tree):not(.hero-whale):not(.hero-mist):not(.hero-moss):not(.hero-ice):hover .spr img{filter:drop-shadow(0 0 12px rgba(255,226,160,.95)) drop-shadow(0 0 3px rgba(255,240,200,.9)) drop-shadow(0 10px 14px rgba(70,60,110,.25))}
+ #scene .mote.sprite:not(.hero-tree):not(.hero-whale):not(.hero-mist):not(.hero-moss):not(.hero-ice):not(.hero-shade):hover .spr img{filter:drop-shadow(0 0 12px rgba(255,226,160,.95)) drop-shadow(0 0 3px rgba(255,240,200,.9)) drop-shadow(0 10px 14px rgba(70,60,110,.25))}
  #scene .mote.sprite.st-important:not([class*="hero-"]) .spr img{animation:gpimg 3.6s ease-in-out infinite}
  /* 主角的剪影／霧光：移上去時，輪廓透出光（保留原本的暗色或霧感） */
  #scene .mote.sprite.hero-tree:hover .spr img{filter:brightness(.5) saturate(.6) contrast(1.1) drop-shadow(0 0 10px rgba(255,226,160,.9))}
  #scene .mote.sprite.hero-whale:hover .spr img{filter:brightness(0) blur(1px) drop-shadow(0 0 10px rgba(200,215,255,.95));opacity:.68}
  #scene .mote.sprite.hero-moss:hover .spr img{filter:brightness(.55) sepia(.35) hue-rotate(45deg) saturate(.9) drop-shadow(0 0 10px rgba(200,255,170,.9))}
+ #scene .mote.sprite.hero-shade:hover .spr img{filter:brightness(.9) contrast(1.15) drop-shadow(0 0 10px rgba(235,235,255,.85));opacity:1}
  #scene .mote.sprite.hero-mist:hover .spr img,#scene .mote.sprite.hero-ice:hover .spr img{opacity:1}
 }
 @keyframes gpbreath{0%,100%{opacity:.28}50%{opacity:.62}}
 @keyframes gpimg{0%,100%{filter:drop-shadow(0 0 5px rgba(255,220,150,.45)) drop-shadow(0 10px 14px rgba(70,60,110,.25))}50%{filter:drop-shadow(0 0 13px rgba(255,220,150,.9)) drop-shadow(0 10px 14px rgba(70,60,110,.25))}}
+.bc3d .bc-flash{position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(220,235,255,.65) 50%,rgba(200,220,255,0));opacity:0}.bc3d .bc-flash.on{animation:bcFlash .9s ease-out}@keyframes bcFlash{0%{opacity:1}100%{opacity:0}}
 .hsb{position:absolute;inset:-3px;border-radius:inherit;border:2px solid #fff3c8;box-shadow:0 0 14px rgba(255,230,170,.9);pointer-events:none;animation:hsburst .65s ease-out forwards}
 .orb .hsb{border-radius:50%}
 @keyframes hsburst{from{transform:scale(.7);opacity:1}to{transform:scale(2.8);opacity:0}}
@@ -1590,6 +1592,8 @@ body.taint-heavy .meimg{filter:saturate(.4) brightness(.78) contrast(.95)}
 .mote.sprite.hero-whale .spr img{height:13vh;width:auto;filter:brightness(0) blur(1.2px);opacity:.5;animation:heroSwim 16s ease-in-out infinite}
 .mote.sprite.hero-mist .spr img{height:17vh;width:auto;filter:blur(5px) brightness(2) saturate(.8) drop-shadow(0 0 22px rgba(255,190,220,1));opacity:.8;animation:heroPulse 5s ease-in-out infinite}
 .mote.sprite.hero-moss .spr img{height:24vh;width:auto;filter:brightness(.42) sepia(.35) hue-rotate(45deg) saturate(.8);opacity:.9;transform-origin:50% 100%;animation:heroBreath 6s ease-in-out infinite}
+.mote.sprite.hero-shade .spr img{height:15vh;width:auto;filter:brightness(.8) contrast(1.15) drop-shadow(0 0 8px rgba(0,0,0,.6));opacity:.9;animation:heroShade 6s ease-in-out infinite}
+@keyframes heroShade{0%,100%{opacity:.88;transform:translateX(0)}45%{opacity:.6;transform:translateX(.6vw)}55%{opacity:.92}}
 .mote.sprite.hero-ice .spr img{height:26vh;width:auto;filter:blur(2.5px) brightness(1.8) drop-shadow(0 0 20px rgba(170,220,255,1));opacity:.75;animation:heroPulse 4.5s ease-in-out infinite}
 .mote.sprite[class*="hero-"] .lb{opacity:.75;font-size:.82em}
 @keyframes heroSway{50%{transform:rotate(1.6deg)}}
@@ -9313,7 +9317,7 @@ document.addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA|SELECT/.test(e.targe
   if(cn){ e.preventDefault(); cn.click(); return; } if(sb){ e.preventDefault(); sb.click(); } return; }
  if(!RUNNING||!'wasd'.includes(k)||k.length!==1||document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing):not(.drawer),#layer .board,#mainscreen')||TRANS.busy) return;
  const c=state.currentCarriage, C=CARRIAGES[c];
- if(state.currentPhase==='outside'){ if(SI3D.on()||RR3D.on()||TRS3D.on()) return;   /* 星河浮島、逆生之境 3D：WASD 是飛行 */
+ if(state.currentPhase==='outside'){ if(SI3D.on()||RR3D.on()||TRS3D.on()||BC3D.on()) return;   /* 星河浮島、逆生之境 3D：WASD 是飛行 */
   if(k==='s'||k==='w'){ const b=document.querySelector('#scene [data-hs^="out-back"],#scene [data-hs^="out-board"]'); if(b){ e.preventDefault(); b.click(); } } return; }
  if(k==='a'||k==='d'){ e.preventDefault();
   if(c==='observatory'&&document.getElementById('osky')){ OSKY.f+=k==='a'?-.12:.12; oskyPut(); return; }
@@ -9997,7 +10001,7 @@ const SI3D=(()=>{
    const score=m.dist+(m.A&&m.A.follow?14:0);   /* 同行的乘客一直在旁邊：其他東西優先 */
    if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }   /* 名字疊在一起時往上錯開 */
-  const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm));
+  const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
   if(nm!==near){ near=nm; const pr=el.querySelector('.si-pr'); if(near){ pr.hidden=false; pr.innerHTML=`<b>${touchUI?'點一下':'E'}</b>${esc(near.name)}`; } else pr.hidden=true; } }
  /* ---------- 共用貼圖 ---------- */
  let GT=null;
@@ -10557,7 +10561,7 @@ const RR3D=(()=>{
    const score=m.dist+(m.A&&m.A.follow?14:0);   /* 同行的乘客一直在旁邊：其他東西優先 */
    if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }   /* 名字疊在一起時往上錯開 */
-  const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm));
+  const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
   if(nm!==near){ near=nm; const pr=el.querySelector('.si-pr'); if(near){ pr.hidden=false; pr.innerHTML=`<b>${touchUI?'點一下':'E'}</b>${esc(near.name)}`; } else pr.hidden=true; } }
  /* ---------- 共用貼圖 ---------- */
  let GT=null;
@@ -10579,7 +10583,7 @@ const RR3D=(()=>{
  /* ---------- 建場景 ---------- */
  function build(){ const T=T3; if(built) return; built=true;
   R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.1;
-  R.domElement.className='si-cv'; scene=new T.Scene(); cam=new T.PerspectiveCamera(62,1,.5,60000);
+  R.domElement.className='si-cv'; scene=new T.Scene(); if(window.RR3D_TEST) window.RR3D_SCENE=scene; cam=new T.PerspectiveCamera(62,1,.5,60000);
   /* ---------- 程式產生的材質貼圖（可無縫重複）：顏色＋凹凸（法線） ---------- */
   const TX=(()=>{ const hsh=(x,y,s)=>{ let h=(x*374761393+y*668265263+s*1442695041)|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967296; };
    const vno=(x,y,P,s)=>{ const xi=Math.floor(x), yi=Math.floor(y), fx=x-xi, fy=y-yi, u=fx*fx*(3-2*fx), v=fy*fy*(3-2*fy), m=k=>((k%P)+P)%P;
@@ -11086,6 +11090,82 @@ function lookReward(id){ const R=LOOK_REW[id]; if(!R) return; state.lookGot=stat
  logJ(`仔細看了「${nm}」，記進了筆記。`,'find'); save();
  setTimeout(()=>{ toast(`✎ 記下了「${nm}」——帶回 ${got.join('、')}`); SFX.chime&&SFX.chime(); },650); }
 Object.keys(LOOK_REW).forEach(id=>{ const h=HSDEF.find(x=>x.id===id); if(!h) return; const im=h.imp; h.imp=()=>!(state.lookGot||{})[id]||(typeof im==='function'?im():!!im); });
+/* =====================================================================
+   無界迴廊：車外（下車後）——熱點、採集、隱藏發現、同行乘客的話、野外植物
+   ・插畫：沿用原本的迴廊插畫（loc-boundlessCorridor），3D（BC3D）打不開時照樣能玩
+   ・同一扇門：3D 裡真的可以穿過去——從這扇門進去，從另一扇門出來
+   ・封存古種・乙：沿著沒有盡頭的長廊飛到盡頭，門後面是一片月光下的潮水
+   ・第五章：沒有燈的那一段走廊，有一道影子跟在身後三步遠
+   ===================================================================== */
+FORAGE.boundlessCorridor={spots:[[30,84],[78,88],[16,70],[88,62]],pool:[['stardust',5],['sand',3],['dew',2],['sd:memnut',3],['sd:inkseed',3],['sd:lantern',2],['sd:trilight',2],['sd:nightcap',1],['sd:mothwing',1],['sd:veilseed',1],['sd:pearlgrain',1]]};
+HIDDEN.boundlessCorridor=[
+ {id:'bc_drip',need:'water',name:'往上滴的水',at:{x:44,y:22},text:'{who}聽見了水聲，從腳底下傳上來。抬頭一看——一滴水正從地板往天花板「滴」上去。天花板上積了一小灘水，水裡泡著一顆種子。',give:[['sd:pearlgrain',1],['dew',3]]},
+ {id:'bc_top',need:'fly',name:'樓梯的頂端',at:{x:60,y:14},text:'{who}沿著一道倒過來的樓梯往「上」飛，飛到最後一階——那一階的背面，有人用鉛筆畫了一顆小小的種子，旁邊真的放著一顆。',give:[['sd:trilight',1],['stardust',2]]},
+ {id:'bc_echo',need:'sense',name:'自己的腳步聲',at:{x:30,y:58},text:'{who}停下來仔細聽。四面八方傳回來的腳步聲裡，有一個不是你的——它走到一扇門前，停住，放下了什麼東西，就不見了。門前留著一顆種子。',give:[['sd:memnut',1],['stardust',1]]},
+ {id:'bc_dark',need:'night',name:'門縫裡的暗處',at:{x:12,y:44},text:'{who}鑽進一扇只開了一條縫的門。門後面什麼都沒有，只有一片很安靜的黑——黑的最深處，躺著一顆像夜一樣的種子。',give:[['sd:nightcap',1],['sand',2]]},
+ {id:'bc_crack',need:'plant',name:'石縫裡的芽',at:{x:72,y:70},text:'{who}在拱門的石縫邊蹲下來。迴廊裡沒有土，可是石縫裡冒出一株很小的芽——它的葉子，同時朝著兩個方向長。',give:[['sd:veilseed',1],['dew',2]]},
+ {id:'bc_ring',need:'ancient',name:'拱門上的刻紋',at:{x:22,y:34},text:'{who}撥開拱門上的灰。石頭上刻著一圈一圈的紋路——跟古樹、星砂、燈塔底座是同一種筆法。旁邊還有一行很小的字：「門要畫兩扇。」',give:[['sd:inkseed',1],['mosslight',1]]},
+ {id:'bc_scope',cond:()=>state.scopeAt===stopKey(),hint:'這次停靠用望遠鏡看過',name:'望遠鏡裡那扇門',at:{x:64,y:40},text:'剛才在望遠鏡裡看見的那扇門，就浮在這裡。門框上貼著一張舊紙條，寫著：「給下一個迷路的人。」紙條下面，夾著一顆種子。',give:[['sd:lantern',1]]},
+ {id:'bc_dim',cond:()=>resStage()===2||resStage()===3,hint:'深層共鳴（界染度 35 以上）',name:'疊在一起的走廊',at:{x:84,y:52},text:'界染讓好幾條走廊疊在一起……你同時站在三個地方。三個你，同時低頭——三個地方的地板上，都有同一顆種子。你只撿到了一顆。',give:[['sd:mothwing',1]]}];
+Object.entries({
+ sola:'這裡的門好多！……每一扇都通到不同的地方嗎？那有沒有一扇，通到我的島？',
+ felinia:'這裡沒有風。……門一開一關，空氣只會往兩邊推。我不太喜歡。',
+ leviathaurora:'這條走廊……跟深海一樣，看不到盡頭。可是這裡，很安靜。',
+ cinder:'樓梯往四個方向走。……我的帆不知道要往哪邊鼓。',
+ aelis:'回音好多。我唱一個音，迴廊會還給我七個。……有一個，是降半音的。',
+ pyro:'這裡的牆是溫的。……（尾巴的火輕輕晃）好像有誰剛剛還在這裡工作。',
+ vandora:'影子會往奇怪的方向躺。……我的影子，剛剛跑到天花板上去了。',
+ frost:'石頭的顏色，像冬天的天空。……可是這裡沒有雪。只有灰。',
+ sirenora:'這裡的霧，是從門縫裡流出來的。……每一扇門後面，都是另一個地方的空氣。',
+ titan:'……地板，有一點斜。往盡頭的方向。……要是我睡著了，會一直滑下去吧。',
+ lynx:'這扇門……從左邊打開和從右邊打開，不一樣！我要每一扇都試兩次。',
+ strider:'腳步聲從前面回來，又從後面回來。……我的耳朵，轉得好累。',
+ windkoi:'門框裡有風！……只有門框裡有。我去穿過去試試看！',
+ mnemo:'這裡的每一扇門，都記得是誰打開過它。……我在聽。有一扇門，記得你。',
+ cabbfrog:'走、走廊沒有盡頭……呱。我們、我們等一下還找得到列車吧？',
+ skywhale:'……這裡沒有天空。可是到處都是窗。……從窗戶看出去，還是窗戶。',
+ scythe:'（左邊的鳥）好多門。（右邊的鳥）好多路。（中間的鳥）……這裡的路，不用切。它們本來就是斷的。',
+ porcel:'是家。……（牠輕輕敲了敲地板，瓷甲發出清脆的聲音）這一塊地磚，我小時候踩裂過。',
+ tidemane:'這裡沒有海。……可是走廊的盡頭，有潮聲。（鬃毛輕輕散開）……我聽得見。',
+ pulsewyrm:'是家。……（身上的光點，沿著牆上的線條一路跑過去）我一直在這些線上游。',
+ rivertrunk:'沒有河……可是地板上有水流過的痕跡。很久以前，這裡也有河嗎？',
+ bloomeel:'石縫裡有、有小芽！……在這種地方也能長出來，好厲害。',
+ voidroot:'……門後面的黑，跟虛空很像。可是它不冷。我的根，碰了一下就縮回來了。',
+ husk:'門很多，我先替你看一遍。……（殼上的兩隻眼睛，一隻看前，一隻看後）嗯，都安全。',
+ jadewing:'灰塵好多！哈啾！……這裡多久沒有人打掃了？',
+ witherwalk:'……時間在這裡，是疊起來的。（牠的枝響了一下）我在三個地方，同時落下了一片葉子。',
+ silvereye:'門的另一邊，有東西停住了。……我在海底的裂縫裡，看過一樣的停法。',
+ dawnsail:'這裡沒有日，也沒有月。……光是從四面八方來的。我的帆，不知道要對著哪一邊。',
+ grinfox:'……嘻。這裡是我長大的地方。（牠縮到你身後三步遠）我、我習慣走在別人後面。',
+ skyfox:'樓梯往上、往下、往旁邊！我全部都要跑一遍！',
+ moonwyrm:'……這裡的光，是月光的顏色。淡淡的，藍藍的。我喜歡。',
+ sandwyrm:'地上的灰，跟沙子很像……可是它不會流。我、我躺一下就好。',
+ treeling:'石頭的縫裡也有根！……很小很小的根。它一定很努力。'
+}).forEach(([k,v])=>{ if(COMP_LINE[k]) COMP_LINE[k].boundlessCorridor=v; });
+/* 野外的長成植物：門縫、石縫、窗台上（稀有：流星雨的時候，門框裡的星汐蕨） */
+WILD.boundlessCorridor={common:['memnut','inkseed','lantern','trilight'],at:[[34,72],[70,80]],rare:{p:'starspore',sky:'meteor',at:[62,46],text:'來的路上下過流星雨。現在，一扇浮在半空的門框裡，長著一株星汐蕨——葉面上映著的，是門另一邊的星空。'}};
+WILD_PLACE.boundlessCorridor='迴廊的石縫裡';
+HSDEF.push(...[0,1,2].map(i=>({id:`out-wild${i}-bc`,scene:'out:boundlessCorridor',
+ get name(){ const w=wildAt(i); return w?(w.rare?'✦ ':'')+'長成的'+PLANTS[w.p].name:''; },
+ get at(){ const w=wildAt(i); return w?{x:w.at[0],y:w.at[1]}:{x:-50,y:-50}; },
+ get plant(){ const w=wildAt(i); return w?w.p:null; },
+ layer:2,track:false,imp:()=>true,show:()=>{ const w=wildAt(i); return !!w&&!w.taken; },act:()=>wildTake(i)})));
+/* 同一扇門（插畫畫面：在對話裡穿過去；3D：真的可以飛過去） */
+const BC_TWIN={ go2D(){ const first=!state.storyFlags.bcTwin; state.storyFlags.bcTwin=1; save();
+  dialogueScript([['self','（走進浮在半空的那扇門。）'],['self','一陣很輕的風——門的另一邊，是另一扇門。'],['self','回頭看，剛剛進來的那扇門，在很遠很遠的地方，在一道倒過來的樓梯下面。'],['self','……同一扇門，在兩個地方同時打開。']].concat(first?[['self','（迴廊裡，有很多這樣的門。從哪裡進去，就從另一個地方出來。）']]:[]),()=>render()); } };
+HSDEF.push(
+ {id:'out-hall-bc',scene:'out:boundlessCorridor',name:'沒有盡頭的長廊',at:{x:24,y:44},layer:1,hint:'一排拱門一直延伸到霧裡。回頭看，來時的門也還在。……走廊的盡頭，好像有很遠很遠的潮聲。'},
+ {id:'out-twin-bc',scene:'out:boundlessCorridor',name:'同一扇門',at:{x:66,y:38},layer:2,imp:()=>!state.storyFlags.bcTwin,
+  act:el=>{ if(typeof BC3D!=='undefined'&&BC3D.on()) return whisper(el,'一扇浮在半空的門。門後面的光，跟這邊不一樣。……飛過去試試看。'); BC_TWIN.go2D(); }},
+ {id:'out-stair-bc',scene:'out:boundlessCorridor',name:'往四個方向走的樓梯',at:{x:58,y:56},layer:1,hint:'一道樓梯往上，一道往下，一道貼著牆往旁邊走，還有一道倒掛在天花板上。四道樓梯，在同一個平台上相遇。'},
+ {id:'out-desk-bc',scene:'out:boundlessCorridor',name:'拱門後面的工坊',at:{x:31,y:52},layer:1,hint:'拱門後面是一間小小的工坊。桌上攤著一張還沒畫完的圖——一節車廂的剖面、一個圓環，旁邊寫著：「門要畫兩扇。」墨水還沒乾。'},
+ {id:'out-hid-bc',scene:'out:boundlessCorridor',get name(){ const h=hiddenNow(); return h?h.name:''; },get at(){ const h=hiddenNow(); return h?h.at:{x:-50,y:-50}; },layer:3,track:false,show:()=>!!hiddenNow(),imp:()=>true,act:()=>hiddenOpen()},
+ ...[0,1,2,3].map(i=>({id:`out-f${i}-bc`,scene:'out:boundlessCorridor',name:'閃著微光的東西',get at(){ const f=forageNow(); return f&&f.spots[i]?{x:f.spots[i].x,y:f.spots[i].y}:{x:-50,y:-50}; },layer:2,track:false,imp:()=>true,show:forageShow(i),act:()=>forageTake(i)})),
+ {id:'out-comp-bc',scene:'out:boundlessCorridor',name:()=>state.companion?PASSENGERS[state.companion].name:'',shape:'npc',cls:'idle-stand',color:()=>state.companion?PASSENGERS[state.companion].color:'#fff',get sprite(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?p.image:null; },get sx(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?`;--sh:22%;--ar:${p.ar||'590/420'}`:''; },at:COMP_SLOT,layer:4,track:false,show:()=>!!state.companion,act:()=>compTalk()},
+ {id:'out-back-bc',scene:'out:boundlessCorridor',name:'返回列車',shape:'back',at:{x:9,y:50},act:'back:'});
+Object.assign(LOOK_REW,{'out-hall-bc':[['stardust',2],['sd:memnut',1]],'out-stair-bc':[['sand',2],['sd:trilight',1]],'out-desk-bc':[['stardust',2],['sd:inkseed',1]],'out-twin-bc':[['dew',2],['sd:lantern',1]]});
+['out-hall-bc','out-stair-bc','out-desk-bc','out-twin-bc'].forEach(id=>{ const h=HSDEF.find(x=>x.id===id); if(!h) return; const im=h.imp; h.imp=()=>!(state.lookGot||{})[id]||(typeof im==='function'?im():!!im); });
+{ const h=HSDEF.find(x=>x.id==='out-twin-bc'), a0=h.act; h.act=function(el){ lookReward('out-twin-bc'); return a0.apply(this,arguments); }; }
 const TRS3D=(()=>{
  const LOC='timeriftSea';
  const BD=[-1300,1300,-200,650,-2000,600], MARGIN=140;   /* 往下：海底就是邊界 */
@@ -11289,7 +11369,7 @@ const TRS3D=(()=>{
    m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
    const score=m.dist+(m.A&&m.A.follow?14:0); if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }
-  const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm));
+  const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
   if(nm!==near){ near=nm; const pr=el.querySelector('.si-pr'); if(near){ pr.hidden=false; pr.innerHTML=`<b>${touchUI?'點一下':'E'}</b>${esc(near.name)}`; } else pr.hidden=true; } }
  /* ---------- 共用 ---------- */
  let GT=null;
@@ -11795,6 +11875,337 @@ const TRS3D=(()=>{
   _toBeam(){ Q.cool=0; const a=beamA()+.35, d=260; P.x=LH.x+Math.sin(a)*d; P.z=LH.z+Math.cos(a)*d; P.y=LH.lamp-d*Math.tan(.052); P.vx=P.vy=P.vz=0; P.yaw=a; },
   _open(){ Q.cool=0; crackOpen(); }, _need(n){ Q.need=n; }, _litNeed(n){ Q.litNeed=n; }, get lit(){ return Q.lit; }, _lookEye(){ if(!EYE) return; const p=EYE.g.position, s=Math.sin(Q.dir), c=Math.cos(Q.dir), k=EYE.dir||1; P.x=p.x-s*k*40; P.z=p.z-c*k*40; P.y=12; P.yaw=Q.dir+(k<0?Math.PI:0); P.pitch=-1.; } };
 })();
+/* =====================================================================
+   無界迴廊 3D（BC3D）：照插畫——淡藍的霧、白色的石頭、浮在半空的門框、往四個方向走的樓梯
+   ・列車停在長廊的入口；長廊一直延伸到霧裡（沒有盡頭），盡頭是一扇門，門後是月光下的潮水（封存古種・乙）
+   ・中間有一段沒有燈的走廊（封起來的暗廊）：第五章的影狐，會跟在你身後三步遠
+   ・同一扇門：兩扇門是同一扇——從這扇飛進去，從另一扇飛出來
+   ・熱點沿用插畫按鈕；three.js 載入失敗或自動測試（除非 BC3D_TEST）就維持插畫畫面
+   ===================================================================== */
+const BC3D=(()=>{
+ const LOC='boundlessCorridor';
+ const BD=[-1100,1100,-420,520,-1200,800], MARGIN=140;
+ const TRAIN=[0,0,330], CZ0=292, CZ1=-760, BAY=13, CW=8, DARK=[-420,-250];   /* 長廊：z 從 292 到 -760；暗廊在 z -420 ~ -250 */
+ /* 同一扇門：A 在列車附近、B 在遠處倒掛的樓梯下面（中心、朝向） */
+ const TW=[{c:[46,14,150],yaw:Math.PI/2},{c:[-260,118,-380],yaw:0}];
+ const STAIR_C=[170,60,-140], DESK_C=[-150,30,-60];
+ let T3=null, R=null, scene=null, cam=null, ready=false, failed=false, loading=null, el=null, raf=0, last=0, T=0, built=false;
+ const P={x:0,y:0,z:0,yaw:Math.PI,pitch:-.05,vx:0,vy:0,vz:0,bst:0};
+ const keys={}, tch={mx:0,mz:0,up:0,dn:0}; let drag=null, touchUI=false, marks=[], mkT=0, near=null, warnT=-99, spr=null, sheet=null;
+ let FOXD=null, SKY=null, BOX=[], DUST=null, PAPER=null, PAPERS=[], PULSE=[], PORTAL=[], twCool=0, prevP=null, inDark=false, darkSaid=false, SEA2=null;
+ const want=()=>!failed&&!!SL3D_URL&&(!navigator.webdriver||!!window.BC3D_TEST);
+ const here=()=>RUNNING&&state&&state.currentPhase==='outside'&&state.currentLocation===LOC;
+ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+ const blocked=()=>!!document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing):not(.drawer),#layer .board,#mainscreen')||(typeof TRANS!=='undefined'&&TRANS.busy);
+ function sync(){ if(here()&&want()) open(); else close(); }
+ function open(){ if(el) return; el=document.createElement('div'); el.className='si3d bc3d'+(touchUI?' touch':'');
+  el.innerHTML=`<div class="si-load">無界迴廊……</div><div class="si-lbs"></div><button class="si-pr" hidden></button><div class="bc-flash"></div>
+   <button class="si-back" title="回到列車（R）">↩ 回列車</button>
+   <div class="si-help">W A S D 移動・按住拖曳轉向・Shift 加速・Space／C 上升下降・E 互動</div>
+   <div class="si-stick"><i></i></div><button class="si-u" aria-label="上升">▲</button><button class="si-d" aria-label="下降">▼</button>`;
+  document.body.appendChild(el); bind(); reset(); inDark=false;
+  if(!loading) loading=import(new URL(SL3D_URL,location.href).href).then(m=>{ T3=m; build(); ready=true; }).catch(e=>{ failed=true; console.warn('無界迴廊 3D 載入失敗，改用插畫畫面',e); close(); });
+  loading.then(()=>{ if(!el||!ready) return; el.insertBefore(R.domElement,el.firstChild); el.querySelector('.si-load').remove(); last=0; if(!raf) raf=requestAnimationFrame(loop); });
+ }
+ function close(){ if(!el) return; if(raf) cancelAnimationFrame(raf); raf=0; unbind(); el.remove(); el=null; marks.forEach(m=>{ if(m.obj&&scene) scene.remove(m.obj); }); marks=[]; near=null; }
+ function reset(){ P.x=TRAIN[0]+4; P.y=6; P.z=TRAIN[2]-26; P.yaw=Math.PI; P.pitch=-.04; P.vx=P.vy=P.vz=0; P.bst=0; prevP=null; }
+ /* ---------- 輸入（同其他 3D 場景） ---------- */
+ const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
+  keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); };
+ const KU=e=>{ keys[e.code]=false; };
+ const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
+ function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
+  const cv=el, stick=el.querySelector('.si-stick'), knob=stick.querySelector('i');
+  const st=e=>{ const r=stick.getBoundingClientRect(), dx=(e.clientX-r.left-r.width/2)/(r.width/2), dy=(e.clientY-r.top-r.height/2)/(r.height/2), m=Math.hypot(dx,dy), k=m>1?1/m:1;
+   tch.mx=dx*k; tch.mz=-dy*k; knob.style.transform=`translate(${dx*k*34}px,${dy*k*34}px)`; };
+  stick.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); try{ stick.setPointerCapture(e.pointerId); }catch(_){} st(e); });
+  stick.addEventListener('pointermove',e=>{ if(stick.hasPointerCapture(e.pointerId)) st(e); });
+  const sr=()=>{ tch.mx=tch.mz=0; knob.style.transform=''; }; stick.addEventListener('pointerup',sr); stick.addEventListener('pointercancel',sr);
+  const hold=(b,k)=>{ b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); try{ b.setPointerCapture(e.pointerId); }catch(_){} tch[k]=1; });
+   const r=()=>{ tch[k]=0; }; b.addEventListener('pointerup',r); b.addEventListener('pointercancel',r); };
+  hold(el.querySelector('.si-u'),'up'); hold(el.querySelector('.si-d'),'dn');
+  el.querySelector('.si-pr').addEventListener('click',e=>{ e.stopPropagation(); if(near) fire(near); });
+  el.querySelector('.si-back').addEventListener('click',e=>{ e.stopPropagation(); back(); });
+  el.querySelector('.si-lbs').addEventListener('click',e=>{ const b=e.target.closest('[data-mk]'); if(!b) return; e.stopPropagation(); const m=marks.find(x=>x.id===b.dataset.mk); if(!m) return;
+   if(m.dist<=m.reach*1.6) fire(m); else toast('再飛近一點，才碰得到。'); });
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('pointerdown',e=>{ if(e.target.closest('button,.si-stick,[data-mk]')) return; if(e.pointerType==='touch'&&!touchUI){ touchUI=true; el.classList.add('touch'); }
+   drag={x:e.clientX,y:e.clientY,id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+  cv.addEventListener('pointermove',e=>{ if(!drag||drag.id!==e.pointerId||blocked()) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
+   P.yaw-=dx*.005; P.pitch=clamp(P.pitch-dy*.004,-1.1,.9); });
+  const de=()=>{ drag=null; }; cv.addEventListener('pointerup',de); cv.addEventListener('pointercancel',de);
+  try{ if(matchMedia('(pointer:coarse)').matches){ touchUI=true; el.classList.add('touch'); } }catch(e){} }
+ function unbind(){ removeEventListener('keydown',KD,true); removeEventListener('keyup',KU); removeEventListener('blur',BL); BL(); }
+ function input(){ const k=keys; if(blocked()) return {f:0,s:0,v:0,b:false};
+  const f=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)+tch.mz, s=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+tch.mx,
+   v=(k.Space?1:0)-(k.KeyC||k.ControlLeft?1:0)+tch.up-tch.dn, b=!!(k.ShiftLeft||k.ShiftRight)||Math.hypot(tch.mx,tch.mz)>.92;
+  return {f:clamp(f,-1,1),s:clamp(s,-1,1),v:clamp(v,-1,1),b}; }
+ function fire(m){ if(blocked()) return; const b=document.querySelector(`#scene [data-hs="${m.id}"]`); if(b){ b.click(); SFX&&SFX.tone&&SFX.tone(1175,0,.25,'triangle',.02); } }
+ function back(){ if(blocked()) return; const b=document.querySelector('#scene [data-hs^="out-back"]'); if(b) b.click(); }
+ /* ---------- 飛行 ---------- */
+ function physics(dt){ const i=input(), MS=24, MV=12;
+  P.bst+=((i.b&&(i.f||i.s)?1:0)-P.bst)*(1-Math.exp(-dt*3));
+  const s=Math.sin(P.yaw), c=Math.cos(P.yaw), sp=MS*(1+2*P.bst), cp=Math.cos(P.pitch), spp=Math.sin(P.pitch);
+  const tx=(i.f*cp*s-i.s*c)*sp, tz=(i.f*cp*c+i.s*s)*sp; let ty=i.f*spp*sp*.8+i.v*MV;
+  if(!i.f&&!i.v) ty+=Math.sin(T*1.1)*.6;
+  const k=1-Math.exp(-dt*(i.f||i.s?(P.bst>.2?3.2:2.2):1.4)), kv=1-Math.exp(-dt*(i.v||i.f?2.6:1.6));
+  P.vx+=(tx-P.vx)*k; P.vz+=(tz-P.vz)*k; P.vy+=(ty-P.vy)*kv;
+  const px=P.x, py=P.y, pz=P.z;
+  P.x+=P.vx*dt; P.z+=P.vz*dt; P.y+=P.vy*dt;
+  /* 石頭（地板、平台、大樓、暗廊的牆）：推出去 */
+  const r=1.3; for(const b of BOX){ if(P.x<b[0]-r||P.x>b[3]+r||P.y<b[1]-r||P.y>b[4]+r||P.z<b[2]-r||P.z>b[5]+r) continue;
+   const d=[P.x-(b[0]-r),(b[3]+r)-P.x,P.y-(b[1]-r),(b[4]+r)-P.y,P.z-(b[2]-r),(b[5]+r)-P.z]; let mi=0; for(let q=1;q<6;q++) if(d[q]<d[mi]) mi=q;
+   if(mi===0){ P.x=b[0]-r; P.vx=Math.min(0,P.vx); } else if(mi===1){ P.x=b[3]+r; P.vx=Math.max(0,P.vx); }
+   else if(mi===2){ P.y=b[1]-r; P.vy=Math.min(0,P.vy); } else if(mi===3){ P.y=b[4]+r; P.vy=Math.max(0,P.vy); }
+   else if(mi===4){ P.z=b[2]-r; P.vz=Math.min(0,P.vz); } else { P.z=b[5]+r; P.vz=Math.max(0,P.vz); } }
+  twin(px,py,pz,dt);
+  const dk=P.z>DARK[0]&&P.z<DARK[1]&&Math.abs(P.x)<CW&&P.y<18&&P.y>-1; if(dk&&!inDark&&!darkSaid&&!blocked()){ darkSaid=true; toast('……這一段走廊沒有燈。身後，好像有腳步聲。'); } inDark=dk;
+  bound(dt); }
+ function bound(dt){ let h=null;
+  const soft=(k,v,lo,hi,dir)=>{ const a=P[k]-lo, b=hi-P[k];
+   if(a<MARGIN){ const f=1-a/MARGIN; P[v]+=f*f*60*dt; if(P[v]<0) P[v]*=1-Math.min(1,f*6*dt); if(f>.3&&!h) h=dir[0]; }
+   if(b<MARGIN){ const f=1-b/MARGIN; P[v]-=f*f*60*dt; if(P[v]>0) P[v]*=1-Math.min(1,f*6*dt); if(f>.3&&!h) h=dir[1]; } };
+  soft('x','vx',BD[0],BD[1],['side','side']); soft('z','vz',BD[4],BD[5],['side','side']); soft('y','vy',BD[2],BD[3],['low','high']);
+  if(P.x<BD[0]){ P.x=BD[0]; P.vx=Math.max(0,P.vx); h='side'; } if(P.x>BD[1]){ P.x=BD[1]; P.vx=Math.min(0,P.vx); h='side'; }
+  if(P.z<BD[4]){ P.z=BD[4]; P.vz=Math.max(0,P.vz); h='side'; } if(P.z>BD[5]){ P.z=BD[5]; P.vz=Math.min(0,P.vz); h='side'; }
+  if(P.y>BD[3]){ P.y=BD[3]; P.vy=Math.min(0,P.vy); h='high'; } if(P.y<BD[2]){ P.y=BD[2]; P.vy=Math.max(0,P.vy); h='low'; }
+  if(h&&T-warnT>40){ warnT=T; toast(h==='high'?'再往上，還是樓梯。……樓梯的盡頭是地板。回去吧。':h==='low'?'再往下，只剩下霧。……霧的下面，還是同一條走廊。':'再過去，門後面還是門。……這樣下去會迷路的，回到長廊附近吧。'); } }
+ /* ---------- 同一扇門：穿過其中一扇，從另一扇出來 ---------- */
+ const basis=d=>{ const s=Math.sin(d.yaw), c=Math.cos(d.yaw); return {n:[s,0,c],r:[c,0,-s]}; };
+ function twin(px,py,pz,dt){ if(twCool>0){ twCool-=dt; return; } if(blocked()) return;
+  for(let i=0;i<2;i++){ const A=TW[i], B=TW[1-i], a=basis(A), b=basis(B);
+   const rel=[P.x-A.c[0],P.y-A.c[1],P.z-A.c[2]], rp=[px-A.c[0],py-A.c[1],pz-A.c[2]];
+   const s1=rel[0]*a.n[0]+rel[2]*a.n[2], s0=rp[0]*a.n[0]+rp[2]*a.n[2]; if(s0===0||Math.sign(s0)===Math.sign(s1)) continue;
+   const u=rel[0]*a.r[0]+rel[2]*a.r[2], v=rel[1]; if(Math.abs(u)>3.6||Math.abs(v)>6.2) continue;
+   /* 換到另一扇門：位置、速度、朝向一起轉過去 */
+   const vn=P.vx*a.n[0]+P.vz*a.n[2], vr=P.vx*a.r[0]+P.vz*a.r[2];
+   P.x=B.c[0]+b.r[0]*u+b.n[0]*s1; P.z=B.c[2]+b.r[2]*u+b.n[2]*s1; P.y=B.c[1]+v;
+   P.vx=b.n[0]*vn+b.r[0]*vr; P.vz=b.n[2]*vn+b.r[2]*vr; P.yaw+=B.yaw-A.yaw; twCool=.8;
+   const f=el&&el.querySelector('.bc-flash'); if(f){ f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+   SFX&&SFX.tone&&SFX.tone(880,0,.5,'sine',.03);
+   if(!state.storyFlags.bcTwin){ state.storyFlags.bcTwin=1; save(); setTimeout(()=>toast('……同一扇門，在兩個地方同時打開。'),500); if(typeof lookReward==='function') lookReward('out-twin-bc'); }
+   return; } }
+ /* ---------- 熱點的位置 ---------- */
+ const twFront=(i,d)=>{ const A=TW[i], a=basis(A); return [A.c[0]+a.n[0]*d,A.c[1]-2,A.c[2]+a.n[2]*d]; };
+ function anchor(h){ const id=h.id;
+  if(id.startsWith('out-back')) return {p:[TRAIN[0],TRAIN[1]+6,TRAIN[2]-6],reach:24};
+  if(id==='out-hall-bc') return {p:[0,15,150],reach:40};
+  if(id==='out-twin-bc') return {p:twFront(0,6),reach:26};
+  if(id==='out-stair-bc') return {p:[STAIR_C[0],STAIR_C[1]+4,STAIR_C[2]],reach:40};
+  if(id==='out-desk-bc') return {p:[DESK_C[0]+2,DESK_C[1]+4,DESK_C[2]+2],reach:24};
+  if(id==='out-sqb-bc') return {p:[0,7,CZ1+10],reach:34};   /* 封存古種・乙：長廊盡頭的門 */
+  if(id.startsWith('out-hero')){   /* 第五章：暗廊裡，跟在身後三步遠的影子 */
+   if(inDark){ const sp=Math.hypot(P.vx,P.vz); if(sp>1.5||!FOXD) FOXD=sp>1.5?[P.vx/sp,P.vz/sp]:[Math.sin(P.yaw),Math.cos(P.yaw)];   /* 跟著你走過的路，在身後三步遠；你停下來回頭，牠就在那裡 */
+    return {p:[P.x-FOXD[0]*5.5+FOXD[1]*2.2,Math.max(.3,P.y-2.6),P.z-FOXD[1]*5.5-FOXD[0]*2.2],reach:14,follow:true}; }
+   return {p:[0,.3,(DARK[0]+DARK[1])/2],reach:14,follow:true}; }
+  if(id.startsWith('out-comp')){ const s=Math.sin(P.yaw), c=Math.cos(P.yaw); return {p:[P.x-c*8-s*2,P.y+1.2,P.z+s*8-c*2],reach:11,follow:true}; }
+  if(id.startsWith('out-hid')){ const H=typeof hiddenNow==='function'&&hiddenNow(), hid=H&&H.id;
+   if(hid==='bc_drip') return {p:[0,17,-80],reach:18};
+   if(hid==='bc_top') return {p:[STAIR_C[0]-14,STAIR_C[1]+30,STAIR_C[2]],reach:20};
+   if(hid==='bc_echo') return {p:[0,4,-150],reach:20};
+   if(hid==='bc_dark') return {p:twFront(1,-8),reach:20};
+   if(hid==='bc_crack') return {p:[CW-1,1.2,-560],reach:16};
+   if(hid==='bc_ring') return {p:[-CW+1,11,40],reach:16};
+   if(hid==='bc_scope') return {p:[210,64,110],reach:26};
+   if(hid==='bc_dim') return {p:[-300,40,-150],reach:26}; }
+  if(id.startsWith('out-wild')){ const k=+id.charAt(8), R=[[CW-1.5,1.4,190],[DESK_C[0]-8,DESK_C[1]+1.4,DESK_C[2]-6],[TW[0].c[0],TW[0].c[1]-5,TW[0].c[2]]][k]||[0,2,0]; return {p:R,reach:20}; }
+  /* 其他（採集點……）：散在長廊的地板上，依原本畫面上的位置排 */
+  const a=h.at||{x:50,y:50}; return {p:[(a.x-50)*.12,1.6,250-a.x*6-(a.y-50)*.8],reach:18}; }
+ function refresh(){ if(typeof hsList!=='function') return; const list=hsList('out:'+LOC).filter(h=>!h.readout), ids=new Set(list.map(h=>h.id));
+  marks=marks.filter(m=>{ if(ids.has(m.id)) return true; if(m.obj) scene.remove(m.obj); if(m.lb) m.lb.remove(); return false; });
+  for(const h of list){ let m=marks.find(x=>x.id===h.id); const npc=(h.shape==='npc'), sprUrl=npc&&h.sprite&&!h.id.startsWith('out-hero')||(h.plant&&plantImg(h.plant));
+   if(!m){ m={id:h.id}; marks.push(m);
+    m.lb=document.createElement('button'); m.lb.className='si-lb'; m.lb.dataset.mk=h.id; el.querySelector('.si-lbs').appendChild(m.lb);
+    m.obj=new T3.Group(); scene.add(m.obj);
+    const orb=new T3.Sprite(new T3.SpriteMaterial({map:glowTex(),blending:T3.AdditiveBlending,depthWrite:false,transparent:true,color:new T3.Color(1,.9,.7)})); orb.scale.set(5,5,1); m.obj.add(orb); m.orb=orb;
+    if(h.id.startsWith('out-back')) orb.visible=false;
+    if(h.id.startsWith('out-hero')&&typeof heroVis==='function'){ const hv=heroVis(T3,h.id,glowTex()); if(hv){ m.obj.add(hv.g); m.hv=hv; orb.visible=false; } }
+    if(sprUrl){ const tex=new T3.TextureLoader().load(sprUrl,tx=>{ const ar=tx.image.width/tx.image.height; m.sp.scale.set(3*ar,3,1); }); tex.colorSpace=T3.SRGBColorSpace;
+     m.sp=new T3.Sprite(new T3.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); m.sp.scale.set(5,4.2,1); m.sp.position.y=1.6; m.obj.add(m.sp); orb.scale.set(3,3,1); orb.position.y=-.4; } }
+   const st=hsState(h); m.st=st; m.name=hsName(h); m.npc=npc; const A=anchor(h); m.A=A; m.reach=A.reach;
+   if(!A.follow||!m.p) m.p=A.p.slice();
+   if(!m.gl&&typeof hsGlowMake==='function'){ m.gl=1; try{ hsGlowMake(T3,scene,m,h); }catch(e){ console.warn('hsGlow',e); } }
+   m.lb.textContent=m.name; m.lb.classList.toggle('imp',st==='important'); m.lb.classList.toggle('done',st==='done'); m.lb.classList.toggle('back',h.id.startsWith('out-back'));
+   m.orb.material.color.setRGB(...(st==='important'?[1,.82,.45]:st==='done'?[.45,.42,.6]:[.75,.7,1])); } }
+ function updMarks(dt){ const W=el.clientWidth, H=el.clientHeight, v=new T3.Vector3(); let best=null;
+  for(const m of marks){ if(m.A&&m.A.follow){ const A=anchor({id:m.id}); m.A.reach=A.reach; const kk=m.id.startsWith('out-hero')?(inDark?3.5:.6):2.5; for(let k=0;k<3;k++) m.p[k]+=(A.p[k]-m.p[k])*(1-Math.exp(-dt*kk)); }
+   const bob=m.hv?0:Math.sin(T*1.3+m.p[0])*.4; m.obj.position.set(m.p[0],m.p[1]+bob,m.p[2]); m.orb.material.opacity=.75+.25*Math.sin(T*2+m.p[2]);
+   m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
+   v.set(m.p[0],m.p[1]+(m.sp?4.6:m.hv?7.5:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);
+   m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
+   const score=m.dist+(m.A&&m.A.follow&&!m.hv?14:0); if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
+  { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }
+  const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
+  if(nm!==near){ near=nm; const pr=el.querySelector('.si-pr'); if(near){ pr.hidden=false; pr.innerHTML=`<b>${touchUI?'點一下':'E'}</b>${near.id.startsWith('out-hero')?'回頭看看':esc(near.name)}`; } else pr.hidden=true; } }
+ /* ---------- 共用 ---------- */
+ let GT=null;
+ function glowTex(){ if(GT) return GT; const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'), g=x.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.18,'rgba(255,255,255,.55)'); g.addColorStop(.5,'rgba(255,255,255,.12)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,128,128);
+  GT=new T3.CanvasTexture(c); return GT; }
+ const TAIL=`
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+`;
+ /* 天空：照插畫——上面很亮的白，往下變成淡藍、再變成灰藍的霧（沒有太陽，光從四面八方來） */
+ const SKYVS=`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+ const SKYFS=`varying vec3 vD; uniform float t;
+  void main(){ vec3 d=normalize(vD); float h=d.y;
+   vec3 c=mix(vec3(.62,.74,.86),vec3(.93,.97,1.02),smoothstep(-.05,.8,h)); c=mix(c,vec3(.42,.54,.68),smoothstep(0.,-.8,h));
+   c+=vec3(.08,.07,.05)*pow(max(dot(d,normalize(vec3(.4,.8,-.3))),0.),6.);
+   gl_FragColor=vec4(c,1.); ${TAIL} }`;
+ /* 窗格的貼圖（遠處的大樓） */
+ function winTex(){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'); x.fillStyle='#a9bccf'; x.fillRect(0,0,256,256);
+  for(let i=0;i<4;i++) for(let j=0;j<4;j++){ x.fillStyle='#7f93a9'; x.fillRect(i*64+12,j*64+10,40,46); x.fillStyle='#a9bdd1'; x.fillRect(i*64+15,j*64+13,34,18); x.fillStyle='#b7c6d6'; x.fillRect(i*64+30,j*64+10,3,46); }
+  const t=new T3.CanvasTexture(c); t.wrapS=t.wrapT=T3.RepeatWrapping; t.colorSpace=T3.SRGBColorSpace; return t; }
+ /* ---------- 建場景 ---------- */
+ function build(){ const T=T3; if(built) return; built=true;
+  R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.0;
+  R.domElement.className='si-cv'; scene=new T.Scene(); if(window.BC3D_TEST) window.BC3D_SCENE=scene; cam=new T.PerspectiveCamera(62,1,.4,20000);
+  const U={t:{value:0}};
+  SKY=new T.Mesh(new T.SphereGeometry(9000,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:U,vertexShader:SKYVS,fragmentShader:SKYFS})); SKY.renderOrder=-10; SKY.frustumCulled=false; scene.add(SKY);
+  scene.fog=new T.FogExp2(new T.Color(.62,.74,.86),.0013);
+  scene.add(new T.HemisphereLight(new T.Color(.86,.92,1),new T.Color(.38,.47,.6),1.05));
+  const L1=new T.DirectionalLight(new T.Color(1,.97,.92),1.35); L1.position.set(300,700,-200); scene.add(L1);
+  const L2=new T.DirectionalLight(new T.Color(.7,.8,1),.45); L2.position.set(-400,-200,300); scene.add(L2);   /* 下面也有一點光（這裡沒有真正的「下面」） */
+  const stone=new T.MeshStandardMaterial({color:new T.Color(.68,.75,.83),roughness:.88}), frameM=new T.MeshStandardMaterial({color:new T.Color(.36,.46,.58),roughness:.7}),
+   darkM=new T.MeshStandardMaterial({color:new T.Color(.13,.14,.18),roughness:.95}), glassM=new T.MeshStandardMaterial({color:new T.Color(.62,.78,.9),roughness:.1,metalness:.1,transparent:true,opacity:.28,side:T.DoubleSide,depthWrite:false});
+  let seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; };
+  const addBox=(x,y,z,sx,sy,sz,m,solid,par)=>{ const b=new T.Mesh(new T.BoxGeometry(sx,sy,sz),m||stone); b.position.set(x,y,z); (par||scene).add(b); if(solid) BOX.push([x-sx/2,y-sy/2,z-sz/2,x+sx/2,y+sy/2,z+sz/2]); return b; };
+  /* ---------- 月台與長廊 ---------- */
+  addBox(0,-1.2,TRAIN[2]+6,140,2.4,34,stone,true);   /* 月台 */
+  const LEN=CZ0-CZ1, mid=(CZ0+CZ1)/2; addBox(0,-1,mid,CW*2+2,2,LEN,stone,true);
+  { const n=Math.floor(LEN/BAY)+1, col=new T.InstancedMesh(new T.BoxGeometry(1.7,12,1.7),stone,n*2), cap=new T.InstancedMesh(new T.BoxGeometry(2.4,.8,2.4),stone,n*2),
+    arch=new T.InstancedMesh(new T.TorusGeometry(CW,.7,6,22,Math.PI),stone,n), side=new T.InstancedMesh(new T.TorusGeometry(BAY/2,.55,6,18,Math.PI),stone,(n-1)*2);
+   const o=new T.Object3D(), dk=new T.Color(.2,.21,.26), lt=new T.Color(1,1,1);
+   for(let i=0;i<n;i++){ const z=CZ0-i*BAY, dark=z>DARK[0]&&z<DARK[1];
+    for(const sx of [-1,1]){ const k=i*2+(sx>0?1:0); o.position.set(sx*CW,6,z); o.rotation.set(0,0,0); o.scale.set(1,1,1); o.updateMatrix(); col.setMatrixAt(k,o.matrix); col.setColorAt(k,dark?dk:lt);
+     o.position.y=12.2; o.updateMatrix(); cap.setMatrixAt(k,o.matrix); cap.setColorAt(k,dark?dk:lt);
+     if(i<n-1){ const q=i*2+(sx>0?1:0); o.position.set(sx*CW,12.4,z-BAY/2); o.rotation.set(0,Math.PI/2,0); o.updateMatrix(); side.setMatrixAt(q,o.matrix); side.setColorAt(q,dark?dk:lt); } }
+    o.position.set(0,12.4,z); o.rotation.set(0,0,0); o.updateMatrix(); arch.setMatrixAt(i,o.matrix); arch.setColorAt(i,dark?dk:lt); }
+   [col,cap,arch,side].forEach(m=>{ m.frustumCulled=false; scene.add(m); });
+   /* 燈：每隔一根柱子一盞冷掉的燭火（暗廊沒有） */
+   const lp=[]; for(let i=0;i<n;i+=2){ const z=CZ0-i*BAY; if(z>DARK[0]-8&&z<DARK[1]+8) continue; lp.push(-CW+.9,9,z, CW-.9,9,z); }
+   const lg=new T.BufferGeometry(); lg.setAttribute('position',new T.Float32BufferAttribute(lp,3));
+   scene.add(new T.Points(lg,new T.PointsMaterial({map:glowTex(),color:new T.Color(1,.82,.55),size:3.2,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.9}))); }
+  addBox(-CW,19.4,mid,1.2,1.2,LEN,stone); addBox(CW,19.4,mid,1.2,1.2,LEN,stone);
+  /* 暗廊：封起來的一段，牆、天花板都是暗的 */
+  { const dl=DARK[1]-DARK[0], dz=(DARK[0]+DARK[1])/2; addBox(-CW-.9,10,dz,1.2,22,dl,darkM,true); addBox(CW+.9,10,dz,1.2,22,dl,darkM,true); addBox(0,21.2,dz,CW*2+3,1.4,dl,darkM,true); addBox(0,.02,dz,CW*2,.1,dl,darkM);
+   for(const z of [DARK[0],DARK[1]]){ const fr=new T.Mesh(new T.TorusGeometry(CW+.4,.9,6,24,Math.PI),frameM); fr.position.set(0,12,z); scene.add(fr); } }
+  /* 長廊的盡頭：一扇門，門後是月光下的潮水 */
+  { const z=CZ1+2, g=new T.Group(); g.position.set(0,0,z); g.userData.hsgFor='out-sqb-bc'; scene.add(g);
+   addBox(-5.5,8,0,1.6,16,1.6,frameM,false,g); addBox(5.5,8,0,1.6,16,1.6,frameM,false,g); addBox(0,16.6,0,12.6,1.6,1.6,frameM,false,g);
+   addBox(0,9,-1.2,CW*2+2,20,1,stone,false,g); BOX.push([-CW-1,0,z-1.7,CW+1,20,z-.7]);
+   const sm=new T.ShaderMaterial({uniforms:U,fog:false,vertexShader:`varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader:`varying vec2 vU; uniform float t; void main(){ vec2 u=vU; vec3 sky=mix(vec3(.05,.08,.18),vec3(.02,.03,.08),u.y); float hz=.38;
+     vec3 c=sky; float m=length((u-vec2(.62,.72))*vec2(1.,1.6)); c+=vec3(.95,.95,.85)*smoothstep(.09,.075,m)+vec3(.35,.4,.55)*exp(-m*7.)*.6;
+     if(u.y<hz){ float y=(hz-u.y)/hz; float w=sin(u.x*40.+t*1.3+y*60.)*.5+.5; float g=exp(-abs(u.x-.62)*9.)*(1.-y*.6);
+      c=mix(vec3(.03,.06,.14),vec3(.01,.02,.06),y)+vec3(.8,.85,.95)*g*smoothstep(.55,1.,w)*.55; c+=vec3(.6,.7,.9)*smoothstep(.012,0.,abs(u.y-hz+.004*sin(u.x*30.+t)))*.5; }
+     gl_FragColor=vec4(c,1.); ${TAIL} }`});
+   SEA2=new T.Mesh(new T.PlaneGeometry(9.4,15),sm); SEA2.position.set(0,7.7,.1); g.add(SEA2);
+   const glw=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(.55,.65,1),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); glw.scale.set(26,30,1); glw.position.set(0,8,2); g.add(glw); }
+  /* ---------- 浮在半空的建築：門框、樓梯、平台、柱子、遠處的大樓 ---------- */
+  const RX=[[0,0,0],[Math.PI/2,0,0],[-Math.PI/2,0,0],[Math.PI,0,0],[0,0,Math.PI/2],[0,0,-Math.PI/2]];   /* 六種「重力」的方向 */
+  const KEEP=[TW[0].c,TW[1].c,STAIR_C,DESK_C];
+  const nearHall=(x,y,z,m)=>(Math.abs(x)<CW+12+m&&z<CZ0+30+m&&z>CZ1-20-m&&y>-10-m&&y<30+m)||(Math.abs(x)<110+m&&z>230-m&&Math.abs(y)<50+m)||KEEP.some(c=>Math.hypot(x-c[0],y-c[1],z-c[2])<45+m);
+  const spot=(rMin,rMax,ySp,m)=>{ for(let k=0;k<40;k++){ const a=rnd()*6.283, r=rMin+rnd()*(rMax-rMin), x=Math.cos(a)*r, z=-200+Math.sin(a)*r*1.1, y=(rnd()-.45)*ySp; if(!nearHall(x,y,z,m||0)) return [x,y,z]; } return [600,300,600]; };
+  /* 門框 */
+  { const N=150, post=new T.InstancedMesh(new T.BoxGeometry(1,1,1),frameM,N*4), gl=new T.InstancedMesh(new T.PlaneGeometry(1,1),glassM,N), o=new T.Object3D(), pm=new T.Matrix4(), lm=new T.Matrix4(), q=new T.Quaternion(), e=new T.Euler();
+   let gi=0; for(let i=0;i<N;i++){ const [x,y,z]=spot(40,760,520,6), w=4+rnd()*4, h=w*(1.6+rnd()*.5), th=.6+rnd()*.5, R0=RX[i%6];
+    e.set(R0[0],Math.floor(rnd()*4)*Math.PI/2+(rnd()<.3?(rnd()-.5)*.8:0),R0[2]); q.setFromEuler(e); pm.compose(new T.Vector3(x,y,z),q,new T.Vector3(1,1,1));
+    const parts=[[-w/2,0,0,th,h,th],[w/2,0,0,th,h,th],[0,h/2,0,w+th,th,th],[0,-h/2,0,w+th,th,th]];
+    parts.forEach((p,j)=>{ lm.compose(new T.Vector3(p[0],p[1],p[2]),new T.Quaternion(),new T.Vector3(p[3],p[4],p[5])); post.setMatrixAt(i*4+j,pm.clone().multiply(lm)); });
+    if(rnd()<.35){ lm.compose(new T.Vector3(0,0,0),new T.Quaternion(),new T.Vector3(w,h,1)); gl.setMatrixAt(gi++,pm.clone().multiply(lm)); } }
+   gl.count=gi; [post,gl].forEach(m=>{ m.frustumCulled=false; scene.add(m); }); }
+  /* 樓梯 */
+  const stairAt=(par,len,wid,steps)=>{ const g=new T.Group(); const sh=len/steps, rise=len*.62/steps; for(let k=0;k<steps;k++){ const b=new T.Mesh(new T.BoxGeometry(wid,rise*(k+1),sh),stone); b.position.set(0,rise*(k+1)/2,-k*sh); g.add(b); } par.add(g); return g; };
+  { const N=46, stp=14, im=new T.InstancedMesh(new T.BoxGeometry(1,1,1),stone,N*stp), o=new T.Matrix4(), lm=new T.Matrix4(), q=new T.Quaternion(), e=new T.Euler();
+   for(let i=0;i<N;i++){ const [x,y,z]=spot(50,720,480,10), len=14+rnd()*26, wid=3+rnd()*3, sh=len/stp, rise=len*.62/stp, R0=RX[(i*5+1)%6];
+    e.set(R0[0],Math.floor(rnd()*4)*Math.PI/2,R0[2]); q.setFromEuler(e); o.compose(new T.Vector3(x,y,z),q,new T.Vector3(1,1,1));
+    for(let k=0;k<stp;k++){ lm.compose(new T.Vector3(0,rise*(k+1)/2,-k*sh),new T.Quaternion(),new T.Vector3(wid,rise*(k+1),sh)); im.setMatrixAt(i*stp+k,o.clone().multiply(lm)); } }
+   im.frustumCulled=false; scene.add(im); }
+  /* 平台、柱子（會擋住你） */
+  { for(let i=0;i<70;i++){ const [x,y,z]=spot(40,700,460,14), big=rnd(); let sx,sy,sz;
+    if(big<.55){ sx=14+rnd()*40; sz=10+rnd()*36; sy=1.6+rnd()*2; } else if(big<.8){ sx=3+rnd()*4; sz=sx; sy=20+rnd()*70; } else { sx=8+rnd()*20; sy=6+rnd()*14; sz=8+rnd()*20; }
+    if(rnd()<.5){ const t=sx; sx=sz; sz=t; } addBox(x,y,z,sx,sy,sz,stone,true); } }
+  /* 遠處的大樓：一整面一整面的窗 */
+  { const wt=winTex(); for(let i=0;i<34;i++){ const a=i/34*6.283+rnd()*.12, r=820+rnd()*380, x=Math.cos(a)*r, z=-200+Math.sin(a)*r, w=60+rnd()*110, h=300+rnd()*700, d=60+rnd()*110, y=(rnd()-.5)*300;
+    const m=new T.MeshStandardMaterial({color:new T.Color(1,1,1),map:wt.clone(),roughness:.9}); m.map.repeat.set(Math.round(w/16),Math.round(h/16)); m.map.needsUpdate=true; addBox(x,y,z,w,h,d,m,true); } }
+  /* 一排一排浮著的拱廊（有的倒過來） */
+  { const N=18, im=new T.InstancedMesh(new T.TorusGeometry(6,.6,6,18,Math.PI),stone,N*7), cl=new T.InstancedMesh(new T.BoxGeometry(1.2,10,1.2),stone,N*8), o=new T.Matrix4(), lm=new T.Matrix4(), q=new T.Quaternion(), e=new T.Euler();
+   for(let i=0;i<N;i++){ const [x,y,z]=spot(90,640,420,20), R0=RX[(i*7+3)%6]; e.set(R0[0],Math.floor(rnd()*4)*Math.PI/2,R0[2]); q.setFromEuler(e); o.compose(new T.Vector3(x,y,z),q,new T.Vector3(1,1,1));
+    for(let k=0;k<8;k++){ lm.makeTranslation((k-3.5)*12,5,0); cl.setMatrixAt(i*8+k,o.clone().multiply(lm)); if(k<7){ lm.makeTranslation((k-3)*12,10,0); im.setMatrixAt(i*7+k,o.clone().multiply(lm)); } } }
+   [im,cl].forEach(m=>{ m.frustumCulled=false; scene.add(m); }); }
+  /* ---------- 同一扇門（兩扇） ---------- */
+  TW.forEach((d,i)=>{ const g=new T.Group(); g.position.set(...d.c); g.rotation.y=d.yaw; if(i===0) g.userData.hsgFor='out-twin-bc'; scene.add(g);
+   addBox(-4.4,0,0,1.4,15,1.4,frameM,false,g); addBox(4.4,0,0,1.4,15,1.4,frameM,false,g); addBox(0,7.3,0,10.2,1.4,1.4,frameM,false,g); addBox(0,-7.3,0,10.2,1.4,1.4,frameM,false,g);
+   const pm=new T.ShaderMaterial({uniforms:{t:U.t,k:{value:i}},transparent:true,depthWrite:false,side:T.DoubleSide,fog:false,
+    vertexShader:`varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader:`varying vec2 vU; uniform float t; uniform float k; void main(){ vec2 u=vU-.5; float r=length(u*vec2(1.,.6)); float a=atan(u.y,u.x);
+     float sw=sin(a*3.+r*18.-t*(1.6+k*.4))*.5+.5; vec3 c=mix(vec3(.75,.85,1.),vec3(1.,.95,.86),sw); float al=(.22+.3*sw)*smoothstep(.62,.15,r)+.06;
+     gl_FragColor=vec4(c*1.15,al); ${TAIL} }`});
+   const pl=new T.Mesh(new T.PlaneGeometry(7.4,13.2),pm); g.add(pl);
+   const h=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(.6,.72,1),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.3})); h.scale.set(14,20,1); g.add(h);
+   PORTAL.push(g); });
+  /* B 扇門的上面：一道倒掛的樓梯（插畫裡「回頭看，剛剛進來的門在一道倒過來的樓梯下面」） */
+  { const g=new T.Group(); g.position.set(TW[1].c[0],TW[1].c[1]+22,TW[1].c[2]+14); g.rotation.set(Math.PI,0,0); scene.add(g); stairAt(g,30,6,14); }
+  /* ---------- 往四個方向走的樓梯（Relativity）：一個平台，四道樓梯在這裡相遇 ---------- */
+  { const g=new T.Group(); g.position.set(...STAIR_C); g.userData.hsgFor='out-stair-bc'; scene.add(g); addBox(0,0,0,16,2,16,stone,false,g); BOX.push([STAIR_C[0]-8,STAIR_C[1]-1,STAIR_C[2]-8,STAIR_C[0]+8,STAIR_C[1]+1,STAIR_C[2]+8]);
+   const s1=stairAt(g,28,5,14); s1.position.set(0,1,-8);   /* 往上 */
+   const s2=stairAt(g,28,5,14); s2.position.set(0,-1,8); s2.rotation.set(Math.PI,0,0);   /* 倒掛 */
+   const s3=stairAt(g,24,5,12); s3.position.set(8,0,0); s3.rotation.set(0,-Math.PI/2,Math.PI/2);   /* 貼著牆往旁邊 */
+   const s4=stairAt(g,24,5,12); s4.position.set(-8,0,0); s4.rotation.set(0,Math.PI/2,-Math.PI/2); }
+  /* ---------- 拱門後面的工坊：一間浮著的小房間，桌上攤著畫到一半的圖 ---------- */
+  { const g=new T.Group(); g.position.set(...DESK_C); scene.add(g);
+   addBox(0,-1,0,34,2,26,stone,false,g); addBox(0,9,-13,34,20,1.4,stone,false,g); addBox(-17,9,0,1.4,20,26,stone,false,g);
+   BOX.push([DESK_C[0]-17,DESK_C[1]-2,DESK_C[2]-13,DESK_C[0]+17,DESK_C[1],DESK_C[2]+13]);
+   for(const x of [-8,4]){ const a=new T.Mesh(new T.TorusGeometry(4.5,.5,6,18,Math.PI),stone); a.position.set(x,10,-12.2); g.add(a); }
+   const tbl=new T.Group(); tbl.position.set(2,0,-3); tbl.userData.hsgFor='out-desk-bc'; g.add(tbl);
+   const wood=new T.MeshStandardMaterial({color:new T.Color(.42,.33,.25),roughness:.8}); addBox(0,3.2,0,9,.5,5,wood,false,tbl); for(const sx of [-4,4]) for(const sz of [-2,2]) addBox(sx,1.5,sz,.4,3,.4,wood,false,tbl);
+   const pap=new T.MeshStandardMaterial({color:new T.Color(.96,.94,.88),roughness:.9,side:T.DoubleSide});
+   for(let k=0;k<5;k++){ const p=new T.Mesh(new T.PlaneGeometry(2.6,1.9),pap); p.rotation.set(-Math.PI/2,0,k*.4-.6); p.position.set(-3+k*1.5,3.48+k*.01,(k%2)-.5); tbl.add(p); }
+   const ring=new T.Mesh(new T.TorusGeometry(1.1,.06,6,40),new T.MeshBasicMaterial({color:new T.Color(1.2,.95,.55)})); ring.rotation.x=-Math.PI/2; ring.position.set(1.5,3.52,.2); tbl.add(ring);
+   const lamp=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.8,.5),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.7})); lamp.scale.set(6,6,1); lamp.position.set(-3,5,-1); tbl.add(lamp); }
+  /* ---------- 我們的列車：停在長廊入口的月台旁邊 ---------- */
+  { const body=new T.MeshStandardMaterial({color:new T.Color(.62,.57,.5),roughness:.4,metalness:.55}), roof=new T.MeshStandardMaterial({color:new T.Color(.22,.2,.3),roughness:.5,metalness:.5}), win=new T.MeshBasicMaterial({color:new T.Color(1.05,.82,.5)}), gd=new T.MeshBasicMaterial({color:new T.Color(1.3,1.05,.6)});
+   const grp=new T.Group(); for(let i=0;i<6;i++){ const x=(i-2.5)*24, car=new T.Mesh(new T.BoxGeometry(22,4.4,5.2),body); car.position.set(x,2.2,0); grp.add(car);
+    const r=new T.Mesh(new T.CylinderGeometry(2.7,2.7,22,16),roof); r.rotation.set(0,0,Math.PI/2); r.scale.set(.35,1,1); r.position.set(x,4.4,0); grp.add(r);
+    for(const sz of [-1,1]){ const w=new T.Mesh(new T.BoxGeometry(19,1.3,.1),win); w.position.set(x,2.8,sz*2.62); grp.add(w); } }
+   const rail=new T.Mesh(new T.BoxGeometry(2000,.25,.5),gd); rail.position.set(0,-.2,0); grp.add(rail);
+   grp.position.set(TRAIN[0],TRAIN[1],TRAIN[2]+10); scene.add(grp); BOX.push([-72,0,TRAIN[2]+7,72,4.6,TRAIN[2]+13]); }
+  /* ---------- 會動的東西：灰塵、飄著的紙、沿著線游的光點（脈光遊脊的同伴） ---------- */
+  { const n=1400, a=new Float32Array(n*3); for(let i=0;i<n;i++){ a[i*3]=(rnd()-.5)*260; a[i*3+1]=(rnd()-.5)*160; a[i*3+2]=(rnd()-.5)*260; }
+   const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(a,3)); DUST=new T.Points(g,new T.PointsMaterial({color:new T.Color(1,1,1),size:.35,transparent:true,opacity:.55,depthWrite:false})); DUST.frustumCulled=false; scene.add(DUST); }
+  { const N=60; PAPER=new T.InstancedMesh(new T.PlaneGeometry(1.4,1),new T.MeshStandardMaterial({color:new T.Color(.97,.95,.9),roughness:.9,side:T.DoubleSide}),N); PAPER.frustumCulled=false; scene.add(PAPER);
+   for(let i=0;i<N;i++) PAPERS.push({x:(rnd()-.5)*60,y:2+rnd()*40,z:CZ0-rnd()*(CZ0-CZ1)*.9,ph:rnd()*6.28,sp:.2+rnd()*.5}); }
+  { for(let i=0;i<24;i++){ const s=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(.55,.75,1.3),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.9})); s.scale.setScalar(2.2); scene.add(s);
+    const side=i%2?1:-1, z0=CZ0-rnd()*(CZ0-CZ1), L=60+rnd()*140; PULSE.push(i<14?{s,a:[side*CW,19.4+.9,z0],b:[side*CW,19.4+.9,z0-L],sp:.08+rnd()*.12,ph:rnd()}:{s,a:[(rnd()-.5)*900,(rnd()-.4)*300,-200+(rnd()-.5)*900],b:null,sp:.05+rnd()*.08,ph:rnd()}); }
+   PULSE.forEach(p=>{ if(!p.b){ const d=[(rnd()-.5),(rnd()-.5)*.3,(rnd()-.5)], l=Math.hypot(...d)||1; p.b=p.a.map((v,k)=>v+d[k]/l*(120+rnd()*200)); } }); }
+  /* ---------- 精靈（玩家） ---------- */
+  { const tex=new T.TextureLoader().load('spirit-back-sheet.webp'); tex.colorSpace=T.SRGBColorSpace; tex.repeat.set(1/8,1/7); sheet=tex;
+   spr=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); spr.scale.set(399/220*2.6,2.6,1); spr.renderOrder=5; scene.add(spr);
+   const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.75,.85),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); spr.add(halo); halo.scale.set(1.4,2.5,1); }
+  build.U=U; }
+ function updLife(dt){ const cx=cam.position.x, cy=cam.position.y, cz=cam.position.z;
+  DUST.position.set(Math.round(cx/130)*130,Math.round(cy/80)*80,Math.round(cz/130)*130); DUST.rotation.y=T*.004;
+  const o=new T3.Object3D(); PAPERS.forEach((p,i)=>{ const t=T*p.sp+p.ph; o.position.set(p.x+Math.sin(t)*6,p.y+Math.sin(t*.7)*3,p.z+Math.cos(t*.8)*6); o.rotation.set(t*1.3,t*.9,t*.5); o.updateMatrix(); PAPER.setMatrixAt(i,o.matrix); }); PAPER.instanceMatrix.needsUpdate=true;
+  PULSE.forEach(p=>{ const u=.5-.5*Math.cos((T*p.sp+p.ph)*6.283); p.s.position.set(p.a[0]+(p.b[0]-p.a[0])*u,p.a[1]+(p.b[1]-p.a[1])*u,p.a[2]+(p.b[2]-p.a[2])*u); p.s.material.opacity=.55+.4*Math.sin(T*5+p.ph*20); });
+  PORTAL.forEach((g,i)=>{ g.children[g.children.length-1].material.opacity=.22+.1*Math.sin(T*1.5+i*2); }); }
+ function frame(dt){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+  if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
+  const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=(inDark?6.5:9)*(1+.3*P.bst), CH=inDark?1.8:2.4;
+  cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD);
+  cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20);
+  cam.fov=62+8*P.bst; cam.updateProjectionMatrix(); SKY.position.copy(cam.position);
+  spr.position.set(P.x,P.y+Math.sin(T*2)*.15,P.z); const k=Math.floor(T*10)%52; sheet.offset.set((k%8)/8,1-(Math.floor(k/8)+1)/7);
+  spr.material.rotation+=(clamp(-(P.vx*c-P.vz*s)*-.02,-.3,.3)-spr.material.rotation)*.1;
+  build.U.t.value=T; R.render(scene,cam); }
+ function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
+  try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updLife(dt); frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
+ return { sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC,
+  get T(){ return T; }, get inDark(){ return inDark; }, TW, CZ1, DARK, STAIR_C, DESK_C, get boxes(){ return BOX.length; } };
+})();
+
 
 const ACT1=(()=>{
  const SPR='spirit-wings.webp', IW=858, IH=640, ICX=429, ICY=320;
@@ -13497,6 +13908,7 @@ DRAGON_LORE.forEach(x=>{ const o=x.need, n=(CHAP.find(c=>(c.lore||[]).includes(x
 const HSG_OBJ={
  'out-crystal':{R:26,max:45}, 'out-river':{none:1},
  'out-falls-rr':{R:70,max:320,k:.8}, 'out-inv-rr':{R:90,max:280,k:.45,big:1}, 'out-lily-rr':{R:10,max:22,k:1.5},
+ 'out-twin-bc':{R:20,max:30,k:1.3}, 'out-stair-bc':{R:45,max:60,k:1.1}, 'out-desk-bc':{R:20,max:30,k:1.4}, 'out-sqb-bc':{R:20,max:30,k:1.3}, 'out-hall-bc':{none:1},
  'out-lh-trs':{R:70,max:180,k:1.4}, 'out-wave-trs':{R:45,max:140,k:.8,big:1}, 'out-train-trs':{R:45,max:140,k:1.6}, 'out-rift-trs':{R:140,max:420,aura:1}};
 const HSG_V='varying vec3 vN; varying vec3 vV; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }';
 const HSG_F='uniform float u; uniform vec3 c; varying vec3 vN; varying vec3 vV; void main(){ float f=1.0-abs(dot(normalize(vN),normalize(vV))); float r=pow(f,2.0)*1.9+0.14; gl_FragColor=vec4(c*r*u,1.0); }';
@@ -13532,7 +13944,7 @@ function hsGlowTick(m,t,dt){ const G=m.glow; if(!G) return;
  const tg=Math.max(m.st==='important'?.32+.18*Math.sin(t*1.7):0,near,hov); G.v+=(tg-G.v)*Math.min(1,dt*4);
  if(G.halo) G.halo.material.opacity=G.v*(G.hk||G.k||.9); if(G.mat) G.mat.uniforms.u.value=G.v*(G.k||1); }
 
-const HERO_VIS={1:{img:'treeling.webp',ar:342/760,cls:'hero-tree'},2:{img:'skywhale.webp',ar:380/218,cls:'hero-whale'},3:{img:'sirenora.webp',ar:883/328,cls:'hero-mist'},
+const HERO_VIS={5:{img:'grinfox.webp',ar:760/704,cls:'hero-shade'},1:{img:'treeling.webp',ar:342/760,cls:'hero-tree'},2:{img:'skywhale.webp',ar:380/218,cls:'hero-whale'},3:{img:'sirenora.webp',ar:883/328,cls:'hero-mist'},
  4:{img:'titan.webp',ar:340/300,cls:'hero-moss'},6:{img:'mnemo.webp',ar:308/857,cls:'hero-ice'}};
 const heroNumOf=id=>{ const m=/^out-hero(\d)-/.exec(id); return m?+m[1]:0; };
 function heroVis(T,id,glow){
@@ -13561,6 +13973,12 @@ function heroVis(T,id,glow){
    mound.scale.y=10*(1-.75*up)+Math.sin(t*.8)*.25; mound.scale.x=mound.scale.z=16*(1-.3*up);
    eye.material.opacity=Math.min(1,dist<220?(1-dist/220)*1.4:0)*(1-up)*(.7+.3*Math.sin(t*2));
    const h=34*up; tt.scale.set(h*V.ar,Math.max(.01,h),1); tt.position.y=h/2-1; tt.material.opacity=Math.min(1,up*1.6); },label:60}; }
+ if(n===5){   /* 影狐：黑色的身影，只有那排白牙和眼睛在暗處亮；會跟在你身後三步遠 */
+  const s=spr({color:new T.Color(.55,.55,.62),opacity:.95}); s.scale.set(5,5/V.ar,1); s.position.y=2.4; g.add(s);
+  const grin=new T.Sprite(new T.SpriteMaterial({map:glow,color:new T.Color(1,1,1),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.7})); grin.scale.set(1.6,.9,1); g.add(grin);
+  let lx=null;
+  return {g,anim(t,dist,cam,dt){ const k=s.scale.x<0?-1:1; grin.position.set(-1.4*k,4.1,.05); grin.material.opacity=.45+.35*Math.max(0,Math.sin(t*1.7))*(dist<60?1:.4); s.material.opacity=.82+.13*Math.sin(t*.8); s.position.y=2.4+Math.sin(t*1.4)*.15;
+   const v=new T.Vector3().setFromMatrixPosition(g.matrixWorld).project(cam); if(lx!==null){ const d=v.x-lx; if(Math.abs(d)>2e-4){ const kk=d<0?1:-1; s.scale.x=Math.abs(s.scale.x)*kk; } } lx=v.x; },label:26}; }
  if(n===6){   /* 冰霧：一團旋轉的冰晶光點，裡面隱約有霜憶晶絡的身形 */
   const s=spr({color:new T.Color(.7,.9,1),opacity:.5,blending:T.AdditiveBlending}); s.scale.set(16*V.ar*2.78,16*2.78,1); s.scale.set(9,9/V.ar,1); g.add(s);
   const motes=[]; for(let i=0;i<26;i++){ const m=new T.Sprite(new T.SpriteMaterial({map:glow,color:new T.Color(.8,.95,1),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.8})); m.scale.setScalar(2+(i%5)*1.1); g.add(m); motes.push({m,r:5+(i%7)*1.6,h:(i%9)*2.6-10,sp:.3+(i%4)*.15,ph:i*1.7}); }
@@ -13575,10 +13993,17 @@ function heroVis(T,id,glow){
    ・駕駛室的窗只給提示；乙（無界迴廊，沒有車外）維持原本從窗戶聽
    ===================================================================== */
 SEEDQ.a.goal[1]='前往逆生之境，下車飛到往上流的瀑布最上面'; SEEDQ.a.sub[1]='倒著流的光，在瀑布的頂端';
+SEEDQ.b.goal[1]='前往無界迴廊，下車沿著沒有盡頭的長廊，飛到盡頭'; SEEDQ.b.sub[1]='航程中會經過暗影航段：切到月界，安靜地通過；到了之後，潮聲在長廊的盡頭';
 SEEDQ.c.goal[1]='前往時隙之海，下車跟著燈塔的光飛'; SEEDQ.c.sub[1]='待在燈塔的光裡，海會裂開，深處有東西在等';
-[['a',[['self','窗外的瀑布……水是往上流的。'],['self','瀑布的最上面，好像有一道光。……下車，飛上去看看吧。']]],
+[['b',[['self','迴廊的盡頭……有潮聲。明明沒有海。'],['self','……下車，沿著長廊一直往前飛，去盡頭聽聽看吧。']]],
+ ['a',[['self','窗外的瀑布……水是往上流的。'],['self','瀑布的最上面，好像有一道光。……下車，飛上去看看吧。']]],
  ['c',[['self','海浪停在半空中，又落下來。燈塔的光一圈一圈掃過海面。'],['self','……下車，跟著燈塔的光飛看看吧。']]]].forEach(([k,L])=>{ const h=HSDEF.find(x=>x.id==='sq-win-'+k); if(!h) return; const a0=h.act;
  h.act=function(){ if(!sq(k)) return a0.apply(this,arguments); dialogueScript(L,()=>render()); }; });
+HSDEF.push({id:'out-sqb-bc',scene:'out:boundlessCorridor',name:'長廊盡頭的門',at:{x:52,y:30},layer:2,track:false,imp:()=>true,
+ show:()=>state.currentLocation==='boundlessCorridor'&&sq('b')===1&&!seedOpen('seed_ancient_b'),
+ act:()=>{ if(!(sq('b')===1&&!seedOpen('seed_ancient_b'))) return;
+  dialogueScript([['self','（長廊的盡頭，是一扇門。門縫裡，有潮聲。）'],['self','推開門——門的後面，是一片海。夜裡的海，月亮掛得很低，浪一下一下地拍過來。'],['self','可是這裡明明是迴廊。……門的另一邊，是另一個地方的夜。'],['self','種子典藏櫃的方向，傳來很輕的一聲「叮」。那枚封存種子，跟著潮聲一下一下地亮。'],['self','「潮水，只回應月光。」……回到列車，切到月界，打開溫室的天窗，讓月光灌進來吧。']],
+   ()=>{ sqSet('b',2); logJ('在無界迴廊的長廊盡頭，推開門，聽見了月光下的潮聲。封存的古種有了反應。','find'); SFX.chime&&SFX.chime(); render(); }); }});
 HSDEF.push({id:'out-sqa-rr',scene:'out:reverseRealm',name:'瀑布頂端的光',at:{x:56,y:28},layer:2,track:false,imp:()=>true,
  show:()=>state.currentLocation==='reverseRealm'&&sq('a')===1&&!seedOpen('seed_ancient_a'),
  act:()=>{ if(!(sq('a')===1&&!seedOpen('seed_ancient_a'))) return;
@@ -13593,6 +14018,8 @@ const CHAP_MEET={
   line:'林間的霧濃得化不開。霧裡有一抹溫柔的粉白光暈，你往前一步，它就往前一步。你轉身走回列車，它也跟著，一點一點靠了過來。'},
  4:{sx:'rr',name:'長滿苔蘚的小山',at:{x:30,y:60},hint:'倒長的樹林裡，有一座長滿苔蘚和蕨葉的小山',
   line:'倒長的樹林裡，那座長滿苔蘚與蕨葉的小山，在你靠近的時候，緩緩站了起來。它看了看你，又看了看遠處的列車，然後倒退著，一步一步走了過去。'},
+ 5:{sx:'bc',name:'跟在身後的影子',at:{x:42,y:70},hint:'沒有燈的那一段走廊，好像有什麼跟在你身後三步遠',
+  line:'沒有燈的那一段走廊裡，你一直聽見身後有腳步聲，三步遠，不多也不少。你回頭——一張咧著白牙的笑臉，在黑暗裡亮了一下。牠縮了縮身子，然後，還是跟著你，三步遠，一路走回了列車。'},
  6:{sx:'trs',name:'浪尖上的冰霧',at:{x:60,y:40},hint:'一道停住的浪尖上，飄著一團會發光的冰霧',
   line:'停在半空中的浪花，在你飛近的時候，忽然落了下來。浪尖上那團冰霧輕輕晃了一下，像在確認你是誰——然後貼著你的身邊，往列車的方向漂了過去。'}};
 const chapMeetWait=n=>{ const C=CHAP[n-1]; if(!CHAP_MEET[n]||!C||!chapOn()) return false; chapS(); return chapReached(n)&&!chapDone(n)&&!state.chap.said[n]&&!aboard(C.hero)&&state.currentLocation===C.to; };
@@ -14756,7 +15183,104 @@ const LATE_PAX=['porcel','tidemane','pulsewyrm','rivertrunk','bloomeel','voidroo
    return (state.journeyCount||0)>=16&&PASSENGERS[id].home===state.currentLocation; }); }; }
 { const r0=render; render=function(){ deckTrim(); return r0.apply(this,arguments); }; }
 /* 星河浮島 3D：每次畫面更新後，檢查要不要打開／關掉 3D 飛行 */
-{ const r0=render; render=function(){ const o=r0.apply(this,arguments); try{ SI3D.sync(); }catch(e){ console.error(e); } try{ RR3D.sync(); }catch(e){ console.error(e); } try{ TRS3D.sync(); }catch(e){ console.error(e); } return o; }; }
+{ const r0=render; render=function(){ const o=r0.apply(this,arguments); try{ SI3D.sync(); }catch(e){ console.error(e); } try{ RR3D.sync(); }catch(e){ console.error(e); } try{ TRS3D.sync(); }catch(e){ console.error(e); } try{ BC3D.sync(); }catch(e){ console.error(e); } return o; }; }
+/* =====================================================================
+   乘客的第二個請求：帶牠到 3D 場景裡的某個地方
+   ・第一個請求完成之後（下一趟旅程起），再跟牠說話，牠會拜託你：下車時帶牠一起，飛到某個地方
+   ・帶著牠（同行）到那個地方、按一下（3D 裡飛近按 E；插畫畫面點一下），就完成
+   ・存檔另外放在 state.req2；原本的請求不動
+   ===================================================================== */
+const REQ2={
+ sola:{loc:'starIslands',spot:'out-river',give:[['stardust',3],['sd:stardaisy',1]],ask:['……我想去星河裡游一次。不是從列車上看，是真的，游進去。','浮島下面那條星河，流得最慢的地方。','下次停在星河浮島，帶我下車，飛到星河那裡，好嗎？'],
+  done:[['sola','（小星靈一頭栽進星河裡，濺起一大片細細的光。）'],['sola','……冷冷的、亮亮的。跟我想的一模一樣！'],['sola','我記住了。以後我的島，就要蓋在這條河旁邊。']]},
+ frost:{loc:'starIslands',spot:'out-crystal',give:[['stardust',2],['sd:urchin',1]],ask:['浮島上有一塊漂著的晶體。……聽說，它跟冰原的冰，是同一種冷。','我想摸摸看。','停在星河浮島的時候，帶我去那塊晶體旁邊。'],
+  done:[['frost','（牠把額頭貼在晶體上，霜花沿著晶面慢慢長開。）'],['frost','……不是同一種冷。這個冷，是在等什麼的冷。'],['frost','可是我喜歡。謝謝你帶我來。']]},
+ rivertrunk:{loc:'reverseRealm',spot:'out-falls-rr',give:[['dew',3],['sd:pearlgrain',1]],ask:['……逆生之境有一道往上流的瀑布。','我是河的孩子。可是我從來沒有看過，河往天上走。','帶我下車，飛到那道瀑布旁邊。我想看它往上流。'],
+  done:[['rivertrunk','（河鼻象把鼻子伸進往上流的水裡，水順著鼻子，一路爬上牠的頭頂。）'],['rivertrunk','……它在往回家的方向走。我的河，也會這樣嗎？'],['rivertrunk','我知道了。河不管往哪裡流，都是在回家。']]},
+ bloomeel:{loc:'reverseRealm',spot:'out-lily-rr',give:[['dew',2],['sd:memnut',1]],ask:['……逆生之境的花，是開了再合起來的。','跟我一樣。我、我也是開了一下，就縮回去。','可以帶我去看那朵正在合起來的花嗎？我想知道，它會不會害怕。'],
+  done:[['bloomeel','（綻花鰻游到那朵花旁邊，看著花瓣一片一片合起來。）'],['bloomeel','……它不害怕。它只是，先休息一下。'],['bloomeel','（牠身上的花，輕輕地開了一點點，這次沒有縮回去。）']]},
+ windkoi:{loc:'timeriftSea',spot:'out-wave-trs',give:[['dew',2],['sd:shellbloom',1]],ask:['時隙之海的浪，會停在半空中。','停住的浪頂上，一定有風。被時間忘掉的風。','帶我下車，飛到那道停住的浪上面！我要在浪尖上游一圈。'],
+  done:[['windkoi','（金羽御風鯉繞著停住的浪尖，游了一圈、又一圈。）'],['windkoi','有！浪頂上真的有風！好舊好舊的風！'],['windkoi','我把它帶走一點點。……放心，浪不會掉下來的。']]},
+ mnemo:{loc:'timeriftSea',spot:'out-train-trs',give:[['stardust',2],['sd:lantern',1]],ask:['時隙之海的浪裡，映著一列白色的列車。','我想去看看，那是不是很久以前的這列車。','如果是……我想知道，那時候車上有誰。帶我去，好嗎？'],
+  done:[['mnemo','（霜憶晶絡貼近浪面，光泡一顆接一顆亮起來。）'],['mnemo','……是這列車。車窗裡，有一個人在畫圖。畫的是圓環。'],['mnemo','祂一直在等下一個人上車。……原來，祂等的是你。']]},
+ husk:{loc:'timeriftSea',spot:'out-lh-trs',give:[['sand',2],['sd:inkseed',1]],ask:['……我以前，住在燈塔岩上。','每天晚上，替燈塔看著海。','好久沒有回去了。下次停在時隙之海，帶我去燈塔岩，好嗎？'],
+  done:[['husk','（空殼守望者在燈塔岩上坐下來，殼上的兩隻眼睛同時看向海。）'],['husk','……燈還亮著。海，也還在。'],['husk','以前是我替它看。現在……我有你了。我們一起看。']]},
+ silvereye:{loc:'timeriftSea',spot:'out-rift-trs',give:[['sand',2],['sd:veilseed',1]],ask:['……海底那道裂縫，是我出生的地方。','我想回去看一眼。只要一眼。','你可以潛下去嗎？帶我到裂縫旁邊。'],
+  done:[['silvereye','（銀瞳長肢獸伸長了手腳，在裂縫邊緣停了很久。）'],['silvereye','……裡面的時間，還是停著的。跟我離開的時候一樣。'],['silvereye','可是我已經不一樣了。……謝謝你，陪我回來看。']]},
+ porcel:{loc:'boundlessCorridor',spot:'out-desk-bc',give:[['stardust',2],['sd:inkseed',1]],ask:['……迴廊裡有一間工坊。小時候，我常常躲在那張桌子底下。','桌上的圖，一直沒有畫完。','停在無界迴廊的時候，帶我回工坊看看。'],
+  done:[['porcel','（瓷甲踱廊獸繞著桌子走了一圈，用鼻尖碰了碰那張沒畫完的圖。）'],['porcel','……墨水還沒乾。跟那時候一樣。'],['porcel','畫圖的人，一定會回來的吧。……我們替祂，把這裡守好。']]},
+ pulsewyrm:{loc:'boundlessCorridor',spot:'out-hall-bc',give:[['stardust',3],['sd:trilight',1]],ask:['……迴廊的牆上，有很多條光的線。','我以前，一直在那些線上游。','好久沒回去了。帶我到長廊裡，我想再游一次。'],
+  done:[['pulsewyrm','（脈光遊脊鑽進牆上的光線裡，一路往長廊深處游過去，又游回來。）'],['pulsewyrm','……線都還在。有幾條，還記得我的光。'],['pulsewyrm','（牠身上的光點，一閃、一閃，跟牆上的線一起。）']]},
+ skyfox:{loc:'boundlessCorridor',spot:'out-stair-bc',give:[['sand',2],['sd:trilight',1]],ask:['聽說無界迴廊裡，有往四個方向走的樓梯！','往上、往下、往旁邊，還有倒過來的！','我要每一道都跑一遍！停在迴廊的時候，帶我去！'],
+  done:[['skyfox','（天狐沿著四道樓梯，一道一道跑過去，最後倒掛在天花板那一道上。）'],['skyfox','哈哈！從這裡看，你是倒過來的！'],['skyfox','……其實，每一道樓梯，都是往「上」走的。只是大家的「上」不一樣。']]},
+ grinfox:{loc:'boundlessCorridor',spot:'out-twin-bc',give:[['dew',2],['sd:nightcap',1]],ask:['……迴廊裡有一扇門，在兩個地方同時打開。','我小時候，一直不敢穿過去。怕出來的時候，就不是我了。','……你陪我的話，我想試試看。'],
+  done:[['grinfox','（夜笑影狐緊緊跟在你身後，三步遠，穿過了那扇門。）'],['grinfox','……出來了。我還是我。'],['grinfox','嘻。……原來，有人陪著，門的另一邊，也不可怕。']]}};
+const req2Of=id=>(state.req2||{})[id];
+const req2On=id=>{ const r=req2Of(id); return !!(r&&r.st==='on'); };
+const req2Goal=id=>{ const Q=REQ2[id], h=HSDEF.find(x=>x.id===Q.spot); return `停在${LOCATIONS[Q.loc].name}時，帶牠一起下車，到「${h?hsName(h):''}」`; };
+const req2Here=id=>req2On(id)&&REQ2[id].loc===state.currentLocation;
+function req2Ask(id,next){ const s=state.passengers[id], Q=REQ2[id];
+ dialogue(id,Q.ask,[{t:'好，我記下了。',r:'……嗯。謝謝你。'}],()=>{ state.req2=state.req2||{}; state.req2[id]={st:'on',j:state.journeyCount};
+  s.records.push({j:state.journeyCount,t:'又拜託你：'+req2Goal(id)+'。'}); logJ(`${PASSENGERS[id].name}拜託你：${req2Goal(id)}。`,'life'); save(); toast('乘客的請求記進筆記本了'); render(); next&&next(); }); }
+function req2Done(id){ const r=req2Of(id); if(!r||r.st!=='on') return; r.st='done'; r.dj=state.journeyCount; const p=PASSENGERS[id], got=(REQ2[id].give||[]).map(giveOne);
+ TAINT.add(-5); state.passengers[id].records.push({j:state.journeyCount,t:'陪牠去了「'+(hsName(HSDEF.find(x=>x.id===REQ2[id].spot))||'')+'」。'}); logJ(`完成了${p.name}的請求。`,'life'); save(); SFX.chime();
+ setTimeout(()=>toast(`✦ 完成了${p.name}的請求・界染度下降${got.length?'・帶回 '+got.join('、'):''}`),300); }
+/* 第一個請求完成後的下一趟旅程起，跟牠說話時拜託你 */
+{ const t0=talk; talk=function(id,next){ const s=state.passengers&&state.passengers[id], r=reqOf(id);
+  if(REQ2[id]&&s&&!req2Of(id)&&r&&r.st==='done'&&state.journeyCount>(r.dj||0)&&reqGateOk()&&state.currentCarriage==='habitat'&&state.currentPhase!=='outside'&&!byeOn(id)) return req2Ask(id,next);
+  return t0.apply(this,arguments); }; }
+/* 帶著牠到那個地方、按一下：完成（先讓那個地方本來的話說完） */
+{ const h0=hsClick; hsClick=function(id,el){ const t=HSC.lastT; const r=h0.apply(this,arguments); const c=state.companion;
+  if(HSC.lastT!==t&&HSC.last===id&&c&&req2Here(c)&&REQ2[c].spot===id&&state.currentPhase==='outside'){
+   const go=()=>{ if(document.querySelector('#layer .dlg,#layer .cine')) return setTimeout(go,400); dialogueScript(REQ2[c].done,()=>{ req2Done(c); render(); }); }; setTimeout(go,900); }
+  return r; }; }
+/* 下車時：做得到的請求旁邊有 ✦；任務頁可以直接「帶牠一起下車」 */
+{ const rc0=reqCan; reqCan=function(id){ const m=rc0.apply(this,arguments); if(m) return m; if(req2On(id)&&aboard(id)&&state.currentPhase==='docked'&&state.currentLocation===REQ2[id].loc) return 'out'; return null; }; }
+{ const ec=exitChooser; exitChooser=function(go){ const r=ec.apply(this,arguments); document.querySelectorAll('#layer [data-comp]').forEach(b=>{ const id=b.dataset.comp; if(id&&req2Here(id)&&!b.textContent.includes('✦')) b.insertAdjacentText('beforeend',' ✦'); }); return r; }; }
+{ const qc=questCats; questCats=function(){ const C=qc.apply(this,arguments), rc=C.find(c=>c.k==='req'); if(!rc) return C;
+  Object.keys(REQ2).filter(id=>req2Of(id)).forEach(id=>{ const r=req2Of(id), x={t:`${PASSENGERS[id].name}：${req2Goal(id)}`,st:r.st==='done'?'done':'on',id,
+   sub:r.st==='done'?'已經完成了。':`列車停在${LOCATIONS[REQ2[id].loc].name}的時候，下車時邀牠同行，一起到那個地方，按一下。`};
+   if(r.st==='on'&&reqCan(id)==='out'&&state.currentLocation===REQ2[id].loc){ x.can=1; x.go=()=>reqGo(id); x.goT='帶牠一起下車'; } rc.L.push(x); });
+  return C; }; }
+{ const rs=reqSection; reqSection=function(){ const a=rs.apply(this,arguments), ids=Object.keys(REQ2).filter(id=>req2Of(id)); if(!ids.length) return a;
+  const li=ids.map(id=>{ const r=req2Of(id); return `<li class="${r.st==='on'?'':'filed'}"><span><b>${PASSENGERS[id].name}</b>：${req2Goal(id)}</span><em>${r.st==='done'?'完成 ✦':'進行中'}</em></li>`; }).join('');
+  return a?a.replace(/<\/ul>$/,li+'</ul>'):`<h3 class="jr-h" style="margin-top:22px">乘客的請求</h3><ul class="nb-list">${li}</ul>`; }; }
+
+/* =====================================================================
+   3D 場景的方向指引：一道很淡的光痕，從你身邊往目前目標的方向延伸；飛近了就消失
+   ・目標：左上角「目標」指到的地方；沒有的話，就是這一站跟主線有關的（主角、封存古種的地方、燈塔的光）
+   ・點左上角的目標：光痕會亮起來幾秒（3D 裡不用插畫的箭頭）
+   ===================================================================== */
+const G3D={boost:0,T:0};
+const G3D_KEY=[/^out-hero/,/^out-sq[abc]-/,/^out-lh-trs$/];
+function guide3DTarget(marks,LOC){ let ids=[]; try{ ids=goalTargets().filter(h=>h.scene==='out:'+LOC).map(h=>h.id); }catch(e){}
+ let m=marks.find(x=>ids.includes(x.id)); if(m) return m;
+ for(const re of G3D_KEY){ m=marks.find(x=>re.test(x.id)&&x.st!=='done'); if(m){ if(m.id==='out-lh-trs'&&typeof TRS_Q!=='undefined'&&TRS_Q.done()) continue; return m; } }
+ return null; }
+function guide3DTick(T,scene,marks,P,dt,LOC){ G3D.T+=dt; let S=scene.userData.g3d;
+ if(!S){ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.3,'rgba(255,255,255,.5)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64);
+  const tex=new T.CanvasTexture(c), dots=[]; for(let i=0;i<16;i++){ const s=new T.Sprite(new T.SpriteMaterial({map:tex,color:new T.Color(1,.86,.55),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:0})); s.scale.setScalar(1.3); s.renderOrder=6; scene.add(s); dots.push(s); }
+  S=scene.userData.g3d={dots,tg:null,chk:0,a:0}; }
+ if((S.chk-=dt)<=0){ S.chk=.5; S.tg=guide3DTarget(marks,LOC); }
+ const m=S.tg&&marks.includes(S.tg)?S.tg:null, boost=G3D.boost>G3D.T;
+ let want=0; if(m&&!blockedAny()){ const far=m.dist-Math.max(m.reach*1.4,22); want=far<=0?0:Math.min(1,far/60)*(boost?1:.32); }
+ S.a+=(want-S.a)*Math.min(1,dt*2.5);
+ if(S.a<.01||!m){ S.dots.forEach(s=>s.visible=false); return; }
+ const dx=m.p[0]-P.x, dy=m.p[1]-P.y, dz=m.p[2]-P.z, d=Math.hypot(dx,dy,dz)||1, ux=dx/d, uy=dy/d, uz=dz/d, L=Math.min(d-8,46);
+ S.dots.forEach((s,i)=>{ const k=i/(S.dots.length-1), r=5+k*Math.max(0,L-5); if(r>d-6){ s.visible=false; return; } s.visible=true;
+  const w=Math.sin(G3D.T*1.6+(i*.55))*.5+.5;   /* 光一顆一顆往目標的方向流過去 */
+  s.position.set(P.x+ux*r,P.y+uy*r+.6+Math.sin(G3D.T*1.3+i)*.25,P.z+uz*r); s.scale.setScalar((boost?1.6:1.15)*(1-k*.45));
+  s.material.opacity=S.a*(.35+.65*Math.pow(w,3))*(1-k*.7); }); }
+const blockedAny=()=>!!document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing):not(.drawer),#layer .board');
+/* 3D 開著的時候，點「目標」：光痕亮起來，不用插畫的箭頭 */
+{ const gp0=goalPoint; goalPoint=function(){ const on=[typeof SI3D!=='undefined'&&SI3D,typeof RR3D!=='undefined'&&RR3D,typeof TRS3D!=='undefined'&&TRS3D,typeof BC3D!=='undefined'&&BC3D].find(M=>M&&M.on&&M.on());
+  if(!on) return gp0.apply(this,arguments);
+  garrClear(); SFX.tap&&SFX.tap(); const G=goalNow(), m=guide3DTarget(on.marks,on.LOC);
+  if(m){ G3D.boost=G3D.T+6; toast(`跟著光飛：${m.name}`); return; }
+  if(G&&goalTargets().length) return toast(`目標：${G.t}${G.sub?'・'+G.sub:''}（先回到列車上）`);
+  toast(G?`目標：${G.t}${G.sub?'・'+G.sub:''}`:'現在沒有特別要做的事。自由地飛吧。'); }; }
+
 function boot(){ try{ new Image().src=INTRO_BG; }catch(e){} try{ normalizeState(); }catch(e){ gameErr(e); } try{ render(); }catch(e){ gameErr(e); } try{ showMain(); }catch(e){ gameErr(e); } }
 boot();
 </script>
