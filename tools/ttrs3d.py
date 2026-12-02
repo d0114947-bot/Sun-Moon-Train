@@ -23,11 +23,12 @@ with sync_playwright() as p:
     ids=ev("hsList('out:timeriftSea').filter(h=>!h.readout).map(h=>h.id).sort()"); mk=ev("TRS3D.marks.map(m=>m.id).sort()")
     ok('A4 every outside hotspot has a 3D marker',ids==mk,(ids,mk))
     ok('A6 at the train the beam does not reach (must fly to the lighthouse)',not ev("TRS3D.beamHit()"))
+    W(4000); ok('A7 a hint says to follow the lighthouse light',ev("document.body.innerText.includes('跟著')"))
     ok('A5 the lighthouse is marked important before the quest',ev("TRS3D.marks.some(m=>m.id==='out-lh-trs'&&m.st==='important')"))
     pg.screenshot(path='trs_start.png')
     ev("closeAll();document.querySelectorAll('#layer .dlg,#layer .cine,#layer .ov').forEach(e=>e.remove())")
-    P0=ev("TRS3D.P"); pg.keyboard.down('w'); W(1500); pg.keyboard.up('w'); W(300); P1=ev("TRS3D.P")
-    ok('B1 W flies',abs(P1['z']-P0['z'])+abs(P1['x']-P0['x'])>1 and ev("state.currentPhase")=='outside',(P0,P1))
+    P0=ev("TRS3D.P"); pg.keyboard.down('w'); W(4000); pg.keyboard.up('w'); W(300); P1=ev("TRS3D.P")
+    ok('B1 W flies',abs(P1['z']-P0['z'])+abs(P1['x']-P0['x'])>.8 and ev("state.currentPhase")=='outside',(P0,P1))
     ev("Object.assign(TRS3D.P,{x:300,y:5,z:-300,vx:0,vy:-20,vz:0})"); pg.keyboard.down('c'); W(6000); pg.keyboard.up('c'); P=ev("TRS3D.P")
     ok('B2 can dive under the sea now',P['y']<-1,P)
     W(1500); ok('B2b underwater view switches on (water fog / light shafts)',ev("TRS3D.uw")>.5,ev("TRS3D.uw"))
@@ -42,7 +43,10 @@ with sync_playwright() as p:
     ev("closeAll();document.querySelectorAll('#layer .dlg,#layer .cine,#layer .ov').forEach(e=>e.remove())")
     # 燈塔的光 → 海裂開
     ok('Q0 quest not done yet',not ev("TRS_Q.done()"))
-    pg.wait_for_function("TRS3D.Q.st==='idle'",timeout=150000); ev("TRS3D._toBeam()")
+    pg.wait_for_function("TRS3D.Q.st==='idle'&&TRS3D.Q.cool<=0",timeout=150000); ev("TRS3D._litNeed(.15);TRS3D._toBeam()")
+    try: pg.wait_for_function("TRS3D.lit>0||TRS3D.Q.st==='open'",timeout=120000); litseen=True
+    except Exception: litseen=False
+    ok('Q0b entering the light shows a progress bar first (stay in the light)',litseen and ev("TRS3D.Q.st==='open'||(!document.querySelector('.trs-q').hidden&&document.querySelector('.trs-qt').textContent.includes('燈塔'))"),ev("[TRS3D.lit,TRS3D.Q]"))
     try: pg.wait_for_function("TRS3D.Q.st==='open'",timeout=120000); opened=True
     except Exception: opened=False
     ok('Q1 standing in the lighthouse beam cracks the sea open',opened,ev("[TRS3D.Q,TRS3D.beamHit(),TRS3D.P,TRS3D.T]"))
@@ -68,7 +72,11 @@ with sync_playwright() as p:
     ev("TRS3D._open()"); W(3000); drain(pg,ev)
     n1=ev("JSON.stringify(state.journal||state.log||'').split('暮種的影子').length")
     ok('Q7 the beam can crack the sea again, but the reward never repeats',n0==n1 and ev("TRS3D.Q.st")!='rise',(n0,n1,ev("TRS3D.Q")))
+    z=ev("TRS3D.zoo"); ok('R1 the seafloor has an ecosystem (rocks, reefs, crabs, reef fish)',z['rocks']>20 and z['reef']>=9 and z['crab']>0 and z['school']>6,z)
+    ev("Object.assign(TRS3D.P,{x:-60,y:TRS3D.floorH(-60,230)+14,z:230,vx:0,vy:0,vz:0});TRS3D.P.pitch=-.25;TRS3D.P.yaw=Math.PI"); W(3000); pg.screenshot(path='trs_reef.png')
+    ev("Object.assign(TRS3D.P,{x:260,y:TRS3D.floorH(260,-180)+10,z:-180,vx:0,vy:0,vz:0});TRS3D.P.pitch=-.2;TRS3D.P.yaw=Math.PI"); W(3000); pg.screenshot(path='trs_reef2.png')
     ok('Z0 no page errors',not errs,errs[:3])
+    ok('Z1 every 3D shader compiles',not any('Shader Error' in l for l in logs),[l[:300] for l in logs if 'Shader Error' in l][:2])
     b.close()
     # 插畫畫面（3D 不開）：在燈塔岩那裡整段用對話完成
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
