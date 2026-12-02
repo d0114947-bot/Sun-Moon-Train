@@ -42,7 +42,7 @@ with sync_playwright() as p:
     ok('C7 arrival: the hero is not waiting in the habitat car any more — you have to get off and find it', ev("state.chap.arr[1]===1") and 'chb_1' not in ev("state.boardQ||[]") and '下車找' in ev("goalNow().t+goalNow().sub"), ev("JSON.stringify([state.chap,state.boardQ,goalNow()])"))
     ev("closeAll();state.currentPhase='outside';render()"); W(600)
     ok('C7b outside, the old walking tree is there (marked important)', ev("!!document.querySelector('#scene [data-hs=\"out-hero1-df\"]')") and ev("hsState(HSDEF.find(h=>h.id==='out-hero1-df'))")=='important')
-    ev("document.querySelector('#scene [data-hs=\"out-hero1-df\"]').click()"); W(800); seenB=drain()
+    bb=pg.locator('#scene [data-hs="out-hero1-df"] .spr img').bounding_box(); pg.mouse.click(bb['x']+bb['width']/2,bb['y']+bb['height']*.55); W(800); seenB=drain()
     ok('C8 meeting it outside: it follows you back onto the train', ev("aboard('treeling')") and any('老樹' in x for x in seenB) and not ev("!!document.querySelector('#scene [data-hs=\"out-hero1-df\"]')"), seenB[:2])
     ok('C8b right there, the hero tells this chapter\'s story', any('界壁' in x for x in seenB), [x[:20] for x in seenB][:6])
     ev("closeAll();state.currentPhase='docked';state.currentCarriage='habitat';state.hview=0;render();checkCarriageEvents()"); W(800); seen=drain(); seen0=seenB+seen
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     # 第四章：逆生之境
     ev("closeAll();state.currentPhase='voyage';state.voyage={from:'dawnForest',to:'reverseRealm',progress:1,evt:true,sky:null};sqSet('a',1);voyageArrive()"); drain()
     ok('C19 arriving at reverseRealm: titan is somewhere outside (not in the habitat queue)', 'chb_4' not in ev("state.boardQ||[]") and ev("state.chap.arr[4]===1") and ev("chapMeetHere()")==4, ev("JSON.stringify([state.boardQ,state.chap])"))
-    ev("closeAll();state.currentPhase='outside';render()"); W(600); ev("document.querySelector('#scene [data-hs=\"out-hero4-rr\"]').click()"); W(800); seenT=drain(45000)
+    ev("closeAll();state.currentPhase='outside';render()"); W(600); W(600); bb=pg.locator('#scene [data-hs="out-hero4-rr"] .spr img').bounding_box(); pg.mouse.click(bb['x']+bb['width']/2,bb['y']+bb['height']*.55); W(800); seenT=drain(45000)
     ok('C19b the moss hill stands up and follows you back', ev("aboard('titan')"))
     ev("closeAll();state.currentPhase='docked';state.currentCarriage='habitat';render();checkCarriageEvents()"); W(800); seen=seenT+drain(45000)
     ok('C20 titan tells about the reversed light, asks to see a dawn flower', any('倒著流的光' in x for x in seen) and any('花開' in x for x in seen) and ev("state.chap.said[4]===1"), [x[:30] for x in seen])
