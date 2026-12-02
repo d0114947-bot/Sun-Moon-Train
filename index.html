@@ -9933,6 +9933,7 @@ const SI3D=(()=>{
    if(hid==='si_sprout'){ const c=L.cry[12]||L.cry[0]; return {p:[c[0],c[1]+3,c[2]],reach:18}; }
    if(hid==='si_back'){ const c=L.cry[30]||L.cry[0]; return {p:[c[0]+6,c[1]+3,c[2]+6],reach:18}; }
    if(hid==='si_ruin'){ const I=byDist[2]; return {p:topOf(I,0,0),reach:20}; } }
+  if(id.startsWith('out-hero')) return {p:[t[0]+50,Math.max(BD[2]+40,t[1]-70),t[2]-110],reach:45};   /* 第二章：浮島下方雲海裡的巨大影子 */
   /* 其他（採集點、在車外的乘客……）：依原本畫面上的位置，分配到附近的浮島上 */
   const a=h.at||{x:50,y:50}, n=Math.min(8,byDist.length), I=byDist[Math.abs(Math.floor(a.x*31+a.y*17))%n];
   return {p:topOf(I,(a.x-50)/50*I.r*.45,(a.y-50)/50*I.r*.45),reach:16}; }
@@ -10489,6 +10490,7 @@ const RR3D=(()=>{
    if(hid==='rr_echo'){ const f=L.falls[4]; return {p:[f[0]+60,f[3]+6,f[4]-20],reach:22}; }
    if(hid==='rr_shade'){ const I=nearStart(INV,I=>[I.x,0,I.z])[1]; return {p:onGround(I.x,I.z,3),reach:24}; }
    if(hid==='rr_ring'){ const f=L.falls[6]; return {p:[f[0]+70,(f[1]+f[3])/2,(f[2]+f[4])/2],reach:22}; } }
+  if(id.startsWith('out-hero')) return {p:onGround(S0[0]-70,S0[2]+150,7),reach:40};   /* 第四章：倒長樹林裡的苔蘚小山 */
   /* 其他（採集點、在車外的乘客……）：依原本畫面上的位置，放到前面幾層階地上 */
   const a=h.at||{x:50,y:50}, x=S0[0]+(a.x-50)*9, z=S0[2]+60+(100-a.y)*11;
   return {p:onGround(x,z,2.5),reach:16}; }
@@ -11221,6 +11223,7 @@ const TRS3D=(()=>{
    if(hid==='ts_ring') return {p:[LH.x+10,LH.base+3,LH.z-8],reach:18};
    if(hid==='ts_scope') return {p:wPt(7,0,40,-20),reach:30};
    if(hid==='ts_dim') return {p:[420,12,-420],reach:24}; }
+  if(id.startsWith('out-hero')) return {p:wPt(4,0,44,-10),reach:40};   /* 第六章：停住的浪尖上的冰霧 */
   if(id.startsWith('out-wild')){ const k=+id.charAt(8), R=[[-52,140],[268,-262],[46,-476]][k]||[0,0]; return {p:[R[0],floorH(R[0],R[1])+3.5,R[1]],reach:22}; }   /* 長成的植物：長在海底的珊瑚礁上（要潛下去） */
   const a=h.at||{x:50,y:50}, i=Math.abs(Math.floor(a.x*31+a.y*17))%WAVES.length, w=WAVES[i];
   return {p:[w.x+(a.x-50)*1.6,6,w.z+50+(a.y-50)*.8],reach:18}; }
@@ -13419,7 +13422,7 @@ function chapSteps(n){ const C=CHAP[n-1], S=state.chap||{said:{},arr:{}}, L=LOCA
  if(C.seed) out.push({k:'seal',t:SEEDQ[C.seed].goal[0],sub:SEEDQ[C.seed].sub[0],done:sq(C.seed)>=1||seedOpen(SEEDQ[C.seed].id)});
  out.push({k:'go',t:`搭列車前往${L.name}`,sub:ROUTE.includes(C.to)?'完成出發前的值勤，就會往那裡開':'在星月觀測車廂的導航裝置改航道，再出發',done:!!S.arr[n]});
  (C.lore||[]).forEach(id=>{ const D=DRAGON_LORE.find(x=>x.id===id); out.push({k:'lore',id,t:'聽曦淵說列車的往事',sub:'航行中，或出發前報備完之後，到駕駛室點曦淵',done:heard(id)}); });
- if(C.hero){ const P=PASSENGERS[C.hero]; out.push({k:'hero',t:aboard(C.hero)?`到棲息車廂，和${P.name}聊聊`:`認識新的乘客`,sub:aboard(C.hero)?'牠有話想跟你說':`抵達${L.name}之後，有生命會在棲息車廂等你`,done:!!S.said[n]}); }
+ if(C.hero){ const P=PASSENGERS[C.hero]; out.push({k:'hero',t:aboard(C.hero)?`到棲息車廂，和${P.name}聊聊`:`認識新的乘客`,sub:aboard(C.hero)?'牠有話想跟你說':(CHAP_MEET[C.n]?`抵達${L.name}之後下車找一找——${CHAP_MEET[C.n].hint}`:`抵達${L.name}之後，有生命會在棲息車廂等你`),done:!!S.said[n]}); }
  if(C.seed){ const k=C.seed, st=Math.min(Math.max(sq(k),1),2); out.push({k:'seed',t:SEEDQ[k].goal[st],sub:SEEDQ[k].sub[st],done:seedOpen(SEEDQ[k].id)}); }
  return out; }
 const chapOwn=n=>n===7?!!state.ending:chapSteps(n).every(x=>x.done);
@@ -13432,14 +13435,35 @@ function chapHeroWait(id){ if(!chapOn()) return 0; chapS(); for(let n=1;n<=6;n++
 const chapHeroOf=id=>CHAP.find(c=>c.hero===id);
 /* 曦淵的故事：跟著章節說 */
 DRAGON_LORE.forEach(x=>{ const o=x.need, n=(CHAP.find(c=>(c.lore||[]).includes(x.id))||{}).n; x.need=()=>chapOn()?!!n&&chapReached(n):o(); });
+/* =====================================================================
+   主角乘客：有車外場景的章節，要「下車去找」——在場景裡的特定位置相遇，牠才跟你回列車
+   （3D 場景裡就在那個位置；3D 打不開時，插畫上也有同樣的地方）。無界迴廊（第五章）沒有車外，維持在棲息車廂等。
+   ===================================================================== */
+const CHAP_MEET={
+ 1:{sx:'df',name:'會走路的老樹',at:{x:64,y:52},hint:'林子深處，有一棵長滿苔蘚的老樹，好像一直在看著列車',
+  line:'林子深處，一棵長滿苔蘚的老樹，在你走近的時候，忽然邁開了根一樣的腳。它彎下腰看了你很久，然後慢慢地、一步一步，跟著你走回了列車。'},
+ 2:{sx:'si',name:'雲海下的巨大影子',at:{x:50,y:86},hint:'浮島下方的雲海裡，有一個巨大的影子',
+  line:'你往下飛，穿過浮島底下的雲。一道巨大的灰色身影從雲海裡浮上來，繞著你慢慢游了一圈——然後跟著你的光，往列車的方向游去。'},
+ 3:{sx:'df',name:'霧裡的粉白光暈',at:{x:38,y:46},hint:'林間起了一片霧，霧裡有一點粉白色的光',
+  line:'林間的霧濃得化不開。霧裡有一抹溫柔的粉白光暈，你往前一步，它就往前一步。你轉身走回列車，它也跟著，一點一點靠了過來。'},
+ 4:{sx:'rr',name:'長滿苔蘚的小山',at:{x:30,y:60},hint:'倒長的樹林裡，有一座長滿苔蘚和蕨葉的小山',
+  line:'倒長的樹林裡，那座長滿苔蘚與蕨葉的小山，在你靠近的時候，緩緩站了起來。它看了看你，又看了看遠處的列車，然後倒退著，一步一步走了過去。'},
+ 6:{sx:'trs',name:'浪尖上的冰霧',at:{x:60,y:40},hint:'一道停住的浪尖上，飄著一團會發光的冰霧',
+  line:'停在半空中的浪花，在你飛近的時候，忽然落了下來。浪尖上那團冰霧輕輕晃了一下，像在確認你是誰——然後貼著你的身邊，往列車的方向漂了過去。'}};
+const chapMeetWait=n=>{ const C=CHAP[n-1]; if(!CHAP_MEET[n]||!C||!chapOn()) return false; chapS(); return chapReached(n)&&!chapDone(n)&&!state.chap.said[n]&&!aboard(C.hero)&&state.currentLocation===C.to; };
+const chapMeetHere=()=>Object.keys(CHAP_MEET).map(Number).find(chapMeetWait)||0;
+Object.entries(CHAP_MEET).forEach(([n,M])=>{ n=+n; const C=CHAP[n-1]; HSDEF.push({id:`out-hero${n}-${M.sx}`,scene:'out:'+C.to,name:M.name,at:M.at,layer:2,track:false,imp:()=>true,
+ show:()=>chapMeetWait(n),act:()=>{ if(!chapMeetWait(n)) return; boarding(C.hero,M.line,()=>{ logJ(`在${LOCATIONS[C.to].name}遇見了${PASSENGERS[C.hero].name}，牠跟著回到了列車。`,'find');
+  if(chapHeroWait(C.hero)===n) talk(C.hero,()=>render()); else render(); }); }}); });   /* 遇見的當下，牠就把這一章的話說出來 */
 /* 主角乘客：只在自己的章節登車；不進隨機名單 */
 CHAP.forEach(C=>{ if(C.hero&&C.board) EVENTS['chb_'+C.n]={trigger:'chap',run:nx=>boarding(C.hero,C.board,nx)}; });
 { const rb=rollBoarders; rollBoarders=function(){ let out=rb.apply(this,arguments); if(!chapOn()) return out; chapS();
   out=out.filter(e=>{ const id=e.replace(/^board_/,''), C=chapHeroOf(id); return !C||chapDone(C.n); });
-  CHAP.forEach(C=>{ if(!C.hero||!C.board||!chapReached(C.n)||chapDone(C.n)||state.chap.said[C.n]||aboard(C.hero)||state.currentLocation!==C.to) return; const e='chb_'+C.n; if(!(state.boardQ||[]).includes(e)&&!out.includes(e)) out.unshift(e); });
+  CHAP.forEach(C=>{ if(!C.hero||!C.board||CHAP_MEET[C.n]||!chapReached(C.n)||chapDone(C.n)||state.chap.said[C.n]||aboard(C.hero)||state.currentLocation!==C.to) return; const e='chb_'+C.n;   /* 要下車去找的章節，不在棲息車廂等 */ if(!(state.boardQ||[]).includes(e)&&!out.includes(e)) out.unshift(e); });
   return out; }; }
 /* 抵達：記下這一章的目的地到過了 */
-{ const va=voyageArrive; voyageArrive=function(){ const to=state.voyage&&state.voyage.to; if(to&&chapOn()){ chapS(); CHAP.forEach(C=>{ if(C.to===to&&chapReached(C.n)&&!chapDone(C.n)) state.chap.arr[C.n]=1; }); } return va.apply(this,arguments); }; }
+{ const va=voyageArrive; voyageArrive=function(){ const to=state.voyage&&state.voyage.to; if(to&&chapOn()){ chapS(); CHAP.forEach(C=>{ if(C.to===to&&chapReached(C.n)&&!chapDone(C.n)) state.chap.arr[C.n]=1; }); } const r=va.apply(this,arguments);
+  if(to&&chapOn()){ const n=chapMeetHere(); if(n) setTimeout(()=>toast(`……窗外，好像有什麼在等你。${CHAP_MEET[n].hint}。下車找找看吧。`),2600); } return r; }; }
 /* 主角乘客：先說這一章的話 */
 { const t0=talk; talk=function(id,next){ const n=chapHeroWait(id); if(!n) return t0.apply(this,arguments); const C=CHAP[n-1], s=state.passengers[id];
   return dialogueScript(C.heroL,()=>{ state.chap.said[n]=1; if(s){ s.records=s.records||[]; s.records.push({j:state.journeyCount,t:`${chapLabel(n)}「${C.title}」：說了一段只有在這一趟才聽得到的話。`}); } logJ(`${PASSENGERS[id].name}說起了「${C.title}」的事。`); save(); render(); next&&next(); }); }; }
@@ -13564,7 +13588,7 @@ chapSteps=function(n){ const C=CHAP[n-1], S=state.chap||{said:{},arr:{},heart:{}
  if(C.seed) out.push({k:'seal',t:SEEDQ[C.seed].goal[0],sub:SEEDQ[C.seed].sub[0],done:sq(C.seed)>=1||seedOpen(SEEDQ[C.seed].id)});
  out.push({k:'go',t:`搭列車前往${L.name}`,sub:ROUTE.includes(C.to)?'完成出發前的值勤，就會往那裡開':'在星月觀測車廂的導航裝置改航道，再出發',done:!!(S.arr||{})[n]});
  (C.lore||[]).forEach(id=>out.push({k:'lore',id,t:'聽曦淵說列車的往事',sub:'航行中，或出發前報備完之後，到駕駛室點曦淵',done:heard(id)}));
- out.push({k:'hero',t:aboard(C.hero)?`到棲息車廂，和${P.name}聊聊`:'認識新的乘客',sub:!aboard(C.hero)?`抵達${L.name}之後，有生命會在棲息車廂等你`:(n===5&&foxHiding()?(state.trainMoon?'牠還躲著……再去找牠說說話':'牠躲著不出來；切到月界，再去找牠說說話'):'牠有話想跟你說'),done:said});
+ out.push({k:'hero',t:aboard(C.hero)?`到棲息車廂，和${P.name}聊聊`:'認識新的乘客',sub:!aboard(C.hero)?(CHAP_MEET[C.n]?`抵達${L.name}之後下車找一找——${CHAP_MEET[C.n].hint}`:`抵達${L.name}之後，有生命會在棲息車廂等你`):(n===5&&foxHiding()?(state.trainMoon?'牠還躲著……再去找牠說說話':'牠躲著不出來；切到月界，再去找牠說說話'):'牠有話想跟你說'),done:said});
  if(said){
   if(n===1){ out.push({k:'engr',loc:'dawnForest',t:'在火車尾展望台，拓下老樹的刻紋',sub:here==='dawnForest'?'展望台地板上的刻紋':'回到晨曦森林停靠時，到展望台的地板',done:ENGR_OK('dawnForest')}); out.push({k:'rub',t:'到記憶車廂的刻紋拓本，對照牆上的字',sub:'記憶典藏車廂・刻紋拓本',done:!!S.rub1}); }
   if(n===2) out.push({k:'const',t:'在星座盤上連起「星鯨座」',sub:'星月觀測車廂的星座盤；星鯨座在月界的天空',done:constDone('whale')});
