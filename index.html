@@ -12260,7 +12260,7 @@ const DF3D=(()=>{
  let T3=null, R=null, scene=null, cam=null, ready=false, failed=false, loading=null, el=null, raf=0, last=0, T=0, built=false;
  const P={x:0,y:0,z:0,yaw:Math.PI,pitch:-.05,vx:0,vy:0,vz:0,bst:0};
  const keys={}, tch={mx:0,mz:0,up:0,dn:0}; let drag=null, touchUI=false, marks=[], mkT=0, near=null, warnT=-99, spr=null, sheet=null;
- let MOONT=null, moPrev=-1, DIM=null, SKY=null, BOX=[], CYL=[], DUST=null, PETAL=null, PETALS=[], FLY=null, SHAFTS=[], MISTS=[], WATER=null;
+ let GRADE=null, PP=null, COMP=null, BLOOM=null, ENV=[], MOONT=null, moPrev=-1, DIM=null, SKY=null, BOX=[], CYL=[], DUST=null, PETAL=null, PETALS=[], FLY=null, SHAFTS=[], MISTS=[], WATER=null;
  const want=()=>!failed&&!!SL3D_URL&&!!(state&&state.prologueDone)&&(!navigator.webdriver||!!window.DF3D_TEST);
  const here=()=>RUNNING&&state&&state.currentPhase==='outside'&&state.currentLocation===LOC;
  const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -12283,7 +12283,7 @@ const DF3D=(()=>{
    <div class="si-stick"><i></i></div><button class="si-u" aria-label="上升">▲</button><button class="si-d" aria-label="下降">▼</button>`;
   document.body.appendChild(el); bind(); reset();
   if(MOONT==null) MOONT=(state.world&&state.world.dimension==='moon')?1:0; moPrev=-1; dimLabel();
-  if(!loading) loading=import(new URL(SL3D_URL,location.href).href).then(m=>{ T3=m; build(); ready=true; }).catch(e=>{ failed=true; console.warn('晨曦森林 3D 載入失敗，改用插畫畫面',e); close(); });
+  if(!loading) loading=import(new URL(SL3D_URL,location.href).href).then(m=>{ T3=m; return import(new URL('three-post.js',new URL(SL3D_URL,location.href)).href).then(p=>{ PP=p; }).catch(e=>console.warn('沒有後製（bloom），照樣畫',e)); }).then(()=>{ build(); ready=true; }).catch(e=>{ failed=true; console.warn('晨曦森林 3D 載入失敗，改用插畫畫面',e); close(); });
   loading.then(()=>{ if(!el||!ready) return; el.insertBefore(R.domElement,el.firstChild); el.querySelector('.si-load').remove(); last=0; if(!raf) raf=requestAnimationFrame(loop); });
  }
  function close(){ if(!el) return; if(raf) cancelAnimationFrame(raf); raf=0; unbind(); el.remove(); el=null; marks.forEach(m=>{ if(m.obj&&scene) scene.remove(m.obj); }); marks=[]; near=null; }
@@ -12405,7 +12405,7 @@ const DF3D=(()=>{
  const SKYVS=`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
  const SKYFS=`varying vec3 vD; uniform float t; uniform float moon;
   void main(){ vec3 d=normalize(vD); float h=d.y; vec3 S=normalize(vec3(${SUN.join(',')})); float sd=max(dot(d,S),0.);
-   vec3 c=mix(vec3(1.2,.86,.62),vec3(.98,.74,.84),smoothstep(.0,.16,h)); c=mix(c,vec3(.68,.7,.95),smoothstep(.16,.5,h)); c=mix(c,vec3(.42,.6,.95),smoothstep(.5,1.,h));
+   vec3 c=mix(vec3(1.,.72,.55),vec3(.84,.6,.76),smoothstep(.0,.16,h)); c=mix(c,vec3(.6,.56,.86),smoothstep(.16,.5,h)); c=mix(c,vec3(.4,.5,.86),smoothstep(.5,1.,h));
    if(h<0.) c=mix(vec3(1.05,.8,.72),vec3(.5,.42,.55),smoothstep(0.,-.5,h));
    c+=vec3(1.5,1.15,.7)*pow(sd,500.)*3.+vec3(1.,.72,.42)*pow(sd,9.)*.55+vec3(.5,.35,.3)*pow(sd,2.)*.25;
    vec3 n=mix(vec3(.1,.07,.2),vec3(.015,.02,.07),smoothstep(0.,.6,h)); n=mix(n,vec3(.02,.015,.05),smoothstep(0.,-.6,h));
@@ -12413,14 +12413,74 @@ const DF3D=(()=>{
    vec3 g=floor(d*260.); float st=fract(sin(dot(g,vec3(12.9898,78.233,37.719)))*43758.5453); n+=vec3(.8,.82,1.)*step(.9965,st)*smoothstep(.02,.4,h)*(.55+.45*sin(t*2.+st*60.));
    c=mix(c,n,moon); gl_FragColor=vec4(c,1.); ${TAIL} }`;
  function canvasTex(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new T3.CanvasTexture(c); t.colorSpace=T3.SRGBColorSpace; return t; }
+ /* ---------- 畫筆：用 canvas 畫出插畫的質感（葉子、紫藤、樹皮、苔地、石板、蕨葉、小花） ---------- */
+ let PRs=29; const PR=()=>{ PRs=(PRs*16807)%2147483647; return (PRs-1)/2147483646; };
+ function dataTex(w,h,draw){ const t=canvasTex(w,h,draw); t.colorSpace=T3.NoColorSpace; return t; }
+ function leafTex(){ return dataTex(512,512,(x,w,h)=>{ x.clearRect(0,0,w,h);   /* 一叢一叢小葉子：R＝受光（右上亮）、G＝透光（邊緣薄） */
+  for(let i=0;i<1100;i++){ const a=PR()*6.283, r=Math.pow(PR(),.55)*228, cx=256+Math.cos(a)*r, cy=256+Math.sin(a)*r*.86;
+   const L=9+PR()*15, W=L*(.36+PR()*.22), ang=PR()*6.283, lit=clamp(.58+.42*((cx-256)/256*.7-(cy-256)/256*.7)+(PR()-.5)*.35,.2,1), tr=clamp(.2+.8*(r/228)*(.5+PR()*.5),0,1);
+   x.save(); x.translate(cx,cy); x.rotate(ang); x.fillStyle=`rgb(${Math.round(lit*255)},${Math.round(tr*255)},0)`; x.beginPath(); x.ellipse(0,0,L/2,W/2,0,0,6.283); x.fill(); x.restore(); } }); }
+ function wistTex(){ return dataTex(256,512,(x,w,h)=>{ x.clearRect(0,0,w,h);   /* 垂下來的紫藤花串 */
+  for(let k=0;k<7;k++){ const cx=22+k*35+(PR()-.5)*12, L=220+PR()*260; for(let j=0;j<80;j++){ const t=j/80, y=8+t*L, rr=(1-t)*15+3, px=cx+(PR()-.5)*rr*2, s=3.5+(1-t)*5;
+   const lit=clamp(.62+.38*(1-t)+(PR()-.5)*.3,.3,1); x.fillStyle=`rgb(${Math.round(lit*255)},${Math.round((.45+.55*t)*255)},0)`; x.beginPath(); x.ellipse(px,y,s,s*.8,0,0,6.283); x.fill(); } } }); }
+ function barkTex(rot){ const t=canvasTex(512,512,(x,w,h)=>{ x.fillStyle='#93788a'; x.fillRect(0,0,w,h);   /* 淡紫的樹皮：縱向的裂紋、亮的稜、常春藤、金色小光點 */
+  for(let i=0;i<520;i++){ const px=PR()*w, len=40+PR()*170, wd=2+PR()*7, dark=PR()<.55; x.strokeStyle=dark?`rgba(66,46,62,${.22+PR()*.35})`:`rgba(214,190,206,${.16+PR()*.3})`; x.lineWidth=wd; x.beginPath(); let y=PR()*h; x.moveTo(px,y); for(let s=0;s<6;s++){ y+=len/6; x.lineTo(px+(PR()-.5)*10,y); } x.stroke(); }
+  for(let i=0;i<300;i++){ x.fillStyle=`rgba(${80+PR()*40|0},${118+PR()*50|0},${70+PR()*30|0},${.3+PR()*.4})`; x.beginPath(); x.ellipse(PR()*w,PR()*h,3+PR()*5,2+PR()*3,PR()*3,0,6.283); x.fill(); }
+  for(let i=0;i<240;i++){ x.fillStyle=`rgba(255,${210+PR()*40|0},140,${.5+PR()*.5})`; x.fillRect(PR()*w,PR()*h,1.8,1.8); } });
+  t.wrapS=t.wrapT=T3.RepeatWrapping; if(rot){ t.center.set(.5,.5); t.rotation=Math.PI/2; } return t; }
+ function mossTex(){ const t=canvasTex(512,512,(x,w,h)=>{ x.fillStyle='#62805a'; x.fillRect(0,0,w,h);   /* 苔地：一筆一筆的綠，夾著淡紫和小白花 */
+  for(let i=0;i<6000;i++){ const r=1+PR()*4, q=PR(); x.fillStyle=q<.5?`rgba(${68+PR()*40|0},${108+PR()*50|0},${60+PR()*30|0},.55)`:q<.82?`rgba(${120+PR()*50|0},${150+PR()*40|0},${100+PR()*30|0},.45)`:`rgba(${150+PR()*60|0},${128+PR()*40|0},${172+PR()*50|0},.42)`; x.beginPath(); x.ellipse(PR()*w,PR()*h,r,r*.7,PR()*3,0,6.283); x.fill(); }
+  for(let i=0;i<300;i++){ x.fillStyle=PR()<.5?'rgba(238,236,255,.92)':'rgba(192,170,255,.92)'; x.beginPath(); x.arc(PR()*w,PR()*h,1.3+PR()*1.3,0,6.283); x.fill(); } });
+  t.wrapS=t.wrapT=T3.RepeatWrapping; return t; }
+ function marbleTex(){ const t=canvasTex(512,512,(x,w,h)=>{ const g=x.createLinearGradient(0,0,w,h); g.addColorStop(0,'#ebe4f0'); g.addColorStop(1,'#d9d0e4'); x.fillStyle=g; x.fillRect(0,0,w,h);   /* 白色石板：接縫、細裂紋（有的是金色的） */
+  for(let i=0;i<140;i++){ x.fillStyle='rgba(176,158,198,.12)'; x.beginPath(); x.ellipse(PR()*w,PR()*h,10+PR()*30,4+PR()*10,PR()*3,0,6.283); x.fill(); }
+  x.strokeStyle='rgba(150,134,166,.65)'; x.lineWidth=2.4; for(let i=0;i<=4;i++){ x.beginPath(); x.moveTo(0,i*128); x.lineTo(w,i*128); x.stroke(); } for(let r=0;r<4;r++) for(let i=0;i<=2;i++){ const ox=(r%2)*128; x.beginPath(); x.moveTo(ox+i*256,r*128); x.lineTo(ox+i*256,r*128+128); x.stroke(); }
+  for(let i=0;i<46;i++){ const gold=PR()<.35; x.strokeStyle=gold?`rgba(255,214,150,${.5+PR()*.4})`:`rgba(140,124,156,${.3+PR()*.4})`; x.lineWidth=gold?1.2:.8; x.beginPath(); let px=PR()*w, py=PR()*h; x.moveTo(px,py); for(let s=0;s<5;s++){ px+=(PR()-.5)*44; py+=(PR()-.5)*44; x.lineTo(px,py); } x.stroke(); } });
+  t.wrapS=t.wrapT=T3.RepeatWrapping; return t; }
+ function fernTex(){ return canvasTex(256,256,(x,w,h)=>{ x.clearRect(0,0,w,h); x.translate(128,252);   /* 蕨葉 */
+  for(let f=0;f<5;f++){ x.save(); x.rotate((f-2)*.34); const L=196+PR()*44; x.strokeStyle='#4c763c'; x.lineWidth=2; x.beginPath(); x.moveTo(0,0); x.quadraticCurveTo(12,-L*.5,0,-L); x.stroke();
+   for(let i=4;i<40;i++){ const t=i/40, y=-L*t, len=(1-t)*34+6; for(const sd of [-1,1]){ x.fillStyle=`rgb(${66+t*70|0},${116+t*66|0},${58+t*36|0})`; x.beginPath(); x.ellipse(sd*len*.5+Math.sin(t*3)*4,y-len*.18,len*.5,2.7,sd*-.35,0,6.283); x.fill(); } } x.restore(); } }); }
+ function flowerTex(){ return canvasTex(256,256,(x,w,h)=>{ x.clearRect(0,0,w,h);   /* 四種小花：白色銀蓮、藍色銀蓮、紫色、淡紫的小花團 */
+  const F=(cx,cy,col,ctr,n,r)=>{ for(let i=0;i<n;i++){ const a=i/n*6.283; x.fillStyle=col; x.beginPath(); x.ellipse(cx+Math.cos(a)*r*.5,cy+Math.sin(a)*r*.5,r*.55,r*.26,a,0,6.283); x.fill(); } x.fillStyle=ctr; x.beginPath(); x.arc(cx,cy,r*.18,0,6.283); x.fill(); };
+  F(64,64,'#f6f4ff','#f2c460',8,54); F(192,64,'#a9b9ff','#f2d474',8,52); F(64,192,'#b89ef2','#ffe2a4',6,48);
+  for(let i=0;i<9;i++){ x.fillStyle=i%2?'#d4bcff':'#c3a8fa'; x.beginPath(); x.ellipse(170+(i%3)*18,170+Math.floor(i/3)*18,9,7,0,0,6.283); x.fill(); } }); }
+ /* ---------- 面向鏡頭的葉片（billboard）：插畫裡的葉子是一片一片的，逆光時會透出金色 ---------- */
+ const BBV=`attribute vec3 aCol; attribute float aRnd; uniform vec3 sunDir; uniform float lockY; uniform float atlas; uniform float t;
+  varying vec2 vUv; varying vec3 vCol; varying float vBack; varying float vDist;
+  void main(){ vec3 c=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; float sx=length(instanceMatrix[0].xyz), sy=length(instanceMatrix[1].xyz);
+   vec3 cr=normalize(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])); vec3 cu=lockY>.5?vec3(0.,1.,0.):normalize(vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]));
+   float a=lockY>.5?0.:aRnd*6.283; vec2 p=position.xy; p=vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));
+   float sw=sin(t*1.1+c.x*.05+c.z*.04+aRnd*6.)*.05;
+   vec3 w=c+cr*(p.x*sx+sw*sy*(lockY>.5?-p.y:p.y+.5))+cu*p.y*sy; vec4 mv=viewMatrix*vec4(w,1.); gl_Position=projectionMatrix*mv;
+   vUv=uv; if(atlas>1.5){ float k=floor(aRnd*3.999); vUv=(uv+vec2(mod(k,2.),floor(k/2.)))*.5; } vCol=aCol; vDist=-mv.z;
+   vBack=pow(max(dot(normalize(w-cameraPosition),sunDir),0.),6.); }`;
+ const BBF=`uniform sampler2D map; uniform vec3 fogC; uniform float fogD; uniform vec3 ambC; uniform vec3 litC; uniform float mode; uniform float moon;
+  varying vec2 vUv; varying vec3 vCol; varying float vBack; varying float vDist;
+  void main(){ vec4 tx=texture2D(map,vUv); if(tx.a<.42) discard; vec3 col;
+   if(mode<.5) col=vCol*(ambC+litC*tx.r)+vec3(1.,.72,.36)*vBack*tx.g*tx.g*.85*(1.-moon);
+   else col=tx.rgb*vCol*(ambC*1.15+litC*.8)+tx.rgb*vec3(1.,.8,.55)*vBack*.7*(1.-moon);
+   float f=1.-exp(-pow(vDist*fogD,2.)); col=mix(col,fogC,f); gl_FragColor=vec4(col,1.);
+   #include <tonemapping_fragment>
+   #include <colorspace_fragment>
+  }`;
+ const BBM=[];
+ function bbMat(U,map,o){ o=o||{}; const m=new T3.ShaderMaterial({uniforms:{map:{value:map},sunDir:{value:new T3.Vector3(...SUN).normalize()},lockY:{value:o.lockY?1:0},atlas:{value:o.atlas||1},t:U.t,
+   fogC:{value:new T3.Color(.72,.6,.78)},fogD:{value:.0016},ambC:{value:new T3.Color(.4,.36,.5)},litC:{value:new T3.Color(.66,.52,.4)},mode:{value:o.mode||0},moon:U.moon},vertexShader:BBV,fragmentShader:BBF,side:T3.DoubleSide});
+  m.name=o.name||'Billboard'; BBM.push(m); return m; }
+ function bb(list,mat){ const g=new T3.PlaneGeometry(1,1); if(mat.uniforms.lockY.value) g.translate(0,-.5,0); const n=list.length, im=new T3.InstancedMesh(g,mat,n), col=new Float32Array(n*3), rr=new Float32Array(n), o=new T3.Object3D();
+  list.forEach((q,i)=>{ o.position.set(q.p[0],q.p[1],q.p[2]); o.rotation.set(0,0,0); o.scale.set(q.s,q.sy||q.s,1); o.updateMatrix(); im.setMatrixAt(i,o.matrix); col.set(q.c,i*3); rr[i]=q.r; });
+  g.setAttribute('aCol',new T3.InstancedBufferAttribute(col,3)); g.setAttribute('aRnd',new T3.InstancedBufferAttribute(rr,1)); im.frustumCulled=false; scene.add(im); return im; }
+ const LEAFC=()=>{ const q=PR(); return q<.45?[.42+PR()*.12,.6+PR()*.1,.36]:q<.82?[.7+PR()*.08,.52+PR()*.08,.92]:[.9,.6+PR()*.08,.84]; };   /* 綠為主、夾淡紫和粉 */
  /* ---------- 建場景 ---------- */
  function build(){ const T=T3; if(built) return; built=true;
   R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.05;
   R.domElement.className='si-cv'; scene=new T.Scene(); if(window.DF3D_TEST) window.DF3D_SCENE=scene; cam=new T.PerspectiveCamera(60,1,.3,9000);
   const U={t:{value:0},moon:{value:0}};
   SKY=new T.Mesh(new T.SphereGeometry(8000,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:U,vertexShader:SKYVS,fragmentShader:SKYFS})); SKY.renderOrder=-10; SKY.frustumCulled=false; scene.add(SKY);
-  scene.fog=new T.FogExp2(new T.Color(.86,.76,.86),.0026);
-  const HL=new T.HemisphereLight(new T.Color(.95,.86,1),new T.Color(.3,.36,.24),1.0); scene.add(HL);
+  scene.fog=new T.FogExp2(new T.Color(.72,.6,.78),.0016);
+  { const pm=new T.PMREMGenerator(R), mk=mv=>{ const es=new T.Scene(); es.add(new T.Mesh(new T.SphereGeometry(40,48,24),new T.ShaderMaterial({side:T.BackSide,uniforms:{t:{value:3},moon:{value:mv}},vertexShader:SKYVS,fragmentShader:SKYFS}))); return pm.fromScene(es,.02,.1,100).texture; };
+   ENV=[mk(0),mk(1)]; scene.environment=ENV[0]; scene.environmentIntensity=.45; }
+  const HL=new T.HemisphereLight(new T.Color(.86,.74,.96),new T.Color(.26,.3,.22),.85); scene.add(HL);
   const L1=new T.DirectionalLight(new T.Color(1,.86,.68),2.1); L1.position.set(SUN[0]*600,SUN[1]*600,SUN[2]*600); scene.add(L1);
   const L2=new T.DirectionalLight(new T.Color(.7,.62,1),.35); L2.position.set(-300,200,400); scene.add(L2);
   let seed=11; const rnd=()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; };
@@ -12430,13 +12490,19 @@ const DF3D=(()=>{
    const a=g.attributes.position, col=new Float32Array(a.count*3);
    for(let i=0;i<a.count;i++){ const x=a.getX(i), z=a.getZ(i), y=hgt(x,z); a.setY(i,y);
     const n=.5+.5*Math.sin(x*.07+z*.05)*Math.cos(z*.09-x*.03), dp=pathD(x,z), ds=Math.abs(z-zs(x));
-    let r=.2+.1*n, gg=.34+.12*n, b=.16+.06*n;   /* 苔綠 */
+    let r=.9+.2*n, gg=.94+.14*n, b=.9+.16*n;   /* 苔地的顏色在貼圖裡，這裡只是深淺 */
     if(Math.hypot(x-TREE[0],z-TREE[2])<60*TS){ r+=.04; gg+=.05; }
-    if(ds<22){ const k=clamp(1-(ds-12)/10,0,1); r=r+(.33-r)*k; gg=gg+(.32-gg)*k; b=b+(.36-b)*k; }
-    if(dp<14){ const k=clamp(1.6-dp/9,0,1); r=r+(.86-r)*k; gg=gg+(.82-gg)*k; b=b+(.9-b)*k; }   /* 白色石板 */
+    if(ds<22){ const k=clamp(1-(ds-12)/10,0,1); r=r+(.82-r)*k; gg=gg+(.78-gg)*k; b=b+(.92-b)*k; }
+
     col[i*3]=r; col[i*3+1]=gg; col[i*3+2]=b; }
    g.setAttribute('color',new T.BufferAttribute(col,3)); g.computeVertexNormals();
-   scene.add(new T.Mesh(g,new T.MeshStandardMaterial({name:'Ground',vertexColors:true,roughness:.92}))); }
+   const mt=mossTex(); mt.repeat.set(110,95); scene.add(new T.Mesh(g,new T.MeshStandardMaterial({name:'Ground',vertexColors:true,map:mt,roughness:.95}))); }
+  /* 白色石板路：濕濕亮亮的，倒映著晨光 */
+  { const pts=new T.CatmullRomCurve3(PATH.map(p=>new T.Vector3(p[0],0,p[1]))), n=90, pos=[], uv=[], idx=[]; let acc=0, prev=null;
+   for(let i=0;i<=n;i++){ const t=i/n, p=pts.getPointAt(t), tg=pts.getTangentAt(t), nx=-tg.z, nz=tg.x; if(prev) acc+=p.distanceTo(prev); prev=p.clone();
+    for(const sd of [-1,1]){ const x=p.x+nx*sd*6.6, z=p.z+nz*sd*6.6; pos.push(x,gy(x,z)+.22,z); uv.push(sd<0?0:1,acc/13.2); } if(i){ const k=(i-1)*2; idx.push(k,k+1,k+2, k+1,k+3,k+2); } }
+   const pg=new T.BufferGeometry(); pg.setAttribute('position',new T.Float32BufferAttribute(pos,3)); pg.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); pg.setIndex(idx); pg.computeVertexNormals();
+   const pm=new T.MeshStandardMaterial({name:'MarblePath',map:marbleTex(),roughness:.12,metalness:.05,envMapIntensity:1.4}); scene.add(new T.Mesh(pg,pm)); }
   /* 石板路的邊（低低的石條） */
   { const m=new T.MeshStandardMaterial({name:'PathCurb',color:new T.Color(.88,.84,.92),roughness:.5}); for(let i=0;i<PATH.length-1;i++){ const a=PATH[i], b=PATH[i+1], dx=b[0]-a[0], dz=b[1]-a[1], L=Math.hypot(dx,dz), nx=-dz/L, nz=dx/L, yaw=Math.atan2(dx,dz);
     for(const sd of [-1,1]){ const e=new T.Mesh(new T.BoxGeometry(.9,.7,L+1),m); e.position.set((a[0]+b[0])/2+nx*sd*7.5,.6,(a[1]+b[1])/2+nz*sd*7.5); e.rotation.y=yaw; scene.add(e); } } }
@@ -12449,15 +12515,16 @@ const DF3D=(()=>{
     fragmentShader:`varying vec2 vU; varying vec3 vW; uniform float t; uniform float moon;
      void main(){ float e=smoothstep(0.,.18,vU.y)*smoothstep(1.,.82,vU.y); float r=sin(vU.x*9.+t*1.6+sin(vU.y*12.+t))*.5+.5; float sp=pow(r,18.);
       vec3 c=mix(vec3(.62,.6,.86),vec3(.82,.78,.96),r*.5)+vec3(1.,.9,.75)*sp*.8; vec3 cn=mix(vec3(.05,.07,.2),vec3(.12,.14,.35),r*.5)+vec3(.7,.75,1.)*sp*.6;
-      c=mix(c,cn,moon); float fd=1.-exp(-pow(length(vW-cameraPosition)*.0026,2.)); c=mix(c,mix(vec3(.86,.76,.86),vec3(.05,.045,.12),moon),fd);
+      c=mix(c,cn,moon); float fd=1.-exp(-pow(length(vW-cameraPosition)*.0016,2.)); c=mix(c,mix(vec3(.72,.6,.78),vec3(.05,.045,.12),moon),fd);
       gl_FragColor=vec4(c,(.55+.3*r)*e); ${TAIL} }`})); WATER.renderOrder=2; scene.add(WATER); }
   /* 溪裡的石頭、踩石 */
-  { const N=90, im=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),new T.MeshStandardMaterial({name:'StreamStone',color:new T.Color(.5,.52,.46),roughness:.95,flatShading:true}),N), o=new T.Object3D(), mc=new T.Color();
+  { const N=90, im=new T.InstancedMesh(new T.DodecahedronGeometry(1,1),new T.MeshStandardMaterial({name:'StreamStone',color:new T.Color(.5,.52,.46),roughness:.6}),N), o=new T.Object3D(), mc=new T.Color();
    for(let i=0;i<N;i++){ const step=i<10, x=step?-26+i*4.2:(rnd()-.5)*700, z=step?zs(x)+(i%2?2:-2)+(-12+i*2.6):zs(x)+(rnd()-.5)*30, s=step?2.4:1+rnd()*3.2;
     o.position.set(x,gy(x,z)+s*.25,z); o.rotation.set(rnd()*3,rnd()*3,rnd()*3); o.scale.set(s*1.3,s*.55,s); o.updateMatrix(); im.setMatrixAt(i,o.matrix); mc.setRGB(.45+rnd()*.1,.5+rnd()*.12,.4+rnd()*.06); im.setColorAt(i,mc); }
    im.frustumCulled=false; scene.add(im); }
   /* ---------- 古樹 ---------- */
-  const bark=new T.MeshStandardMaterial({name:'Bark',color:new T.Color(.52,.42,.46),roughness:.92,vertexColors:true});
+  const bt=barkTex(false), btr=barkTex(true); bt.repeat.set(3,2.4); btr.repeat.set(5,1.2);
+  const barkC=new T.MeshStandardMaterial({name:'Bark',map:bt,roughness:.88,vertexColors:true}), bark=new T.MeshStandardMaterial({name:'BarkLimb',map:btr,roughness:.88,vertexColors:true});
   const tube=(pts,r0,r1,seg)=>{ const cv=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))), g=new T.TubeGeometry(cv,seg||24,1,8,false), a=g.attributes.position, n=a.count, rings=(seg||24)+1, per=n/rings;
    const cc=new Float32Array(n*3); for(let i=0;i<n;i++){ const k=Math.floor(i/per)/(rings-1), P0=cv.getPointAt(k), rr=r0+(r1-r0)*k, v=new T.Vector3(a.getX(i),a.getY(i),a.getZ(i)).sub(P0).multiplyScalar(rr); a.setXYZ(i,P0.x+v.x,P0.y+v.y,P0.z+v.z);
     const mo=clamp(1-P0.y/10,0,1); cc[i*3]=1-mo*.45; cc[i*3+1]=1-mo*.1; cc[i*3+2]=1-mo*.5; }
@@ -12466,7 +12533,7 @@ const DF3D=(()=>{
   { const g=new T.CylinderGeometry(9.5,16,52,28,14), a=g.attributes.position, cc=new Float32Array(a.count*3);
    for(let i=0;i<a.count;i++){ const x=a.getX(i), y=a.getY(i)+26, z=a.getZ(i), an=Math.atan2(z,x), f=1+.12*Math.sin(an*5+y*.12)+.06*Math.sin(an*11-y*.3)+(y<8?.25*(1-y/8)*(.6+.4*Math.sin(an*7)):0);
     a.setXYZ(i,x*f,y,z*f); const mo=clamp(1-y/14,0,1)*(.5+.5*Math.sin(an*6)); cc[i*3]=1-mo*.45; cc[i*3+1]=1-mo*.08; cc[i*3+2]=1-mo*.5; }
-   g.setAttribute('color',new T.BufferAttribute(cc,3)); g.computeVertexNormals(); const tr=new T.Mesh(g,bark); tr.userData.hsgFor='out-tree'; treeG.add(tr); CYL.push([TREE[0],TREE[2],16.5*TS,52*TS]); }
+   g.setAttribute('color',new T.BufferAttribute(cc,3)); g.computeVertexNormals(); const tr=new T.Mesh(g,barkC); tr.userData.hsgFor='out-tree'; treeG.add(tr); CYL.push([TREE[0],TREE[2],16.5*TS,52*TS]); }
   /* 根：往外、往下爬進土裡 */
   for(let i=0;i<9;i++){ const a=i/9*6.283+.3, L=26+rnd()*18; const pts=[[Math.cos(a)*10,8,Math.sin(a)*10],[Math.cos(a)*(14+L*.35),3.5,Math.sin(a)*(14+L*.35)],[Math.cos(a+.15)*(14+L*.75),.6,Math.sin(a+.15)*(14+L*.75)],[Math.cos(a+.2)*(14+L),-2,Math.sin(a+.2)*(14+L)]];
    const m=new T.Mesh(tube(pts,4.2,.8,18),bark); m.userData.hsgFor='out-tree'; treeG.add(m); }
@@ -12476,56 +12543,62 @@ const DF3D=(()=>{
    treeG.add(new T.Mesh(tube([p0,p1,p2,p3],5.5,1.1,22),bark)); tips.push(p1,p2,p3);
    for(let j=0;j<2;j++){ const b=a+(j?.6:-.6), q0=p2, q1=[q0[0]+Math.cos(b)*14,q0[1]+8,q0[2]+Math.sin(b)*14], q2=[q0[0]+Math.cos(b)*26,q0[1]+18,q0[2]+Math.sin(b)*26]; treeG.add(new T.Mesh(tube([q0,q1,q2],1.6,.4,10),bark)); tips.push(q1,q2); } }
   /* 樹冠：一團一團淡紫、粉、綠的葉子 */
-  const leafM=new T.MeshStandardMaterial({name:'Leaf',color:new T.Color(1,1,1),roughness:.85,flatShading:true}); DIM.leaf=leafM;
-  { const N=tips.length*9, im=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),leafM,N), o=new T.Object3D(), mc=new T.Color(); let k=0;
+  const LT=leafTex(), WT=wistTex(), leafB=bbMat(U,LT,{name:'Leaf'}), wistB=bbMat(U,WT,{lockY:1,name:'Wisteria'}); DIM.leaf={color:{setRGB(){}}};
+  { const L=[], H=[]; tips.forEach(tp=>{ for(let j=0;j<10;j++){ const s=(7+PR()*10)*TS, cx=TREE[0]+(tp[0]+(PR()-.5)*24)*TS, cy=(tp[1]+(PR()-.3)*12)*TS, cz=TREE[2]+(tp[2]+(PR()-.5)*24)*TS;
+     for(let k=0;k<3;k++) L.push({p:[cx+(PR()-.5)*s*.6,cy+(PR()-.5)*s*.4,cz+(PR()-.5)*s*.6],s:s*1.9,c:LEAFC(),r:PR()});
+     if(PR()<.28) H.push({p:[cx+(PR()-.5)*s,cy-s*.3,cz+(PR()-.5)*s],s:s*.75,sy:s*(1.1+PR()*.8),c:[.84+PR()*.1,.7+PR()*.08,1],r:PR()}); } });
+   bb(L,leafB); bb(H,wistB);
+   /* 樹幹上的常春藤（小葉片）、金色的小光點 */
+   const iv=[], sp=[]; for(let i=0;i<340;i++){ const y=PR()*46, a=PR()*6.283, rr=16-(16-9.5)*(y/52)+.4; const p=[TREE[0]+Math.cos(a)*rr*TS,(y)*TS,TREE[2]+Math.sin(a)*rr*TS];
+    if(i<220) iv.push({p,s:(1.6+PR()*2.2)*TS,c:[.42+PR()*.15,.6+PR()*.12,.36],r:PR()}); else sp.push(...p); }
+   bb(iv,bbMat(U,LT,{name:'Ivy'}));
+   const sg=new T.BufferGeometry(); sg.setAttribute('position',new T.Float32BufferAttribute(sp,3)); const SP=new T.Points(sg,new T.PointsMaterial({map:glowTex(),color:new T.Color(1,.85,.5),size:.9,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.9})); scene.add(SP); DIM.spark=SP; }
+  if(false){ const N=tips.length*9, im=null, o=new T.Object3D(), mc=new T.Color(); let k=0;
    tips.forEach(tp=>{ for(let j=0;j<9;j++){ const s=(6+rnd()*9)*TS; o.position.set(TREE[0]+(tp[0]+(rnd()-.5)*22)*TS,(tp[1]+(rnd()-.3)*12)*TS,TREE[2]+(tp[2]+(rnd()-.5)*22)*TS); o.rotation.set(rnd()*3,rnd()*3,rnd()*3); o.scale.set(s,s*.7,s); o.updateMatrix(); im.setMatrixAt(k,o.matrix);
     const q=rnd(); if(q<.55) mc.setRGB(.72+rnd()*.12,.6+rnd()*.1,.9); else if(q<.8) mc.setRGB(.92,.7+rnd()*.1,.88); else mc.setRGB(.42,.58+rnd()*.1,.4); im.setColorAt(k++,mc); } });
-   im.frustumCulled=false; scene.add(im); }
+  }
   /* 樹幹上的圓環：金色的刻紋 */
   { const g=new T.Group(); g.position.set(TREE[0],21*TS,TREE[2]+13.7*TS); g.scale.setScalar(TS); g.userData.hsgFor='out-ring'; scene.add(g);
-   const gm=new T.MeshStandardMaterial({name:'RingGold',color:new T.Color(1,.82,.5),emissive:new T.Color(1,.72,.35),emissiveIntensity:.9,roughness:.4,metalness:.6}); DIM.glow.push([gm,.9,2.4]);
+   const gm=new T.MeshStandardMaterial({name:'RingGold',color:new T.Color(1,.82,.5),emissive:new T.Color(1,.72,.35),emissiveIntensity:.9,roughness:.4,metalness:.6}); DIM.glow.push([gm,.45,1.4]);
    const r1=new T.Mesh(new T.TorusGeometry(5.6,.32,8,48),gm), r2=new T.Mesh(new T.TorusGeometry(3.9,.18,8,40),gm); g.add(r1,r2);
    const tx=canvasTex(256,256,(x,w,h)=>{ x.clearRect(0,0,w,h); x.strokeStyle='rgba(255,215,150,1)'; x.lineWidth=5; x.translate(128,128);
     for(let i=0;i<4;i++){ x.rotate(Math.PI/2); x.beginPath(); x.moveTo(0,-70); x.lineTo(16,0); x.lineTo(0,70); x.lineTo(-16,0); x.closePath(); x.stroke(); }
     x.beginPath(); x.arc(0,0,22,0,7); x.stroke(); for(let i=0;i<12;i++){ x.rotate(Math.PI/6); x.fillStyle='rgba(255,225,170,1)'; x.fillRect(-2,-98,4,10); } });
-   const sm=new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:new T.Color(1,.85,.6)}); const pl=new T.Mesh(new T.PlaneGeometry(10,10),sm); pl.position.z=.2; pl.userData.hsg=1; g.add(pl);   /* 刻紋本身會發光，不另外加亮邊 */
+   const sm=new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:new T.Color(.75,.6,.4)}); const pl=new T.Mesh(new T.PlaneGeometry(10,10),sm); pl.position.z=.2; pl.userData.hsg=1; g.add(pl);   /* 刻紋本身會發光，不另外加亮邊 */
    const glw=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.75,.4),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.45})); glw.scale.set(22,22,1); glw.position.z=1; g.add(glw); DIM.ringGlow=glw; }
   /* ---------- 林子：高高的樹幹、淡紫和綠的樹冠 ---------- */
-  { const N=260, tm=new T.MeshStandardMaterial({name:'ForestTrunk',color:new T.Color(.5,.44,.48),roughness:.95}), trunk=new T.InstancedMesh(new T.CylinderGeometry(.55,1,1,9),tm,N),
-    crown=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),leafM,N*3), o=new T.Object3D(), mc=new T.Color(); let k=0, c=0;
+  { const N=260, ft=barkTex(false), tm=new T.MeshStandardMaterial({name:'ForestTrunk',map:ft,color:new T.Color(.92,.86,.92),roughness:.95}), trunk=new T.InstancedMesh(new T.CylinderGeometry(.55,1,1,12),tm,N),
+    CR=[], o=new T.Object3D(), mc=new T.Color(); let k=0, c=0; ft.repeat.set(2,14);
    for(let i=0;i<N*3&&k<N;i++){ const a=rnd()*6.283, r=95+Math.pow(rnd(),.7)*560, x=Math.cos(a)*r, z=-110+Math.sin(a)*r*.95;
     if(pathD(x,z)<26||Math.abs(z-zs(x))<24||(Math.abs(x-TRAIN_X)<30&&z>60&&z<270)||Math.hypot(x-TREE[0],z-TREE[2])<150||(z>-60&&z<140&&Math.abs(x+40)<150)||Math.hypot(x-HERO1[0],z-HERO1[2])<26||Math.hypot(x-HERO3[0],z-HERO3[2])<26||(z>140&&Math.abs(x)<170)) continue;
     const h=55+rnd()*110, w=2.2+rnd()*2.8, y0=gy(x,z)-1; o.position.set(x,y0+h/2,z); o.rotation.set(0,rnd()*3,0); o.scale.set(w,h,w); o.updateMatrix(); trunk.setMatrixAt(k,o.matrix); if(r<260) CYL.push([x,z,w+.4,y0+h*.75]); k++;
-    for(let j=0;j<3;j++){ const s=10+rnd()*14; o.position.set(x+(rnd()-.5)*14,y0+h*(.72+j*.12),z+(rnd()-.5)*14); o.rotation.set(rnd()*3,rnd()*3,rnd()*3); o.scale.set(s,s*.65,s); o.updateMatrix(); crown.setMatrixAt(c,o.matrix);
-     const q=rnd(); if(q<.45) mc.setRGB(.66+rnd()*.1,.58,.86); else if(q<.6) mc.setRGB(.86,.66,.84); else mc.setRGB(.36,.5+rnd()*.12,.36); crown.setColorAt(c++,mc); } }
-   trunk.count=k; crown.count=c; [trunk,crown].forEach(m=>{ m.frustumCulled=false; scene.add(m); }); }
+    for(let j=0;j<3;j++){ const s=10+rnd()*14, q=rnd(), cc=q<.45?[.7+rnd()*.1,.62,.88]:q<.6?[.88,.68,.86]:[.46,.6+rnd()*.12,.44]; for(let u=0;u<2;u++) CR.push({p:[x+(rnd()-.5)*16,y0+h*(.72+j*.12)+(rnd()-.5)*6,z+(rnd()-.5)*16],s:s*2.2,c:cc,r:rnd()}); } }
+   trunk.count=k; trunk.frustumCulled=false; scene.add(trunk); bb(CR,leafB); }
   /* 中景的紫藤樹（插畫左邊那幾棵） */
   for(const [x,z,s] of [[-58,-60,1],[-150,10,1.2],[95,-40,.9],[-205,-90,1.1],[225,-120,1.3],[60,40,.8]]){ const y=gy(x,z), g=new T.Group(); g.position.set(x,y,z); scene.add(g);
    g.add(new T.Mesh(tube([[0,0,0],[1,8*s,.5],[-1,15*s,0],[2,20*s,1]],1.6*s,.6*s,12),bark)); CYL.push([x,z,1.8*s,20*s]);
-   const im=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),leafM,26), o=new T.Object3D(), mc=new T.Color();
-   for(let j=0;j<26;j++){ const ss=(3+rnd()*4)*s; o.position.set((rnd()-.5)*22*s,(17+rnd()*9)*s,(rnd()-.5)*22*s); o.rotation.set(rnd()*3,rnd()*3,rnd()*3); o.scale.set(ss,ss*.7,ss); o.updateMatrix(); im.setMatrixAt(j,o.matrix); mc.setRGB(.74+rnd()*.12,.6+rnd()*.12,.92); im.setColorAt(j,mc); }
+   { const Lw=[], Hw=[]; for(let j=0;j<22;j++){ const ss=(3+PR()*4)*s, p=[x+(PR()-.5)*22*s,y+(17+PR()*9)*s,z+(PR()-.5)*22*s]; Lw.push({p,s:ss*2.2,c:[.8+PR()*.1,.68+PR()*.08,.96],r:PR()}); if(PR()<.6) Hw.push({p:[p[0],p[1]-ss*.4,p[2]],s:ss*.8,sy:ss*(1.4+PR()),c:[.86,.72,1],r:PR()}); } bb(Lw,leafB); bb(Hw,wistB); }
+   const im=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial(),0), o=new T.Object3D(), mc=new T.Color();
+   for(let j=0;j<0;j++){ const ss=(3+rnd()*4)*s; o.position.set((rnd()-.5)*22*s,(17+rnd()*9)*s,(rnd()-.5)*22*s); o.rotation.set(rnd()*3,rnd()*3,rnd()*3); o.scale.set(ss,ss*.7,ss); o.updateMatrix(); im.setMatrixAt(j,o.matrix); mc.setRGB(.74+rnd()*.12,.6+rnd()*.12,.92); im.setColorAt(j,mc); }
    g.add(im); }
   /* ---------- 地上的東西：紫水晶、小花、蕨葉、苔丘、石頭 ---------- */
-  { const N=220, cm=new T.MeshStandardMaterial({name:'Crystal',color:new T.Color(.78,.66,1),emissive:new T.Color(.6,.42,1),emissiveIntensity:.25,roughness:.15,metalness:.1,transparent:true,opacity:.92}); DIM.glow.push([cm,.25,1.6]);
+  { const N=220, cm=new T.MeshStandardMaterial({name:'Crystal',color:new T.Color(.78,.66,1),emissive:new T.Color(.6,.42,1),emissiveIntensity:.25,roughness:.15,metalness:.1,transparent:true,opacity:.92}); DIM.glow.push([cm,.25,.9]);
    const im=new T.InstancedMesh(new T.OctahedronGeometry(1,0),cm,N), o=new T.Object3D(); let k=0;
    for(let c=0;c<44;c++){ const side=rnd(), x=side<.5?(rnd()-.5)*520:-60+rnd()*120, z=side<.5?zs(x)+(rnd()<.5?-1:1)*(16+rnd()*10):-30+rnd()*200; if(pathD(x,z)<9) continue;
     for(let j=0;j<5&&k<N;j++){ const s=.6+rnd()*1.4, px=x+(rnd()-.5)*5, pz=z+(rnd()-.5)*5; o.position.set(px,gy(px,pz)+s*1.2,pz); o.rotation.set((rnd()-.5)*.8,rnd()*3,(rnd()-.5)*.8); o.scale.set(s*.6,s*2.2,s*.6); o.updateMatrix(); im.setMatrixAt(k++,o.matrix); } }
    im.count=k; im.frustumCulled=false; scene.add(im); }
-  { const N=2400, im=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({name:'Flower',color:new T.Color(1,1,1),roughness:.7,emissive:new T.Color(.25,.2,.35),emissiveIntensity:.2}),N), o=new T.Object3D(), mc=new T.Color(); let k=0;
-   DIM.glow.push([im.material,.2,.9]);
-   while(k<N){ const x=(rnd()-.5)*560, z=-170+rnd()*360; if(pathD(x,z)<8||Math.abs(z-zs(x))<13) continue; const s=.35+rnd()*.4;
-    o.position.set(x,gy(x,z)+.4,z); o.rotation.set(0,rnd()*3,0); o.scale.set(s,s*.4,s); o.updateMatrix(); im.setMatrixAt(k,o.matrix);
-    const q=rnd(); if(q<.4) mc.setRGB(.95,.95,1); else if(q<.75) mc.setRGB(.72,.6,1); else if(q<.9) mc.setRGB(.55,.68,1); else mc.setRGB(1,.85,.55); im.setColorAt(k++,mc); }
-   im.frustumCulled=false; scene.add(im); }
+  { const FL=[]; let k=0; while(k<2600){ const x=(rnd()-.5)*560, z=-170+rnd()*360; if(pathD(x,z)<8.5||Math.abs(z-zs(x))<13) continue; const s=.9+rnd()*1.1; FL.push({p:[x,gy(x,z)+s*.45,z],s,c:[1,1,1],r:rnd()}); k++; }
+   const fm=bbMat(U,flowerTex(),{atlas:2,mode:1,name:'Flower'}); bb(FL,fm); }
   { const fg=new T.BufferGeometry(), v=[]; for(let b=0;b<7;b++){ const a=b/7*6.283, ca=Math.cos(a), sa=Math.sin(a); for(let s=0;s<4;s++){ const t0=s/4, t1=(s+1)/4, w0=.22*(1-t0), w1=.22*(1-t1), y0=Math.sin(t0*2.2)*.7, y1=Math.sin(t1*2.2)*.7;
      const p=(t,w,y,sd)=>[ca*t-sa*w*sd, y, sa*t+ca*w*sd]; v.push(...p(t0,w0,y0,1),...p(t0,w0,y0,-1),...p(t1,w1,y1,1), ...p(t0,w0,y0,-1),...p(t1,w1,y1,-1),...p(t1,w1,y1,1)); } }
-   fg.setAttribute('position',new T.Float32BufferAttribute(v,3)); fg.computeVertexNormals();
-   const N=520, im=new T.InstancedMesh(fg,new T.MeshStandardMaterial({name:'Fern',color:new T.Color(.36,.6,.32),roughness:.8,side:T.DoubleSide}),N), o=new T.Object3D(); let k=0;
-   while(k<N){ const x=(rnd()-.5)*620, z=-200+rnd()*400; if(pathD(x,z)<9||Math.abs(z-zs(x))<12) continue; const s=2.5+rnd()*3.5; o.position.set(x,gy(x,z),z); o.rotation.set(0,rnd()*6,0); o.scale.set(s,s,s); o.updateMatrix(); im.setMatrixAt(k++,o.matrix); }
+   const cg=new T.BufferGeometry(), cp=[], cu=[]; for(let q=0;q<3;q++){ const a=q*Math.PI/3, ca=Math.cos(a), sa=Math.sin(a); [[-1,0,0,0],[1,0,1,0],[1,1,1,1],[-1,0,0,0],[1,1,1,1],[-1,1,0,1]].forEach(([u,v,s,t])=>{ cp.push(ca*u*.6,v,sa*u*.6+v*.15*(q%2?1:-1)); cu.push(s,t); }); }
+   cg.setAttribute('position',new T.Float32BufferAttribute(cp,3)); cg.setAttribute('uv',new T.Float32BufferAttribute(cu,2)); cg.computeVertexNormals();
+   const N=640, im=new T.InstancedMesh(cg,new T.MeshStandardMaterial({name:'Fern',map:fernTex(),alphaTest:.45,roughness:.8,side:T.DoubleSide}),N), o=new T.Object3D(); let k=0;
+   while(k<N){ const x=(rnd()-.5)*620, z=-200+rnd()*400; if(pathD(x,z)<9||Math.abs(z-zs(x))<12) continue; const s=3.5+rnd()*4.5; o.position.set(x,gy(x,z)-.2,z); o.rotation.set(0,rnd()*6,0); o.scale.set(s*1.4,s,s*1.4); o.updateMatrix(); im.setMatrixAt(k++,o.matrix); }
    im.frustumCulled=false; scene.add(im); }
-  { const N=200, im=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),new T.MeshStandardMaterial({name:'MossRock',color:new T.Color(1,1,1),roughness:.95,flatShading:true}),N), o=new T.Object3D(), mc=new T.Color(); let k=0;
+  { const N=200, im=new T.InstancedMesh(new T.DodecahedronGeometry(1,1),new T.MeshStandardMaterial({name:'MossRock',color:new T.Color(1,1,1),map:mossTex(),roughness:.95}),N), o=new T.Object3D(), mc=new T.Color(); let k=0;
    while(k<N){ const x=(rnd()-.5)*640, z=-220+rnd()*420; if(pathD(x,z)<10) continue; const s=1.5+rnd()*5, moss=rnd()<.65;
-    o.position.set(x,gy(x,z)+s*.1,z); o.rotation.set(rnd()*.4,rnd()*3,rnd()*.4); o.scale.set(s*1.4,s*(moss?.5:.7),s); o.updateMatrix(); im.setMatrixAt(k,o.matrix); if(moss) mc.setRGB(.3,.46+rnd()*.1,.26); else mc.setRGB(.55,.55,.5); im.setColorAt(k++,mc); }
+    o.position.set(x,gy(x,z)+s*.1,z); o.rotation.set(rnd()*.4,rnd()*3,rnd()*.4); o.scale.set(s*1.4,s*(moss?.5:.7),s); o.updateMatrix(); im.setMatrixAt(k,o.matrix); if(moss) mc.setRGB(.9,1,.88); else mc.setRGB(1.05,.98,1.1); im.setColorAt(k++,mc); }
    im.frustumCulled=false; scene.add(im); }
   /* 林間光苔：只在晨光最斜的時候發亮（月界裡也亮） */
   { const g=new T.Group(); g.position.set(MOSS[0],0,MOSS[2]); g.userData.hsgFor='out-moss'; scene.add(g);
@@ -12544,12 +12617,13 @@ const DF3D=(()=>{
   { const tx=canvasTex(64,256,(x,w,h)=>{ const g=x.createLinearGradient(0,0,0,h); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.25,'rgba(255,255,255,.9)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,w,h);
      const g2=x.createLinearGradient(0,0,w,0); g2.addColorStop(0,'rgba(0,0,0,1)'); g2.addColorStop(.5,'rgba(0,0,0,0)'); g2.addColorStop(1,'rgba(0,0,0,1)'); x.globalCompositeOperation='destination-out'; x.fillStyle=g2; x.fillRect(0,0,w,h); });
    const sv=new T.Vector3(...SUN).normalize(), q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),sv);
-   for(let i=0;i<22;i++){ const m=new T.MeshBasicMaterial({map:tx,color:new T.Color(1,.86,.6),transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.13,side:T.DoubleSide,fog:false});
+   for(let i=0;i<22;i++){ const m=new T.MeshBasicMaterial({map:tx,color:new T.Color(1,.84,.58),transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.18,side:T.DoubleSide,fog:false});
     const g=new T.Group(), w=6+rnd()*14, L=220; for(let j=0;j<2;j++){ const p=new T.Mesh(new T.PlaneGeometry(w,L),m); p.rotation.y=j*Math.PI/2; g.add(p); }
-    const x=TREE[0]+(rnd()-.4)*300, z=TREE[2]+(rnd()-.3)*240; g.position.set(x+sv.x*L*.42,gy(x,z)+sv.y*L*.42,z+sv.z*L*.42); g.quaternion.copy(q); scene.add(g); SHAFTS.push({m,ph:rnd()*6}); } }
+    const x=TREE[0]+(rnd()-.4)*300, z=TREE[2]+(rnd()-.3)*240; g.position.set(x+sv.x*L*.42,gy(x,z)+sv.y*L*.42,z+sv.z*L*.42); g.quaternion.copy(q); scene.add(g); SHAFTS.push({m,ph:rnd()*6}); }
+   const sg=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.78,.48),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.42,fog:false})); sg.position.set(TREE[0]+sv.x*420,sv.y*420+40,TREE[2]+sv.z*420); sg.scale.set(300,300,1); scene.add(sg); DIM.sunGlow=sg; }   /* 古樹後面的太陽：葉縫裡透出來的光 */
   { const tx=canvasTex(128,128,(x,w,h)=>{ const g=x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,'rgba(255,255,255,.75)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,w,h); });
-   for(let i=0;i<46;i++){ const near3=i<10, x=near3?HERO3[0]+(rnd()-.5)*60:(rnd()-.5)*700, z=near3?HERO3[2]+(rnd()-.5)*60:-140+(rnd()-.5)*500, s=near3?26+rnd()*20:50+rnd()*90;
-    const sp=new T.Sprite(new T.SpriteMaterial({map:tx,color:new T.Color(1,.92,1),transparent:true,depthWrite:false,opacity:near3?.4:.2})); sp.position.set(x,gy(x,z)+3+rnd()*6,z); sp.scale.set(s,s*.35,1); scene.add(sp); MISTS.push({sp,x,z,ph:rnd()*6,o:sp.material.opacity}); } }
+   for(let i=0;i<110;i++){ const near3=i<10, low=i>=46, x=near3?HERO3[0]+(rnd()-.5)*60:(rnd()-.5)*700, z=near3?HERO3[2]+(rnd()-.5)*60:-140+(rnd()-.5)*500, s=near3?26+rnd()*20:50+rnd()*90;
+    const sp=new T.Sprite(new T.SpriteMaterial({map:tx,color:new T.Color(.94,.84,.96),transparent:true,depthWrite:false,opacity:near3?.4:.13})); sp.position.set(x,gy(x,z)+(low?1+rnd()*2.5:3+rnd()*6),z); sp.scale.set(low?s*.8:s,s*(low?.18:.35),1); if(low) sp.material.opacity=.14; scene.add(sp); MISTS.push({sp,x,z,ph:rnd()*6,o:sp.material.opacity}); } }
   { const n=1300, a=new Float32Array(n*3); for(let i=0;i<n;i++){ a[i*3]=(rnd()-.5)*180; a[i*3+1]=(rnd()-.5)*90; a[i*3+2]=(rnd()-.5)*180; }
    const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(a,3)); DUST=new T.Points(g,new T.PointsMaterial({map:glowTex(),color:new T.Color(1,.86,.55),size:.7,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.75})); DUST.frustumCulled=false; scene.add(DUST); }
   { const N=110; PETAL=new T.InstancedMesh(new T.PlaneGeometry(.7,.45),new T.MeshStandardMaterial({name:'Petal',color:new T.Color(.95,.78,.95),roughness:.8,side:T.DoubleSide}),N); PETAL.frustumCulled=false; scene.add(PETAL);
@@ -12560,35 +12634,44 @@ const DF3D=(()=>{
   { const tex=new T.TextureLoader().load('assets/spirit-back-sheet.webp'); tex.colorSpace=T.SRGBColorSpace; tex.repeat.set(1/8,1/7); sheet=tex;
    spr=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); spr.scale.set(399/220*2.6,2.6,1); spr.renderOrder=5; scene.add(spr);
    const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.75,.85),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); spr.add(halo); halo.scale.set(1.4,2.5,1); }
+  if(PP){ COMP=new PP.EffectComposer(R); COMP.addPass(new PP.RenderPass(scene,cam)); BLOOM=new PP.UnrealBloomPass(new T.Vector2(640,360),.3,.55,.96); COMP.addPass(BLOOM); COMP.addPass(new PP.OutputPass());
+   /* 插畫的調色：飽和一點、亮處偏金、暗處偏紫、四周微微暗下來 */
+   GRADE=new PP.ShaderPass({uniforms:{tDiffuse:{value:null},moon:U.moon},vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader:`uniform sampler2D tDiffuse; uniform float moon; varying vec2 vUv;
+     void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; float l=dot(c,vec3(.299,.587,.114));
+      c=mix(vec3(l),c,1.2-.05*moon); c=mix(c,c*vec3(.9,.84,1.06),(1.-smoothstep(.15,.55,l))*.5); c+=vec3(.06,.035,-.02)*smoothstep(.55,1.,l)*(1.-moon);
+      c=(c-.5)*1.06+.5; float v=distance(vUv,vec2(.5)); c*=1.-.32*smoothstep(.4,.85,v); gl_FragColor=vec4(clamp(c,0.,1.),1.); }`}); COMP.addPass(GRADE); }   /* 逆光、光束、圓環、水晶：亮的地方暈開 */
   U.moon.value=MOONT||0; build.U=U; }
  /* ---------- 日界／月界 ---------- */
  function dimApply(m){ if(!DIM) return; const L=(a,b)=>a+(b-a)*m, D=DIM; D.U.moon.value=m;
-  scene.fog.color.setRGB(L(.86,.05),L(.76,.045),L(.86,.12)); scene.fog.density=L(.0026,.003);
-  D.HL.color.setRGB(L(.95,.36),L(.86,.34),L(1,.72)); D.HL.groundColor.setRGB(L(.3,.04),L(.36,.05),L(.24,.1)); D.HL.intensity=L(1,.55);
+  scene.fog.color.setRGB(L(.72,.05),L(.6,.045),L(.78,.12)); scene.fog.density=L(.0016,.003);
+  D.HL.color.setRGB(L(.86,.36),L(.74,.34),L(.96,.72)); D.HL.groundColor.setRGB(L(.3,.04),L(.36,.05),L(.24,.1)); D.HL.intensity=L(.85,.55);
   D.L1.color.setRGB(L(1,.55),L(.86,.62),L(.68,1)); D.L1.intensity=L(2.1,.6); D.L1.position.set(L(SUN[0]*600,-240),L(SUN[1]*600,300),L(SUN[2]*600,-450));
   D.L2.intensity=L(.35,.25);
   D.glow.forEach(([mt,a,b])=>{ mt.emissiveIntensity=L(a,b); });
   D.leaf.color.setRGB(L(1,.55),L(1,.5),L(1,.85));
-  D.ringGlow.material.opacity=L(.45,.85); FLY.material.opacity=L(0,.95); DUST.material.opacity=L(.75,.25);
-  SHAFTS.forEach(s=>s.m.opacity=L(.13,.0));
-  MISTS.forEach(s=>s.sp.material.color.setRGB(L(1,.32),L(.92,.36),L(1,.7)));
-  PETAL.material.color.setRGB(L(.95,.5),L(.78,.42),L(.95,.75)); R.toneMappingExposure=L(1.05,1.05); }
+  D.ringGlow.material.opacity=L(.18,.5); FLY.material.opacity=L(0,.95); DUST.material.opacity=L(.75,.25);
+  SHAFTS.forEach(s=>s.m.opacity=L(.11,.0)); D.sunGlow.material.opacity=L(.42,0);
+  BBM.forEach(b=>{ const u=b.uniforms; u.fogC.value.copy(scene.fog.color); u.fogD.value=scene.fog.density; u.ambC.value.setRGB(L(.4,.13),L(.36,.12),L(.5,.28)); u.litC.value.setRGB(L(.66,.22),L(.52,.25),L(.4,.5)); });
+  if(ENV.length) scene.environment=ENV[m>.5?1:0]; if(BLOOM){ BLOOM.strength=L(.3,.85); BLOOM.threshold=L(.96,.6); BLOOM.radius=L(.55,.7); }
+  MISTS.forEach(s=>s.sp.material.color.setRGB(L(.94,.32),L(.84,.36),L(.96,.7)));
+  PETAL.material.color.setRGB(L(.95,.5),L(.78,.42),L(.95,.75)); R.toneMappingExposure=L(.92,1.05); }
  function updLife(dt){ const cx=cam.position.x, cy=cam.position.y, cz=cam.position.z;
   DUST.position.set(Math.round(cx/90)*90,Math.round(cy/45)*45,Math.round(cz/90)*90); DUST.rotation.y=T*.006;
   const o=new T3.Object3D(); PETALS.forEach((p,i)=>{ const t=T*p.sp+p.ph; let y=p.y-((T*1.2*p.sp*4)%70); if(y<gy(p.x,p.z)+.3) y+=70; o.position.set(p.x+Math.sin(t)*5,y,p.z+Math.cos(t*.8)*5); o.rotation.set(t*1.7,t*1.1,t*.6); o.updateMatrix(); PETAL.setMatrixAt(i,o.matrix); }); PETAL.instanceMatrix.needsUpdate=true;
   if(FLY.material.opacity>.01){ const a=FLY.geometry.attributes.position, b=FLY.userData.base; for(let i=0;i<a.count;i++){ a.setXYZ(i,b[i*3]+Math.sin(T*.6+i)*2.2,b[i*3+1]+Math.sin(T*.9+i*1.7)*1.2,b[i*3+2]+Math.cos(T*.5+i*.7)*2.2); } a.needsUpdate=true; }
-  SHAFTS.forEach(s=>{ if(!MOONT) s.m.opacity=.1+.05*Math.sin(T*.4+s.ph); });
+  SHAFTS.forEach(s=>{ if(!MOONT) s.m.opacity=.09+.04*Math.sin(T*.4+s.ph); }); if(DIM.spark) DIM.spark.material.opacity=(MOONT?1:.75)*(.7+.3*Math.sin(T*3.1));
   MISTS.forEach(s=>{ s.sp.position.x=s.x+Math.sin(T*.05+s.ph)*14; s.sp.material.opacity=s.o*(.75+.25*Math.sin(T*.2+s.ph)); });
   DIM.moss.emissiveIntensity=(MOONT?1.4:.35)*(.8+.2*Math.sin(T*1.3)); }
  function frame(dt){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
-  if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
+  if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); if(COMP){ COMP.setPixelRatio(DPR); COMP.setSize(W,H); } }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.6;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); const g=gy(cam.position.x,cam.position.z)+1; if(cam.position.y<g) cam.position.y=g;
   cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20);
   cam.fov=60+8*P.bst; cam.updateProjectionMatrix(); SKY.position.copy(cam.position);
   spr.position.set(P.x,P.y+Math.sin(T*2)*.15,P.z); const k=Math.floor(T*10)%52; sheet.offset.set((k%8)/8,1-(Math.floor(k/8)+1)/7);
   spr.material.rotation+=(clamp(-(P.vx*c-P.vz*s)*-.02,-.3,.3)-spr.material.rotation)*.1;
-  build.U.t.value=T; R.render(scene,cam); }
+  build.U.t.value=T; if(COMP) COMP.render(); else R.render(scene,cam); }
  function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
   try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updLife(dt);
    { const tg=MOONT||0; DIM.U.moon.value+=(tg-DIM.U.moon.value)*Math.min(1,dt*2); if(Math.abs(tg-DIM.U.moon.value)<.002) DIM.U.moon.value=tg; if(Math.abs(DIM.U.moon.value-moPrev)>1e-4){ moPrev=DIM.U.moon.value; dimApply(moPrev); } }
