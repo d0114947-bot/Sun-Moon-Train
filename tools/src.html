@@ -11174,7 +11174,15 @@ const TRS3D=(()=>{
  /* 停住的浪：Blender (x,y) 位置、朝向（度）、長、高倍率、浪裡的記憶 */
  const WAVES=[[-60,260,200,130,1.25,'train'],[220,420,160,110,1.05,'city'],[-260,640,215,150,1.5,'clock'],[420,780,150,95,.9,'people'],[60,980,185,170,1.8,'city'],[-520,980,230,120,1.15,'people'],[650,1250,165,140,1.4,'clock'],[-150,1450,195,190,2.1,'train']].map(a=>({x:a[0],z:-a[1],yaw:a[2]*Math.PI/180,len:a[3],H:a[4],kind:a[5]}));
  let T3=null, R=null, scene=null, cam=null, ready=false, failed=false, loading=null, el=null, raf=0, last=0, T=0, built=false;
- const U={t:{value:0},crack:{value:null},open:{value:0},uw:{value:0}};
+ const U={t:{value:0},crack:{value:null},open:{value:0},uw:{value:0},day:{value:0}};
+ let DAYT=null, dayPrev=-1, ENV=[], MOONS=[], LIG=null;   /* 日界：暖色的天空、暖暖的海 */
+ function dimLabel(){ const b=el&&el.querySelector('.si-dim'); if(b) b.innerHTML=`<b class="${DAYT?'on':''}">☀ 日界</b><b class="${DAYT?'':'on'}">☾ 月界</b>`; }
+ function dimToggle(){ if(blocked()) return; DAYT=DAYT?0:1; dimLabel(); toast(DAYT?'陽光灑下來……停住的浪，被照得暖暖的。':'暮色回來了。月亮慢慢升起來。'); }
+ function dimApply(d){ if(!LIG) return; const L=(a,b)=>a+(b-a)*d;
+  LIG.L1.color.setRGB(1,L(.72,.9),L(.5,.74)); LIG.L1.intensity=L(1.5,2.3); LIG.L1.position.set(L(0,300),L(120,620),-1000);
+  LIG.L2.color.setRGB(L(.62,.9),L(.55,.86),1); LIG.L2.intensity=L(.55,.4);
+  LIG.HL.color.setRGB(L(.42,1),L(.3,.84),L(.6,.7)); LIG.HL.groundColor.setRGB(L(.12,.34),L(.07,.27),L(.2,.22)); LIG.HL.intensity=L(.55,.95); R.toneMappingExposure=L(1.05,.92);
+  if(ENV.length) scene.environment=ENV[d>.5?1:0]; MOONS.forEach(m=>m.visible=d<.6); }
  const P={x:0,y:0,z:0,yaw:Math.PI,pitch:-.05,vx:0,vy:0,vz:0,bst:0};
  const keys={}, tch={mx:0,mz:0,up:0,dn:0}; let drag=null, touchUI=false, marks=[], mkT=0, near=null, warnT=-99, spr=null, sheet=null;
  let CRAB=[], UWROCK=[];
@@ -11190,10 +11198,11 @@ const TRS3D=(()=>{
  function open(){ if(el) return; el=document.createElement('div'); el.className='si3d trs3d'+(touchUI?' touch':'');
   el.innerHTML=`<div class="si-load">時隙之海……</div><div class="si-lbs"></div><button class="si-pr" hidden></button>
    <div class="trs-q" hidden><div class="trs-qt"></div><div class="trs-qs"></div><div class="trs-bar"><i></i></div></div><div class="trs-vf" hidden><i></i><i></i><i></i><i></i><b>● REC</b></div>
-   <button class="si-back" title="回到列車（R）">↩ 回列車</button>
+   <button class="si-back" title="回到列車（R）">↩ 回列車</button><button class="si-dim" title="切換日界／月界（M）"></button>
    <div class="si-help">W A S D 移動・按住拖曳轉向・Shift 加速・Space／C 上升下降・E 互動</div>
    <div class="si-stick"><i></i></div><button class="si-u" aria-label="上升">▲</button><button class="si-d" aria-label="下降">▼</button>`;
   document.body.appendChild(el); bind(); reset(); hinted=false; hintT=0;
+  if(DAYT==null) DAYT=(state.world&&state.world.dimension==='moon')?0:1; U.day.value=DAYT; dayPrev=-1; dimLabel();   /* 一開始：跟著列車現在所在的界 */
   if(!loading) loading=import(new URL(SL3D_URL,location.href).href).then(m=>{ T3=m; build(); ready=true; }).catch(e=>{ failed=true; console.warn('時隙之海 3D 載入失敗，改用插畫畫面',e); close(); });
   loading.then(()=>{ if(!el||!ready) return; el.insertBefore(R.domElement,el.firstChild); el.querySelector('.si-load').remove(); last=0; if(!raf) raf=requestAnimationFrame(loop); });
  }
@@ -11203,7 +11212,7 @@ const TRS3D=(()=>{
  /* ---------- 輸入（同星河浮島） ---------- */
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if(e.code==='KeyM'&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -11217,7 +11226,7 @@ const TRS3D=(()=>{
    const r=()=>{ tch[k]=0; }; b.addEventListener('pointerup',r); b.addEventListener('pointercancel',r); };
   hold(el.querySelector('.si-u'),'up'); hold(el.querySelector('.si-d'),'dn');
   el.querySelector('.si-pr').addEventListener('click',e=>{ e.stopPropagation(); if(near) fire(near); });
-  el.querySelector('.si-back').addEventListener('click',e=>{ e.stopPropagation(); back(); });
+  el.querySelector('.si-back').addEventListener('click',e=>{ e.stopPropagation(); back(); }); el.querySelector('.si-dim').addEventListener('click',e=>{ e.stopPropagation(); dimToggle(); });
   el.querySelector('.si-lbs').addEventListener('click',e=>{ const b=e.target.closest('[data-mk]'); if(!b) return; e.stopPropagation(); const m=marks.find(x=>x.id===b.dataset.mk); if(!m) return;
    if(m.dist<=m.reach*1.6) fire(m); else toast('再飛近一點，才碰得到。'); });
   cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -11390,7 +11399,7 @@ const TRS3D=(()=>{
 #include <colorspace_fragment>
 `;
  /* 天空：深紫星空、地平線上一道很細的金線、往上變粉再變紫、被暮光照亮的雲帶（同 Blender 的 TimeRiftSky） */
- const SKYFS=`varying vec3 vD; uniform float t; uniform float uw; ${NOISE}
+ const SKYFS=`varying vec3 vD; uniform float t; uniform float uw; uniform float day; ${NOISE}
   float stars(vec3 d,float sc,float th){ vec3 p=d*sc, i=floor(p); float h=h31(i); if(h<th) return 0.;
    vec3 o=vec3(h31(i+7.1),h31(i+3.7),h31(i+1.3))*.6+.2; float r=length(fract(p)-o); return smoothstep(.22,0.,r)*(.55+.45*sin(t*(1.+h*3.)+h*40.)); }
   vec3 ramp(float h){
@@ -11407,6 +11416,11 @@ const TRS3D=(()=>{
    vec3 cc=mix(vec3(.16,.1,.24),vec3(1.3,.62,.45),lit); cc+=vec3(1.,.7,.5)*smoothstep(.48,.52,cn)*(1.-smoothstep(.52,.6,cn))*lit*.6; col=mix(col,cc,cm*band);
    col+=vec3(2.2,1.4,.7)*smoothstep(.012,0.,h)*smoothstep(-.006,0.,h)*lit;
    col+=vec3(.95,.92,1.)*(stars(d,260.,.95)*1.3+stars(d,110.,.985)*2.)*smoothstep(.05,.4,h)*(1.-cm*band);
+   { vec3 SD=normalize(vec3(.3,.55,-1.)); float sdd=max(dot(d,SD),0.);   /* 日界：暖色的天——地平線金黃、往上變成杏色、頂上淡淡的藍紫；太陽掛得高高的 */
+    vec3 dc=mix(vec3(1.05,.62,.3),vec3(.95,.6,.38),smoothstep(0.,.1,h)); dc=mix(dc,vec3(.8,.56,.46),smoothstep(.1,.42,h)); dc=mix(dc,vec3(.42,.46,.7),smoothstep(.42,1.,h));
+    if(h<0.) dc=mix(vec3(.9,.58,.36),vec3(.3,.2,.18),smoothstep(0.,-.6,h));
+    float cn2=fbm3(vec3(d.x*3.,d.z*3.,d.y*24.)+7.); dc=mix(dc,vec3(1.15,.82,.6),smoothstep(.5,.7,cn2)*smoothstep(.015,.08,h)*(1.-smoothstep(.3,.6,h))*.65);
+    dc+=vec3(1.7,1.2,.7)*pow(sdd,700.)*3.+vec3(.9,.55,.25)*pow(sdd,10.)*.45; col=mix(col,dc,day); }
    col=mix(col,mix(vec3(.004,.018,.03),vec3(.03,.15,.19),smoothstep(-.7,.9,h)),uw);   /* 在水裡：四周是深藍的海水 */
    gl_FragColor=vec4(col,1.); ${TAIL} }`;
  const SKYVS=`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
@@ -11417,18 +11431,18 @@ const TRS3D=(()=>{
   U.crack.value=new T.Vector4(0,0,0,300);
   const sky=new T.Mesh(new T.SphereGeometry(50000,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:U,vertexShader:SKYVS,fragmentShader:SKYFS}));
   sky.renderOrder=-10; sky.frustumCulled=false; scene.add(sky); SKY=sky;
-  { const es=new T.Scene(); es.add(new T.Mesh(new T.SphereGeometry(40,48,24),new T.ShaderMaterial({side:T.BackSide,uniforms:{t:{value:3}},vertexShader:SKYVS,fragmentShader:SKYFS})));
-   const pm=new T.PMREMGenerator(R); scene.environment=pm.fromScene(es,.02,.1,100).texture; scene.environmentIntensity=.6; }
+  { const pm=new T.PMREMGenerator(R), mk=dv=>{ const es=new T.Scene(); es.add(new T.Mesh(new T.SphereGeometry(40,48,24),new T.ShaderMaterial({side:T.BackSide,uniforms:{t:{value:3},uw:{value:0},day:{value:dv}},vertexShader:SKYVS,fragmentShader:SKYFS}))); return pm.fromScene(es,.02,.1,100).texture; };
+   ENV=[mk(0),mk(1)]; scene.environment=ENV[0]; scene.environmentIntensity=.6; }
   scene.fog=new T.FogExp2(new T.Color(.3,.15,.28),.00022);
   const L1=new T.DirectionalLight(new T.Color(1,.72,.5),1.5); L1.position.set(0,120,-1000); scene.add(L1);
   const L2=new T.DirectionalLight(new T.Color(.62,.55,1),.55); L2.position.set(300,700,500); scene.add(L2);
-  scene.add(new T.HemisphereLight(new T.Color(.42,.3,.6),new T.Color(.12,.07,.2),.55));
+  const HL=new T.HemisphereLight(new T.Color(.42,.3,.6),new T.Color(.12,.07,.2),.55); scene.add(HL); LIG={L1,L2,HL};
   /* ---------- 海：照插畫的質感和顏色——深海軍藍、浪頭是透明的青綠色玻璃水、細碎的波紋與高光、細細的白色裂紋；浪往回走；裂開的地方挖空 ---------- */
   { const WVs=WVS;
    const mat=new T.ShaderMaterial({uniforms:U,transparent:false,side:T.DoubleSide,
     vertexShader:`uniform float t; varying vec3 vW; varying vec3 vN; varying float vH; void main(){ vec4 w=modelMatrix*vec4(position,1.); vec2 p=w.xz; float h=0., ph; vec2 g=vec2(0.), dsp=vec2(0.);
      float fade=1.-smoothstep(650.,950.,length(p-cameraPosition.xz)); ${WVs} w.y+=h*fade; w.xz+=dsp*fade; vH=h*fade; vW=w.xyz; vN=normalize(vec3(-g.x*fade,1.,-g.y*fade)); gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader:`uniform float t; uniform vec4 crack; uniform float open; varying vec3 vW; varying vec3 vN; varying float vH; ${NOISE}
+    fragmentShader:`uniform float t; uniform vec4 crack; uniform float open; uniform float day; varying vec3 vW; varying vec3 vN; varying float vH; ${NOISE}
      float crW(float a){ float u=a/(crack.w*.5); if(abs(u)>=1.) return 0.; return 30.*pow(1.-u*u,.6)*(1.+.22*sin(a*.21+1.3)+.12*sin(a*.67)); }
      vec2 vor(vec2 x){ vec2 n=floor(x), f=fract(x); float d1=8., d2=8.;
       for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){ vec2 g=vec2(i,j), o=vec2(h21(n+g),h21(n+g+9.1)); float d=length(g+o-f); if(d<d1){ d2=d1; d1=d; } else if(d<d2) d2=d; } return vec2(d1,d2); }
@@ -11442,7 +11456,7 @@ const TRS3D=(()=>{
        vec3 cb=mix(vec3(.02,.09,.13),vec3(.36,.62,.66)*(.75+.5*rp),win); cb=mix(cb,vec3(.012,.06,.09),1.-exp(-length(cameraPosition-vW)*.004));
        gl_FragColor=vec4(cb,1.); ${TAIL} return; }
       float dist=length(cameraPosition-vW), near=1.-smoothstep(300.,1400.,dist);
-      vec3 V=normalize(cameraPosition-vW), S=normalize(vec3(${DUSK}));
+      vec3 V=normalize(cameraPosition-vW), S=normalize(mix(vec3(${DUSK}),vec3(.3,.55,-1.),day));
       /* 細碎的波紋：三層往回流的小波 */
       vec2 q=vW.xz; vec2 gr=dn(q*.16+vec2(0.,t*.12))*.5+dn(q*.42+vec2(t*.1,-t*.05))*.3+dn(q*1.1-vec2(t*.2,0.))*.2;
       vec3 N=normalize(vN+vec3(gr.x,0.,gr.y)*(.55*near+.12));
@@ -11450,11 +11464,12 @@ const TRS3D=(()=>{
       vec3 R=reflect(-V,N); R.y=abs(R.y); float sd=max(dot(R,S),0.);
       /* 水體：深海軍藍 → 浪頭變成透光的青綠 */
       float crest=smoothstep(.8,5.,vH), slope=1.-N.y;
-      vec3 deep=vec3(.006,.026,.065), mid=vec3(.016,.075,.15), teal=vec3(.04,.30,.34);
+      vec3 deep=mix(vec3(.006,.026,.065),vec3(.025,.07,.1),day), mid=mix(vec3(.016,.075,.15),vec3(.06,.15,.19),day), teal=mix(vec3(.04,.30,.34),vec3(.16,.36,.32),day);
       vec3 body=mix(deep,mid,smoothstep(-3.,2.5,vH)+slope*.6);
       body=mix(body,teal,clamp(crest*.85+slope*crest*1.5,0.,1.)*(.55+.45*pow(max(dot(-V,S)*.5+.5,0.),2.)));
       /* 倒影：天空偏灰藍、暮色那邊帶一點暖光 */
       vec3 sky=mix(vec3(.1,.14,.22),vec3(.3,.33,.44),smoothstep(0.,.35,R.y))+vec3(.9,.55,.4)*pow(sd,8.)*.25;
+      sky=mix(sky,mix(vec3(.85,.52,.3),vec3(.8,.58,.45),smoothstep(0.,.35,R.y))+vec3(1.,.6,.3)*pow(sd,8.)*.4,day);   /* 日界：倒影是暖色的天 */
       vec3 col=mix(body,sky,fr*.55);
       col+=vec3(1.,.92,.85)*(pow(sd,700.)*7.+pow(sd,90.)*.35);   /* 波紋上一顆顆的高光 */
       col+=vec3(.75,.92,.95)*smoothstep(.55,1.,slope*crest*2.)*.35;   /* 浪頭透光的地方 */
@@ -11467,7 +11482,7 @@ const TRS3D=(()=>{
       col=mix(col,vec3(.8,.9,.96),ln*lm*.6);
       /* 裂縫邊緣：一圈細細的白邊，往裡面是深色 */
       if(open>.01){ float e=abs(b)-edge, on=step(abs(a),crack.w*.5+6.); col=mix(col,vec3(.85,.92,1.),(1.-smoothstep(0.,.7,e))*open*on*.6); col*=1.-.45*(1.-smoothstep(0.,10.,e))*open*on; }
-      col=mix(col,vec3(.34,.27,.40),smoothstep(1500.,6000.,dist));
+      col=mix(col,mix(vec3(.34,.27,.40),vec3(.95,.62,.4),day),smoothstep(1500.,6000.,dist));
       gl_FragColor=vec4(col,1.); ${TAIL} }`});
    const near=new T.Mesh(new T.PlaneGeometry(2000,2000,400,400),mat); near.rotation.x=-Math.PI/2; near.frustumCulled=false; scene.add(near); SEA=near;   /* 每格 5 公尺，跟著鏡頭走 */
    const far=new T.Mesh(new T.PlaneGeometry(90000,90000,2,2),mat); far.rotation.x=-Math.PI/2; far.position.y=-.25; scene.add(far); }
@@ -11484,7 +11499,7 @@ const TRS3D=(()=>{
       float mar=fbm3(p*1.3+2.), alb=mix(.5,.19,smoothstep(.44,.58,mar))*clamp(.7+(h+.6)*.65,.6,1.35);
       float dif=max(dot(n,L),0.); vec3 col=vec3(alb)*vec3(1.,.9,1.08)*(dif*1.05+.05)+vec3(.04,.025,.08);
       gl_FragColor=vec4(col,1.); ${TAIL} }`});
-   for(const [x,y,z,r] of [[1500,1350,-4200,420],[-1900,700,-3900,110]]){ const m=new T.Mesh(new T.SphereGeometry(r,96,64),moonMat); m.position.set(x,y,z); scene.add(m); } }
+   for(const [x,y,z,r] of [[1500,1350,-4200,420],[-1900,700,-3900,110]]){ const m=new T.Mesh(new T.SphereGeometry(r,96,64),moonMat); m.position.set(x,y,z); scene.add(m); MOONS.push(m); } }
   /* ---------- 金色星盤＋晷針、橫跨天空的軌道線 ---------- */
   const gold=new T.MeshBasicMaterial({color:new T.Color(1,.66,.3),fog:false,transparent:true,opacity:.9});
   for(const [x,y,z,Rr,tl,sp] of [[-350,1250,-3300,620,.1,.0008],[900,620,-2600,210,-.35,-.0015],[-2200,1500,-3000,330,.5,.0011]]){
@@ -11833,7 +11848,7 @@ const TRS3D=(()=>{
  }
  /* ---------- 海裡：水中的霧、光束、光點；海洋生物的動作 ---------- */
  function updSea(dt){ const cx=cam.position.x, cz=cam.position.z, uwc=cam.position.y<seaH(cx,cz)-.2; U.uw.value+=((uwc?1:0)-U.uw.value)*Math.min(1,dt*8); const k=U.uw.value;
-  scene.fog.color.setRGB(.3+(.012-.3)*k,.15+(.06-.15)*k,.28+(.09-.28)*k); scene.fog.density=.00022+(.0045-.00022)*k;
+  { const d=U.day.value, fr=.3+(.92-.3)*d, fg=.15+(.62-.15)*d, fb=.28+(.44-.28)*d, ur=.012+(.03-.012)*d, ug=.06+(.15-.06)*d, ub=.09+(.19-.09)*d; scene.fog.color.setRGB(fr+(ur-fr)*k,fg+(ug-fg)*k,fb+(ub-fb)*k); } scene.fog.density=.00022+(.0045-.00022)*k;
   SHAFT.visible=PLK.visible=k>.05; if(k>.05){ SHAFT.position.set(cx,seaH(cx,cz),cz); PLK.position.set(Math.round(cx/40)*40,cam.position.y,Math.round(cz/40)*40); PLK.material.opacity=.7*k; }
   const ang=(g,dx,dz,kk)=>{ if(Math.abs(dx)+Math.abs(dz)<1e-4) return; let da=Math.atan2(dx,dz)-g.rotation.y; da=Math.atan2(Math.sin(da),Math.cos(da)); g.rotation.y+=da*Math.min(1,dt*kk); };
   for(const j of JELLY){ const p=.5+.5*Math.sin(T*1.3+j.ph); j.bell.scale.set(1+.16*p,1-.22*p,1+.16*p);
@@ -11868,8 +11883,8 @@ const TRS3D=(()=>{
   WAVES.forEach(w=>{ if(w.mg&&w.mg.userData.hands){ const h=w.mg.userData.hands; h[0].rotation.z=.9-T*.05; h[1].rotation.z=-1.6-T*.004; } });
   R.render(scene,cam); }
  function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
-  try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updQuest(dt,rdt); updSea(dt); frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
- return { sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC,
+  try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updQuest(dt,rdt); { U.day.value+=(DAYT-U.day.value)*Math.min(1,dt*2); if(Math.abs(DAYT-U.day.value)<.002) U.day.value=DAYT; if(Math.abs(U.day.value-dayPrev)>1e-4){ dayPrev=U.day.value; dimApply(dayPrev); } } updSea(dt); frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
+ return { sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC, dimToggle:()=>dimToggle(), get dim(){ return {day:U.day.value,target:DAYT}; },
   get Q(){ return {st:Q.st,rec:Q.rec,need:Q.need,open:U.open.value,seen:!!Q.seen,cool:Q.cool}; }, beamHit:()=>beamHit(), get T(){ return T; }, get uw(){ return U.uw.value; }, get zoo(){ return {rocks:UWROCK.length,crab:CRAB.length,reef:UWG?UWG.children.filter(c=>c.isInstancedMesh).length:0,jelly:JELLY.length,school:SCHOOL.length,manta:MANTA.length,whale:WHALE.length,turtle:TURTLE.length,flyfish:FLYF.length}; }, floorH,
   /* 測試用：把精靈放進燈塔的光裡、縮短記錄時間 */
   _toBeam(){ Q.cool=0; const a=beamA()+.35, d=260; P.x=LH.x+Math.sin(a)*d; P.z=LH.z+Math.cos(a)*d; P.y=LH.lamp-d*Math.tan(.052); P.vx=P.vy=P.vz=0; P.yaw=a; },
@@ -11892,7 +11907,7 @@ const BC3D=(()=>{
  let T3=null, R=null, scene=null, cam=null, ready=false, failed=false, loading=null, el=null, raf=0, last=0, T=0, built=false;
  const P={x:0,y:0,z:0,yaw:Math.PI,pitch:-.05,vx:0,vy:0,vz:0,bst:0};
  const keys={}, tch={mx:0,mz:0,up:0,dn:0}; let drag=null, touchUI=false, marks=[], mkT=0, near=null, warnT=-99, spr=null, sheet=null;
- let FOXD=null, SKY=null, BOX=[], DUST=null, PAPER=null, PAPERS=[], PULSE=[], PORTAL=[], twCool=0, prevP=null, inDark=false, darkSaid=false, SEA2=null;
+ let MOONT=null, moPrev=-1, DIM=null, FOXD=null, SKY=null, BOX=[], DUST=null, PAPER=null, PAPERS=[], PULSE=[], PORTAL=[], twCool=0, prevP=null, inDark=false, darkSaid=false, SEA2=null;
  const want=()=>!failed&&!!SL3D_URL&&(!navigator.webdriver||!!window.BC3D_TEST);
  const here=()=>RUNNING&&state&&state.currentPhase==='outside'&&state.currentLocation===LOC;
  const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -11900,19 +11915,29 @@ const BC3D=(()=>{
  function sync(){ if(here()&&want()) open(); else close(); }
  function open(){ if(el) return; el=document.createElement('div'); el.className='si3d bc3d'+(touchUI?' touch':'');
   el.innerHTML=`<div class="si-load">無界迴廊……</div><div class="si-lbs"></div><button class="si-pr" hidden></button><div class="bc-flash"></div>
-   <button class="si-back" title="回到列車（R）">↩ 回列車</button>
+   <button class="si-back" title="回到列車（R）">↩ 回列車</button><button class="si-dim" title="切換日界／月界（M）"></button>
    <div class="si-help">W A S D 移動・按住拖曳轉向・Shift 加速・Space／C 上升下降・E 互動</div>
    <div class="si-stick"><i></i></div><button class="si-u" aria-label="上升">▲</button><button class="si-d" aria-label="下降">▼</button>`;
   document.body.appendChild(el); bind(); reset(); inDark=false;
+  if(MOONT==null) MOONT=(state.world&&state.world.dimension==='moon')?1:0; moPrev=-1; dimLabel();   /* 一開始：跟著列車現在所在的界 */
   if(!loading) loading=import(new URL(SL3D_URL,location.href).href).then(m=>{ T3=m; build(); ready=true; }).catch(e=>{ failed=true; console.warn('無界迴廊 3D 載入失敗，改用插畫畫面',e); close(); });
   loading.then(()=>{ if(!el||!ready) return; el.insertBefore(R.domElement,el.firstChild); el.querySelector('.si-load').remove(); last=0; if(!raf) raf=requestAnimationFrame(loop); });
  }
  function close(){ if(!el) return; if(raf) cancelAnimationFrame(raf); raf=0; unbind(); el.remove(); el=null; marks.forEach(m=>{ if(m.obj&&scene) scene.remove(m.obj); }); marks=[]; near=null; }
+ function dimLabel(){ const b=el&&el.querySelector('.si-dim'); if(b) b.innerHTML=`<b class="${MOONT?'':'on'}">☀ 日界</b><b class="${MOONT?'on':''}">☾ 月界</b>`; }
+ function dimToggle(){ if(blocked()) return; MOONT=MOONT?0:1; dimLabel(); toast(MOONT?'月光漫進迴廊……石頭變成很深的藍，門框裡亮起紫色的光。':'白色的光回來了。迴廊又變得好亮、好安靜。'); }
+ /* 日界：整片白——白的天、白的石頭、白的霧；月界：很深的藍和紫，燭火、門框、光點在暗處亮起來 */
+ function dimApply(m){ if(!DIM) return; const L=(a,b)=>a+(b-a)*m, D=DIM;
+  D.U.moon.value=m; scene.fog.color.setRGB(L(.88,.022),L(.91,.016),L(.95,.06)); scene.fog.density=L(.0013,.0017);
+  D.HL.color.setRGB(L(1,.4),L(1,.34),L(1,.78)); D.HL.groundColor.setRGB(L(.72,.06),L(.76,.04),L(.82,.14)); D.HL.intensity=L(1.15,.5);
+  D.L1.color.setRGB(L(1,.55),L(.99,.6),L(.97,1)); D.L1.intensity=L(1.3,.55); D.L2.color.setRGB(L(.85,.62),L(.88,.36),L(1,.95)); D.L2.intensity=L(.45,.4);
+  D.stone.color.setRGB(L(.84,.36),L(.86,.34),L(.9,.62)); D.frameM.color.setRGB(L(.5,.34),L(.56,.3),L(.64,.62)); D.wins.forEach(w=>{ w.color.setRGB(L(1,.42),L(1,.42),L(1,.7)); w.emissive.setRGB(L(0,.05),L(0,.045),L(0,.13)); });
+  D.lamps.material.opacity=L(.9,1); D.lamps.material.size=L(3.2,4.6); DUST.material.color.setRGB(L(1,.7),L(1,.65),L(1,1)); R.toneMappingExposure=L(1.05,1.0); }
  function reset(){ P.x=TRAIN[0]+4; P.y=6; P.z=TRAIN[2]-26; P.yaw=Math.PI; P.pitch=-.04; P.vx=P.vy=P.vz=0; P.bst=0; prevP=null; }
  /* ---------- 輸入（同其他 3D 場景） ---------- */
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if(e.code==='KeyM'&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -11926,7 +11951,7 @@ const BC3D=(()=>{
    const r=()=>{ tch[k]=0; }; b.addEventListener('pointerup',r); b.addEventListener('pointercancel',r); };
   hold(el.querySelector('.si-u'),'up'); hold(el.querySelector('.si-d'),'dn');
   el.querySelector('.si-pr').addEventListener('click',e=>{ e.stopPropagation(); if(near) fire(near); });
-  el.querySelector('.si-back').addEventListener('click',e=>{ e.stopPropagation(); back(); });
+  el.querySelector('.si-back').addEventListener('click',e=>{ e.stopPropagation(); back(); }); el.querySelector('.si-dim').addEventListener('click',e=>{ e.stopPropagation(); dimToggle(); });
   el.querySelector('.si-lbs').addEventListener('click',e=>{ const b=e.target.closest('[data-mk]'); if(!b) return; e.stopPropagation(); const m=marks.find(x=>x.id===b.dataset.mk); if(!m) return;
    if(m.dist<=m.reach*1.6) fire(m); else toast('再飛近一點，才碰得到。'); });
   cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -12049,10 +12074,14 @@ const BC3D=(()=>{
 `;
  /* 天空：照插畫——上面很亮的白，往下變成淡藍、再變成灰藍的霧（沒有太陽，光從四面八方來） */
  const SKYVS=`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
- const SKYFS=`varying vec3 vD; uniform float t;
+ const SKYFS=`varying vec3 vD; uniform float t; uniform float moon;
   void main(){ vec3 d=normalize(vD); float h=d.y;
    vec3 c=mix(vec3(.62,.74,.86),vec3(.93,.97,1.02),smoothstep(-.05,.8,h)); c=mix(c,vec3(.42,.54,.68),smoothstep(0.,-.8,h));
    c+=vec3(.08,.07,.05)*pow(max(dot(d,normalize(vec3(.4,.8,-.3))),0.),6.);
+   vec3 w=mix(vec3(.86,.89,.94),vec3(1.06,1.07,1.08),smoothstep(-.05,.7,h)); w=mix(w,vec3(.74,.78,.85),smoothstep(0.,-.8,h)); c=mix(w,c,.25);   /* 日界：白 */
+   vec3 n=mix(vec3(.035,.016,.08),vec3(.005,.007,.025),smoothstep(.0,.6,h)); n=mix(n,vec3(.015,.012,.05),smoothstep(0.,-.8,h));   /* 月界：很深的藍和紫 */
+   n+=vec3(.12,.04,.2)*exp(-abs(h)*7.)*.3; vec3 g=floor(d*220.); float st=fract(sin(dot(g,vec3(12.9898,78.233,37.719)))*43758.5453); n+=vec3(.75,.75,1.)*step(.996,st)*smoothstep(.05,.5,h)*(.6+.4*sin(t*2.+st*50.));
+   c=mix(c,n,moon);
    gl_FragColor=vec4(c,1.); ${TAIL} }`;
  /* 窗格的貼圖（遠處的大樓） */
  function winTex(){ const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'); x.fillStyle='#a9bccf'; x.fillRect(0,0,256,256);
@@ -12062,14 +12091,15 @@ const BC3D=(()=>{
  function build(){ const T=T3; if(built) return; built=true;
   R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.0;
   R.domElement.className='si-cv'; scene=new T.Scene(); if(window.BC3D_TEST) window.BC3D_SCENE=scene; cam=new T.PerspectiveCamera(62,1,.4,20000);
-  const U={t:{value:0}};
+  const U={t:{value:0},moon:{value:0}};
   SKY=new T.Mesh(new T.SphereGeometry(9000,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:U,vertexShader:SKYVS,fragmentShader:SKYFS})); SKY.renderOrder=-10; SKY.frustumCulled=false; scene.add(SKY);
   scene.fog=new T.FogExp2(new T.Color(.62,.74,.86),.0013);
-  scene.add(new T.HemisphereLight(new T.Color(.86,.92,1),new T.Color(.38,.47,.6),1.05));
+  const HL=new T.HemisphereLight(new T.Color(.86,.92,1),new T.Color(.38,.47,.6),1.05); scene.add(HL);
   const L1=new T.DirectionalLight(new T.Color(1,.97,.92),1.35); L1.position.set(300,700,-200); scene.add(L1);
-  const L2=new T.DirectionalLight(new T.Color(.7,.8,1),.45); L2.position.set(-400,-200,300); scene.add(L2);   /* 下面也有一點光（這裡沒有真正的「下面」） */
+  const L2=new T.DirectionalLight(new T.Color(.7,.8,1),.45); L2.position.set(-400,-200,300); scene.add(L2); DIM={U,HL,L1,L2,wins:[],lamps:null};   /* 下面也有一點光（這裡沒有真正的「下面」） */
   const stone=new T.MeshStandardMaterial({color:new T.Color(.68,.75,.83),roughness:.88}), frameM=new T.MeshStandardMaterial({color:new T.Color(.36,.46,.58),roughness:.7}),
-   darkM=new T.MeshStandardMaterial({color:new T.Color(.13,.14,.18),roughness:.95}), glassM=new T.MeshStandardMaterial({color:new T.Color(.62,.78,.9),roughness:.1,metalness:.1,transparent:true,opacity:.28,side:T.DoubleSide,depthWrite:false});
+   darkM=new T.MeshStandardMaterial({color:new T.Color(.13,.14,.18),roughness:.95}), _d=(DIM.stone=null), glassM=new T.MeshStandardMaterial({color:new T.Color(.62,.78,.9),roughness:.1,metalness:.1,transparent:true,opacity:.28,side:T.DoubleSide,depthWrite:false});
+  DIM.stone=stone; DIM.frameM=frameM;
   let seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; };
   const addBox=(x,y,z,sx,sy,sz,m,solid,par)=>{ const b=new T.Mesh(new T.BoxGeometry(sx,sy,sz),m||stone); b.position.set(x,y,z); (par||scene).add(b); if(solid) BOX.push([x-sx/2,y-sy/2,z-sz/2,x+sx/2,y+sy/2,z+sz/2]); return b; };
   /* ---------- 月台與長廊 ---------- */
@@ -12087,7 +12117,7 @@ const BC3D=(()=>{
    /* 燈：每隔一根柱子一盞冷掉的燭火（暗廊沒有） */
    const lp=[]; for(let i=0;i<n;i+=2){ const z=CZ0-i*BAY; if(z>DARK[0]-8&&z<DARK[1]+8) continue; lp.push(-CW+.9,9,z, CW-.9,9,z); }
    const lg=new T.BufferGeometry(); lg.setAttribute('position',new T.Float32BufferAttribute(lp,3));
-   scene.add(new T.Points(lg,new T.PointsMaterial({map:glowTex(),color:new T.Color(1,.82,.55),size:3.2,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.9}))); }
+   DIM.lamps=new T.Points(lg,new T.PointsMaterial({map:glowTex(),color:new T.Color(1,.82,.55),size:3.2,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.9})); scene.add(DIM.lamps); }
   addBox(-CW,19.4,mid,1.2,1.2,LEN,stone); addBox(CW,19.4,mid,1.2,1.2,LEN,stone);
   /* 暗廊：封起來的一段，牆、天花板都是暗的 */
   { const dl=DARK[1]-DARK[0], dz=(DARK[0]+DARK[1])/2; addBox(-CW-.9,10,dz,1.2,22,dl,darkM,true); addBox(CW+.9,10,dz,1.2,22,dl,darkM,true); addBox(0,21.2,dz,CW*2+3,1.4,dl,darkM,true); addBox(0,.02,dz,CW*2,.1,dl,darkM);
@@ -12130,7 +12160,7 @@ const BC3D=(()=>{
     if(rnd()<.5){ const t=sx; sx=sz; sz=t; } addBox(x,y,z,sx,sy,sz,stone,true); } }
   /* 遠處的大樓：一整面一整面的窗 */
   { const wt=winTex(); for(let i=0;i<34;i++){ const a=i/34*6.283+rnd()*.12, r=820+rnd()*380, x=Math.cos(a)*r, z=-200+Math.sin(a)*r, w=60+rnd()*110, h=300+rnd()*700, d=60+rnd()*110, y=(rnd()-.5)*300;
-    const m=new T.MeshStandardMaterial({color:new T.Color(1,1,1),map:wt.clone(),roughness:.9}); m.map.repeat.set(Math.round(w/16),Math.round(h/16)); m.map.needsUpdate=true; addBox(x,y,z,w,h,d,m,true); } }
+    const m=new T.MeshStandardMaterial({color:new T.Color(1,1,1),map:wt.clone(),roughness:.9}); m.emissiveMap=m.map; DIM.wins.push(m); m.map.repeat.set(Math.round(w/16),Math.round(h/16)); m.map.needsUpdate=true; addBox(x,y,z,w,h,d,m,true); } }
   /* 一排一排浮著的拱廊（有的倒過來） */
   { const N=18, im=new T.InstancedMesh(new T.TorusGeometry(6,.6,6,18,Math.PI),stone,N*7), cl=new T.InstancedMesh(new T.BoxGeometry(1.2,10,1.2),stone,N*8), o=new T.Matrix4(), lm=new T.Matrix4(), q=new T.Quaternion(), e=new T.Euler();
    for(let i=0;i<N;i++){ const [x,y,z]=spot(90,640,420,20), R0=RX[(i*7+3)%6]; e.set(R0[0],Math.floor(rnd()*4)*Math.PI/2,R0[2]); q.setFromEuler(e); o.compose(new T.Vector3(x,y,z),q,new T.Vector3(1,1,1));
@@ -12185,7 +12215,7 @@ const BC3D=(()=>{
   { const tex=new T.TextureLoader().load('spirit-back-sheet.webp'); tex.colorSpace=T.SRGBColorSpace; tex.repeat.set(1/8,1/7); sheet=tex;
    spr=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); spr.scale.set(399/220*2.6,2.6,1); spr.renderOrder=5; scene.add(spr);
    const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.75,.85),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); spr.add(halo); halo.scale.set(1.4,2.5,1); }
-  build.U=U; }
+  build.U=U; U.moon.value=MOONT||0; }
  function updLife(dt){ const cx=cam.position.x, cy=cam.position.y, cz=cam.position.z;
   DUST.position.set(Math.round(cx/130)*130,Math.round(cy/80)*80,Math.round(cz/130)*130); DUST.rotation.y=T*.004;
   const o=new T3.Object3D(); PAPERS.forEach((p,i)=>{ const t=T*p.sp+p.ph; o.position.set(p.x+Math.sin(t)*6,p.y+Math.sin(t*.7)*3,p.z+Math.cos(t*.8)*6); o.rotation.set(t*1.3,t*.9,t*.5); o.updateMatrix(); PAPER.setMatrixAt(i,o.matrix); }); PAPER.instanceMatrix.needsUpdate=true;
@@ -12201,8 +12231,8 @@ const BC3D=(()=>{
   spr.material.rotation+=(clamp(-(P.vx*c-P.vz*s)*-.02,-.3,.3)-spr.material.rotation)*.1;
   build.U.t.value=T; R.render(scene,cam); }
  function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
-  try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updLife(dt); frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
- return { sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC,
+  try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updLife(dt); { const tg=MOONT||0; DIM.U.moon.value+=(tg-DIM.U.moon.value)*Math.min(1,dt*2); if(Math.abs(tg-DIM.U.moon.value)<.002) DIM.U.moon.value=tg; if(Math.abs(DIM.U.moon.value-moPrev)>1e-4){ moPrev=DIM.U.moon.value; dimApply(moPrev); } } frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
+ return { sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC, dimToggle:()=>dimToggle(), get dim(){ return {moon:DIM?DIM.U.moon.value:0,target:MOONT}; },
   get T(){ return T; }, get inDark(){ return inDark; }, TW, CZ1, DARK, STAIR_C, DESK_C, get boxes(){ return BOX.length; } };
 })();
 
