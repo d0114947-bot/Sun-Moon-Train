@@ -65,6 +65,29 @@ button{font:inherit;color:inherit}
 .hs.cta .mk::before,.hs.cta .mk::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:1px solid rgba(255,230,180,.8);animation:ripple 2.8s ease-out infinite}
 .hs.cta .mk::after{animation-delay:1.4s}
 @keyframes ripple{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+/* 熱點的樣子（電腦，有滑鼠）：畫面裡的物體不用發光圓點——平常不亮，滑鼠移上去，那一帶像被光照到一樣亮起來；第一次看到的很淡地呼吸。
+   手機沒有「移上去」，維持原本的光點（不然很難找）。名字都保留。 */
+@media (hover:hover) and (pointer:fine){
+ #scene .hs.gp:not(.st-locked):not(.stepcur):not(.hs-wake) .mk{border-color:transparent;background:none;box-shadow:none;animation:none;opacity:1;transform:none}
+ #scene .hs.gp:not(.st-locked):not(.stepcur):not(.hs-wake) .mk::after{content:none}
+ #scene .hs.gp:not(.st-locked):not(.stepcur):not(.hs-wake) .mk::before{content:"";position:absolute;left:50%;top:50%;width:var(--gw,118px);height:var(--gh,var(--gw,118px));margin:0;transform:translate(-50%,-50%);border-radius:50%;border:0;
+  background:radial-gradient(closest-side,rgba(255,246,220,.6),rgba(255,224,165,.26) 46%,rgba(255,214,150,.07) 75%,transparent 100%);mix-blend-mode:screen;box-shadow:none;opacity:0;transition:opacity .4s;animation:none;pointer-events:none}
+ #scene .hs.gp.wide{--gw:190px;--gh:100px}#scene .hs.gp.tall{--gw:96px;--gh:180px}#scene .hs.gp.round{--gw:132px}
+ #scene .hs.gp.st-important:not(.stepcur):not(.hs-wake) .mk::before{background:radial-gradient(closest-side,rgba(255,240,196,.62),rgba(255,210,130,.3) 46%,rgba(255,200,120,.08) 75%,transparent 100%);animation:gpbreath 3.6s ease-in-out infinite}
+ #scene .hs.gp:not(.st-locked):not(.stepcur):not(.hs-wake):hover .mk::before,#scene .hs.gp:not(.st-locked):not(.stepcur):not(.hs-wake):focus-visible .mk::before{opacity:1;animation:none}
+ #scene .hs.gp.st-done .lb{opacity:.6}
+ /* 有圖的（乘客、主角、植物）：圖本身在滑鼠移上去時亮起來 */
+ #scene .mote.sprite.st-normal .spr img,#scene .mote.sprite.st-done .spr img{transition:filter .35s}
+ #scene .mote.sprite:not(.hero-tree):not(.hero-whale):not(.hero-mist):not(.hero-moss):not(.hero-ice):hover .spr img{filter:drop-shadow(0 0 12px rgba(255,226,160,.95)) drop-shadow(0 0 3px rgba(255,240,200,.9)) drop-shadow(0 10px 14px rgba(70,60,110,.25))}
+ #scene .mote.sprite.st-important:not([class*="hero-"]) .spr img{animation:gpimg 3.6s ease-in-out infinite}
+ /* 主角的剪影／霧光：移上去時，輪廓透出光（保留原本的暗色或霧感） */
+ #scene .mote.sprite.hero-tree:hover .spr img{filter:brightness(.5) saturate(.6) contrast(1.1) drop-shadow(0 0 10px rgba(255,226,160,.9))}
+ #scene .mote.sprite.hero-whale:hover .spr img{filter:brightness(0) blur(1px) drop-shadow(0 0 10px rgba(200,215,255,.95));opacity:.68}
+ #scene .mote.sprite.hero-moss:hover .spr img{filter:brightness(.55) sepia(.35) hue-rotate(45deg) saturate(.9) drop-shadow(0 0 10px rgba(200,255,170,.9))}
+ #scene .mote.sprite.hero-mist:hover .spr img,#scene .mote.sprite.hero-ice:hover .spr img{opacity:1}
+}
+@keyframes gpbreath{0%,100%{opacity:.28}50%{opacity:.62}}
+@keyframes gpimg{0%,100%{filter:drop-shadow(0 0 5px rgba(255,220,150,.45)) drop-shadow(0 10px 14px rgba(70,60,110,.25))}50%{filter:drop-shadow(0 0 13px rgba(255,220,150,.9)) drop-shadow(0 10px 14px rgba(70,60,110,.25))}}
 .hsb{position:absolute;inset:-3px;border-radius:inherit;border:2px solid #fff3c8;box-shadow:0 0 14px rgba(255,230,170,.9);pointer-events:none;animation:hsburst .65s ease-out forwards}
 .orb .hsb{border-radius:50%}
 @keyframes hsburst{from{transform:scale(.7);opacity:1}to{transform:scale(2.8);opacity:0}}
@@ -9224,7 +9247,8 @@ function hsBtn(h,pano){ const st=hsState(h), sh=h.shape||'obj', nm=esc(hsName(h)
  if(h.readout) return `<div class="hs readout" ${attrs}><span class="ro-k">空間座標</span><span class="ro-v">${nm}</span></div>`;
  if(sh==='npc'&&h.sprite) return `<button class="mote sprite st-${st} ${h.cls||''} ${sb?'stepcur':''}" ${attrs} aria-label="${nm}">${sb}<span class="spr"><img src="${h.sprite}" alt="" draggable="false"></span><span class="lb">${nm}</span></button>`;
  if(sh==='npc') return `<button class="mote st-${st} ${h.cls||''} ${sb?'stepcur':''}" ${attrs} aria-label="${nm}">${sb}<span class="orb" style="background:${h.color()}"></span><span class="lb">${nm}</span></button>`;
- return `<button class="hs st-${st} ${sh==='obj'?'':sh} ${h.cls||''} ${sb?'stepcur':''} ${st==='locked'&&GROW_LOCK[h.id]&&!growOpen(h.id)?'lk-'+GROW_LOCK[h.id].k:''}" ${attrs} aria-label="${nm}${st==='locked'?'（尚未開啟）':''}">${sb}<span class="mk"></span><span class="lb">${nm}</span></button>`;
+ const gp=['obj','round','tall','wide'].includes(sh)&&!/\b(mic|rune-hs|cr-hs)\b/.test(h.cls||'')&&!/^out-(f\d|wild|hid)/.test(h.id)&&!(Object.getOwnPropertyDescriptor(h,'at')||{}).get?'gp':'';   /* 只有畫面裡真的畫著那個東西的；採集點、野外植物、隱藏的地方（位置會變，畫面上沒有畫）維持光點 */
+ return `<button class="hs st-${st} ${sh==='obj'?'':sh} ${h.cls||''} ${gp} ${sb?'stepcur':''} ${st==='locked'&&GROW_LOCK[h.id]&&!growOpen(h.id)?'lk-'+GROW_LOCK[h.id].k:''}" ${attrs} aria-label="${nm}${st==='locked'?'（尚未開啟）':''}">${sb}<span class="mk"></span><span class="lb">${nm}</span></button>`;
 }
 function stepClamp(){ const W=innerWidth; document.querySelectorAll('#scene .hs .step').forEach(el=>{ el.style.setProperty('--sx','0px'); el.classList.remove('below'); let r=el.getBoundingClientRect();
  if(r.top<60){ el.classList.add('below'); r=el.getBoundingClientRect(); } let sx=0; if(r.left<10) sx=10-r.left; else if(r.right>W-10) sx=W-10-r.right; if(sx) el.style.setProperty('--sx',Math.round(sx)+'px'); }); }
@@ -9960,13 +9984,14 @@ const SI3D=(()=>{
      m.sp=new T3.Sprite(new T3.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); m.sp.scale.set(5,4.2,1); m.sp.position.y=1.6; m.obj.add(m.sp); orb.scale.set(3,3,1); orb.position.y=-.4; } }
    const st=hsState(h); m.st=st; m.name=hsName(h); m.npc=npc; const A=anchor(h); m.A=A; m.reach=A.reach;
    if(!A.follow||!m.p) m.p=A.p.slice();
+   if(!m.gl&&typeof hsGlowMake==='function'){ m.gl=1; try{ hsGlowMake(T3,scene,m,h); }catch(e){ console.warn('hsGlow',e); } }
    m.lb.textContent=m.name; m.lb.classList.toggle('imp',st==='important'); m.lb.classList.toggle('done',st==='done'); m.lb.classList.toggle('back',h.id.startsWith('out-back'));
    const col=st==='important'?[1,.82,.45]:st==='done'?[.45,.42,.6]:[.75,.7,1]; m.orb.material.color.setRGB(...col); }
  }
  function updMarks(dt){ const W=el.clientWidth, H=el.clientHeight, v=new T3.Vector3(); let best=null;
   for(const m of marks){ if(m.A&&m.A.follow){ const A=anchor({id:m.id}); for(let k=0;k<3;k++) m.p[k]+=(A.p[k]-m.p[k])*(1-Math.exp(-dt*2.5)); }
    m.obj.position.set(m.p[0],m.p[1]+Math.sin(T*1.3+m.p[0])*.4,m.p[2]); m.orb.material.opacity=.75+.25*Math.sin(T*2+m.p[2]);
-   m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt);
+   m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);   /* 主角：飛近了才浮出名字 */
    m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
    const score=m.dist+(m.A&&m.A.follow?14:0);   /* 同行的乘客一直在旁邊：其他東西優先 */
@@ -10519,13 +10544,14 @@ const RR3D=(()=>{
      m.sp=new T3.Sprite(new T3.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); m.sp.scale.set(5,4.2,1); m.sp.position.y=1.6; m.obj.add(m.sp); orb.scale.set(3,3,1); orb.position.y=-.4; } }
    const st=hsState(h); m.st=st; m.name=hsName(h); m.npc=npc; const A=anchor(h); m.A=A; m.reach=A.reach;
    if(!A.follow||!m.p) m.p=A.p.slice();
+   if(!m.gl&&typeof hsGlowMake==='function'){ m.gl=1; try{ hsGlowMake(T3,scene,m,h); }catch(e){ console.warn('hsGlow',e); } }
    m.lb.textContent=m.name; m.lb.classList.toggle('imp',st==='important'); m.lb.classList.toggle('done',st==='done'); m.lb.classList.toggle('back',h.id.startsWith('out-back'));
    const col=st==='important'?[1,.82,.45]:st==='done'?[.45,.42,.6]:[.75,.7,1]; m.orb.material.color.setRGB(...col); }
  }
  function updMarks(dt){ const W=el.clientWidth, H=el.clientHeight, v=new T3.Vector3(); let best=null;
   for(const m of marks){ if(m.A&&m.A.follow){ const A=anchor({id:m.id}); for(let k=0;k<3;k++) m.p[k]+=(A.p[k]-m.p[k])*(1-Math.exp(-dt*2.5)); }
    m.obj.position.set(m.p[0],m.p[1]+Math.sin(T*1.3+m.p[0])*.4,m.p[2]); m.orb.material.opacity=.75+.25*Math.sin(T*2+m.p[2]);
-   m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt);
+   m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);   /* 主角：飛近了才浮出名字 */
    m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
    const score=m.dist+(m.A&&m.A.follow?14:0);   /* 同行的乘客一直在旁邊：其他東西優先 */
@@ -10650,7 +10676,7 @@ const RR3D=(()=>{
     for(let k=0;k<n-1;k++) for(let i=0;i<NW;i++){ const a=b0+k*(NW+1)+i; idx.push(a,a+1,a+NW+2,a,a+NW+2,a+NW+1); } acc=0; };
    add(0); if(both) add(1);
    const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx);
-   const m=new T.Mesh(g,FALLM); m.renderOrder=2; scene.add(m); };
+   const m=new T.Mesh(g,FALLM); m.renderOrder=2; m.userData.hsgFor='out-falls-rr'; scene.add(m); };
   L.falls.forEach(f=>{ const pts=[]; for(let k=0;k<=14;k++){ const t=k/14; pts.push(new T.Vector3(f[0],f[1]+(f[3]-f[1])*t,f[2]+(f[4]-f[2])*t-10-Math.sin(t*Math.PI)*4)); } ribbon(pts,f[5]*1.2); });   /* 往前挪一點，貼著斷崖、不會埋進岩壁 */
   L.streams.forEach(s=>ribbon(s.map(p=>new T.Vector3(p[0],p[1],p[2])),9,true));
   /* 瀑布腳下被往上吸起的水霧 */
@@ -10674,7 +10700,7 @@ const RR3D=(()=>{
    const sg=new T.BufferGeometry(); sg.setAttribute('position',new T.Float32BufferAttribute(sp,3)); sg.setIndex(si); sg.computeVertexNormals();
    { const a=sg.attributes.position, u=new Float32Array(a.count*2); for(let i=0;i<a.count;i++){ u[i*2]=a.getX(i)/30; u[i*2+1]=a.getZ(i)/30; } sg.setAttribute('uv',new T.BufferAttribute(u,2)); }
    if(sg.attributes.normal.getY(0)>0){ sg.index.array.reverse(); sg.computeVertexNormals(); }
-   const soil=new T.Mesh(sg,mSoil); soil.position.set(I.x,I.y,I.z); scene.add(soil); I.mesh=[rock,soil]; });
+   const soil=new T.Mesh(sg,mSoil); soil.position.set(I.x,I.y,I.z); scene.add(soil); I.mesh=[rock,soil]; rock.userData.hsgFor=soil.userData.hsgFor='out-inv-rr'; });
   L.trunk.forEach(t=>{ const inv=t[5], m=new T.Mesh(new T.CylinderGeometry(inv?t[4]*.5:t[4]*.28,inv?t[4]*.22:t[4]*.5,t[3],10,4),bark); m.position.set(t[0],t[1],t[2]); scene.add(m); });
   L.can.forEach((c,i)=>{ const g=new T.IcosahedronGeometry(c[3],3), a=g.attributes.position; for(let k=0;k<a.count;k++){ const x=a.getX(k), y=a.getY(k), z=a.getZ(k), w=1+.14*Math.sin(x*.9+i)*Math.cos(z*.8)+.08*Math.sin(y*1.7); a.setXYZ(k,x*w,y*w,z*w); } g.computeVertexNormals();
    const m=new T.Mesh(g,leaf); m.position.set(c[0],c[1],c[2]); m.scale.y=c[4]; scene.add(m); });
@@ -10690,7 +10716,7 @@ const RR3D=(()=>{
     const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
     const grp=new T.Group(); grp.add(new T.Mesh(g,petal)); const c=new T.Mesh(new T.SphereGeometry(.22*s,12,8),core); c.position.y=.35*s; grp.add(c);
     const gl=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.9,.65),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.45})); gl.position.y=.6*s; gl.scale.setScalar(s*3.2); grp.add(gl);
-    grp.position.set(l[0],l[1]-.3*s,l[2]); scene.add(grp); LILY.push({g:grp,ph:n*1.37}); }); }
+    grp.position.set(l[0],l[1]-.3*s,l[2]); grp.userData.hsgFor='out-lily-rr'; scene.add(grp); LILY.push({g:grp,ph:n*1.37}); }); }
   /* ---------- 從地面升起的雨、往上飄的花瓣（跟著精靈，永遠在身邊） ---------- */
   { const N=5000, p=new Float32Array(N*3), ph=new Float32Array(N); for(let i=0;i<N;i++){ p[i*3]=(Math.random()-.5)*240; p[i*3+1]=Math.random(); p[i*3+2]=(Math.random()-.5)*240; ph[i]=Math.random(); }
    const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(p,3)); g.setAttribute('ph',new T.BufferAttribute(ph,1));
@@ -11252,12 +11278,13 @@ const TRS3D=(()=>{
      m.sp=new T3.Sprite(new T3.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); m.sp.scale.set(5,4.2,1); m.sp.position.y=1.6; m.obj.add(m.sp); orb.scale.set(3,3,1); orb.position.y=-.4; } }
    const st=hsState(h); m.st=st; m.name=hsName(h); m.npc=npc; const A=anchor(h); m.A=A; m.reach=A.reach;
    if(!A.follow||!m.p) m.p=A.p.slice();
+   if(!m.gl&&typeof hsGlowMake==='function'){ m.gl=1; try{ hsGlowMake(T3,scene,m,h); }catch(e){ console.warn('hsGlow',e); } }
    m.lb.textContent=m.name; m.lb.classList.toggle('imp',st==='important'); m.lb.classList.toggle('done',st==='done'); m.lb.classList.toggle('back',h.id.startsWith('out-back'));
    m.orb.material.color.setRGB(...(st==='important'?[1,.82,.45]:st==='done'?[.45,.42,.6]:[.75,.7,1])); } }
  function updMarks(dt){ const W=el.clientWidth, H=el.clientHeight, v=new T3.Vector3(); let best=null;
   for(const m of marks){ if(m.A&&m.A.follow){ const A=anchor({id:m.id}); for(let k=0;k<3;k++) m.p[k]+=(A.p[k]-m.p[k])*(1-Math.exp(-dt*2.5)); }
    m.obj.position.set(m.p[0],m.p[1]+Math.sin(T*1.3+m.p[0])*.4,m.p[2]); m.orb.material.opacity=.75+.25*Math.sin(T*2+m.p[2]);
-   m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt);
+   m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);   /* 主角：飛近了才浮出名字 */
    m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
    const score=m.dist+(m.A&&m.A.follow?14:0); if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
@@ -11447,7 +11474,7 @@ const TRS3D=(()=>{
     for(let i=0;i<NX;i++) for(let k=0;k<NP-1;k++){ const a=i*NP+k; idx.push(a,a+NP,a+NP+1,a,a+NP+1,a+1); }
     const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
     const grp=new T.Group(); grp.position.set(w.x,0,w.z); grp.rotation.y=w.yaw; scene.add(grp);
-    const m=new T.Mesh(g,wm); m.renderOrder=3; grp.add(m);
+    const m=new T.Mesh(g,wm); m.renderOrder=3; grp.add(m); if(wi===1) m.userData.hsgFor='out-wave-trs';
     /* 記憶 */
     const mg=new T.Group(); mg.position.set(0,24*H,-8*H); mg.scale.setScalar(H); grp.add(mg); let sd=wi*7+3; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
     const box=(x,y,z,sx,sy,sz,mm)=>{ const b=new T.Mesh(new T.BoxGeometry(sx,sy,sz),mm||memM); b.position.set(x,y,z); mg.add(b); return b; };
@@ -11456,7 +11483,7 @@ const TRS3D=(()=>{
     if(w.kind==='clock'){ const Rr=7; for(const rr of [Rr,Rr*.9]) mg.add(new T.Mesh(new T.TorusGeometry(rr,.18,4,64),memM)); for(let i=0;i<12;i++){ const a=i/12*Math.PI*2, b=box(Math.cos(a)*Rr*.8,Math.sin(a)*Rr*.8,0,Rr*.12,.3,.3); b.rotation.z=a; }
      const h1=box(0,0,.3,.4,Rr*.7,.3); h1.geometry.translate(0,Rr*.35,0); h1.position.set(0,0,.3); h1.rotation.z=.9; const h2=box(0,0,.4,.6,Rr*.45,.3); h2.geometry.translate(0,Rr*.22,0); h2.position.set(0,0,.4); h2.rotation.z=-1.6; mg.userData.hands=[h1,h2]; }
     if(w.kind==='train'){ for(let c=0;c<5;c++){ const x=14-c*7.4; box(x,-4,0,7,1.8,1.4,memT); const r=new T.Mesh(new T.CylinderGeometry(.7,.7,7,10,1,false,0,Math.PI),memT); r.rotation.set(0,0,Math.PI/2); r.position.set(x,-3,0); mg.add(r); } box(-24,-5.2,0,60,.15,.3,memT); }
-    w.mg=mg; }); }
+    if(wi===0) mg.userData.hsgFor='out-train-trs'; w.mg=mg; }); }
   /* ---------- 燈塔岩＋燈塔＋旋轉的光束 ---------- */
   { const rm=new T.MeshStandardMaterial({color:new T.Color(.17,.15,.22),roughness:.9,flatShading:true,envMapIntensity:.4});
    rm.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
@@ -11467,7 +11494,7 @@ const TRS3D=(()=>{
     g.computeVertexNormals(); const m=new T.Mesh(g,rm); m.position.set(r[0],r[1],r[2]); m.scale.set(r[3],r[4],r[5]); scene.add(m); });
    const stripe=new T.CanvasTexture((()=>{ const c=document.createElement('canvas'); c.width=4; c.height=64; const x=c.getContext('2d'); for(let i=0;i<8;i++){ x.fillStyle=i%2?'#2e2440':'#c8c0d0'; x.fillRect(0,i*8,4,8); } return c; })()); stripe.colorSpace=T.SRGBColorSpace;
    const twm=new T.MeshStandardMaterial({map:stripe,roughness:.55});
-   const cyl=(r1,r2,h,y,m,s)=>{ const c=new T.Mesh(new T.CylinderGeometry(r2,r1,h,s||24),m); c.position.set(LH.x,y+h/2,LH.z); scene.add(c); return c; };
+   const cyl=(r1,r2,h,y,m,s)=>{ const c=new T.Mesh(new T.CylinderGeometry(r2,r1,h,s||24),m); c.position.set(LH.x,y+h/2,LH.z); c.userData.hsgFor='out-lh-trs'; scene.add(c); return c; };
    cyl(6.5,4.2,30,LH.base,twm); cyl(6.2,6.2,1,LH.base+30,new T.MeshStandardMaterial({color:new T.Color(.2,.16,.28),metalness:.6,roughness:.4}));
    cyl(3.6,3.6,5,LH.base+31,new T.MeshBasicMaterial({color:new T.Color(1.2,.95,.65)}),12);
    cyl(4.6,.3,5,LH.base+36,new T.MeshStandardMaterial({color:new T.Color(.14,.1,.2),metalness:.6,roughness:.35}),12);
@@ -13460,6 +13487,51 @@ DRAGON_LORE.forEach(x=>{ const o=x.need, n=(CHAP.find(c=>(c.lore||[]).includes(x
      第四章 苔淵巨靈——一座長滿苔蘚與蕨葉的小山，靠近時站起來
      第六章 霜憶晶絡——浪尖上一團旋轉的冰霧，裡面隱約有牠的身形
    ===================================================================== */
+/* =====================================================================
+   熱點的樣子（3D）：有圖的、場景裡真的有那個東西的，不再用發光的圓點
+   ・有圖的（長成的植物……）：圖本身在背後透出光
+   ・場景裡的物體（燈塔、停住的浪、瀑布、倒懸的森林……）：整個物體的邊緣亮起來（大的東西只亮邊，不整片變亮）
+   ・平常不亮；飛近、或滑鼠移到名字上才亮；第一次看到／有新東西的，會很淡地呼吸
+   ・沒有圖、也不是一個物體的（閃著微光的東西、隱藏的地方、晶體縫隙……）：保留原本的光點，不然很難找
+   ===================================================================== */
+const HSG_OBJ={
+ 'out-crystal':{R:26,max:45}, 'out-river':{none:1},
+ 'out-falls-rr':{R:70,max:320,k:.8}, 'out-inv-rr':{R:90,max:280,k:.45,big:1}, 'out-lily-rr':{R:10,max:22,k:1.5},
+ 'out-lh-trs':{R:70,max:180,k:1.4}, 'out-wave-trs':{R:45,max:140,k:.8,big:1}, 'out-train-trs':{R:45,max:140,k:1.6}, 'out-rift-trs':{R:140,max:420,aura:1}};
+const HSG_V='varying vec3 vN; varying vec3 vV; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }';
+const HSG_F='uniform float u; uniform vec3 c; varying vec3 vN; varying vec3 vV; void main(){ float f=1.0-abs(dot(normalize(vN),normalize(vV))); float r=pow(f,2.0)*1.9+0.14; gl_FragColor=vec4(c*r*u,1.0); }';
+function hsGlowMake(T,scene,m,h){ m.obj.userData.isMark=1; if(m.hv) return;
+ if(m.sp){ m.orb.visible=false;   /* 有圖的：圖的背後透出光 */
+  const halo=new T.Sprite(new T.SpriteMaterial({map:m.orb.material.map,color:new T.Color(1,.86,.58),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));
+  halo.position.copy(m.sp.position); halo.scale.set(8,8,1); halo.renderOrder=-1; m.obj.add(halo); m.glow={halo,v:0}; return; }
+ const C=HSG_OBJ[h.id]; if(!C) return;   /* 不在名單上的：保留光點 */
+ m.orb.visible=false; if(C.none){ m.glow={v:0}; return; }
+ const p=new T.Vector3(m.p[0],m.p[1],m.p[2]), out=[]; scene.updateMatrixWorld(true);
+ /* 場景裡標好「這就是那個東西」的：挑離熱點最近的那一個（燈塔的幾段、倒懸島的岩和土會一起亮） */
+ const roots=[]; if(!C.aura) scene.traverse(o=>{ if(o.userData&&o.userData.hsgFor===h.id){ const b=new T.Box3().setFromObject(o), c=b.getCenter(new T.Vector3()); roots.push([c.distanceTo(p),o]); } });
+ if(roots.length){ roots.sort((a,b)=>a[0]-b[0]); const lim=roots[0][0]+C.R*.5;
+  roots.filter(r=>r[0]<=lim).forEach(([,r])=>r.traverse(o=>{ if(o.isMesh&&!o.isInstancedMesh&&!o.userData.hsg&&o.geometry&&o.geometry.attributes.normal) out.push([0,o]); })); }
+ else if(!C.aura) scene.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||o.userData.hsg||!o.geometry||!o.geometry.attributes.normal) return;
+  for(let a=o;a;a=a.parent) if(a.userData&&a.userData.isMark) return;
+  const mt=Array.isArray(o.material)?o.material[0]:o.material; if(!mt||mt.isShaderMaterial||mt.blending===T.AdditiveBlending||mt.isSpriteMaterial) return;
+  const g=o.geometry; if(!g.boundingSphere) g.computeBoundingSphere(); const bs=g.boundingSphere; if(!bs||!isFinite(bs.radius)) return;
+  const c=bs.center.clone().applyMatrix4(o.matrixWorld), r=bs.radius*o.matrixWorld.getMaxScaleOnAxis(); if(r>C.max||r<.4) return;
+  if(c.distanceTo(p)<r+C.R) out.push([c.distanceTo(p),o]); });
+ out.sort((a,b)=>a[0]-b[0]);
+ const mat=new T.ShaderMaterial({uniforms:{u:{value:0},c:{value:new T.Color(1,.84,.55)}},vertexShader:HSG_V,fragmentShader:HSG_F,blending:T.AdditiveBlending,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ out.slice(0,40).forEach(([,o])=>{ const ov=new T.Mesh(o.geometry,mat); ov.userData.hsg=1; ov.renderOrder=(o.renderOrder||0)+1; ov.frustumCulled=o.frustumCulled; o.add(ov); });
+ if(!out.length){   /* 找不到單獨的物體（例如整片雨）：在那一帶透出一片柔光 */
+  const aura=new T.Sprite(new T.SpriteMaterial({map:m.orb.material.map,color:new T.Color(1,.86,.6),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:0})); aura.scale.set(C.R*1.4,C.R*1.4,1); m.obj.add(aura); m.glow={halo:aura,v:0,k:.5}; return; }
+ let halo=null; if(!C.big){   /* 小一點的東西：再加一層貼著它大小的柔光，看起來像整個在發光；大的（整座島、整道浪）只亮邊 */
+  const b=new T.Box3(); out.slice(0,40).forEach(([,o])=>b.expandByObject(o)); const c=b.getCenter(new T.Vector3()), sz=b.getSize(new T.Vector3());
+  halo=new T.Sprite(new T.SpriteMaterial({map:m.orb.material.map,color:new T.Color(1,.84,.55),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));
+  halo.position.set(c.x-m.p[0],c.y-m.p[1],c.z-m.p[2]); halo.scale.set(Math.max(sz.x,sz.z)*1.9+4,sz.y*1.5+4,1); m.obj.add(halo); }
+ m.glow={mat,halo,v:0,n:Math.min(40,out.length),k:C.k||1,hk:.38}; }
+function hsGlowTick(m,t,dt){ const G=m.glow; if(!G) return;
+ const near=Math.max(0,Math.min(1,1-(m.dist-m.reach)/(m.reach*2.5+25))), hov=m.lb&&m.lb.matches&&m.lb.matches(':hover')?1:0;
+ const tg=Math.max(m.st==='important'?.32+.18*Math.sin(t*1.7):0,near,hov); G.v+=(tg-G.v)*Math.min(1,dt*4);
+ if(G.halo) G.halo.material.opacity=G.v*(G.hk||G.k||.9); if(G.mat) G.mat.uniforms.u.value=G.v*(G.k||1); }
+
 const HERO_VIS={1:{img:'treeling.webp',ar:342/760,cls:'hero-tree'},2:{img:'skywhale.webp',ar:380/218,cls:'hero-whale'},3:{img:'sirenora.webp',ar:883/328,cls:'hero-mist'},
  4:{img:'titan.webp',ar:340/300,cls:'hero-moss'},6:{img:'mnemo.webp',ar:308/857,cls:'hero-ice'}};
 const heroNumOf=id=>{ const m=/^out-hero(\d)-/.exec(id); return m?+m[1]:0; };
