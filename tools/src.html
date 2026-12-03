@@ -11969,7 +11969,7 @@ const BC3D=(()=>{
  let PNT=undefined, T3=null, R=null, scene=null, cam=null, ready=false, failed=false, loading=null, el=null, raf=0, last=0, T=0, built=false;
  const P={x:0,y:0,z:0,yaw:Math.PI,pitch:-.05,vx:0,vy:0,vz:0,bst:0};
  const keys={}, tch={mx:0,mz:0,up:0,dn:0}; let drag=null, touchUI=false, marks=[], mkT=0, near=null, warnT=-99, spr=null, sheet=null;
- let MOONT=null, moPrev=-1, DIM=null, FOXD=null, SKY=null, BOX=[], DUST=null, PAPER=null, PAPERS=[], PULSE=[], PORTAL=[], twCool=0, prevP=null, inDark=false, darkSaid=false, SEA2=null;
+ let MOONT=null, moPrev=-1, DIM=null, BCDIR=null, FOXD=null, SKY=null, BOX=[], DUST=null, PAPER=null, PAPERS=[], PULSE=[], PORTAL=[], twCool=0, prevP=null, inDark=false, darkSaid=false, SEA2=null;
  const want=()=>!failed&&!!SL3D_URL&&(!navigator.webdriver||!!window.BC3D_TEST);
  const here=()=>RUNNING&&state&&state.currentPhase==='outside'&&state.currentLocation===LOC;
  const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -11990,11 +11990,11 @@ const BC3D=(()=>{
  function dimToggle(){ if(blocked()) return; MOONT=MOONT?0:1; dimLabel(); toast(MOONT?'月光漫進迴廊……石頭變成很深的藍，門框裡亮起紫色的光。':'白色的光回來了。迴廊又變得好亮、好安靜。'); }
  /* 日界：整片白——白的天、白的石頭、白的霧；月界：很深的藍和紫，燭火、門框、光點在暗處亮起來 */
  function dimApply(m){ if(!DIM) return; const L=(a,b)=>a+(b-a)*m, D=DIM;
-  D.U.moon.value=m; scene.fog.color.setRGB(L(.88,.022),L(.91,.016),L(.95,.06)); scene.fog.density=L(.0013,.0017);
-  D.HL.color.setRGB(L(1,.4),L(1,.34),L(1,.78)); D.HL.groundColor.setRGB(L(.72,.06),L(.76,.04),L(.82,.14)); D.HL.intensity=L(1.15,.5);
-  D.L1.color.setRGB(L(1,.55),L(.99,.6),L(.97,1)); D.L1.intensity=L(1.3,.55); D.L2.color.setRGB(L(.85,.62),L(.88,.36),L(1,.95)); D.L2.intensity=L(.45,.4);
+  D.U.moon.value=m; scene.fog.color.setRGB(L(.88,.022),L(.91,.016),L(.95,.06)); scene.fog.density=L(.0009,.0017);
+  D.HL.color.setRGB(L(1,.4),L(1,.34),L(1,.78)); D.HL.groundColor.setRGB(L(.5,.06),L(.54,.04),L(.6,.14)); D.HL.intensity=L(.62,.5);
+  D.L1.color.setRGB(L(1,.55),L(.99,.6),L(.97,1)); D.L1.intensity=L(2.7,.75); D.L2.color.setRGB(L(.85,.62),L(.88,.36),L(1,.95)); D.L2.intensity=L(.45,.4);
   D.stone.color.setRGB(L(.84,.36),L(.86,.34),L(.9,.62)); D.frameM.color.setRGB(L(.5,.34),L(.56,.3),L(.64,.62)); D.wins.forEach(w=>{ w.color.setRGB(L(1,.42),L(1,.42),L(1,.7)); w.emissive.setRGB(L(0,.05),L(0,.045),L(0,.13)); });
-  D.lamps.material.opacity=L(.9,1); D.lamps.material.size=L(3.2,4.6); DUST.material.color.setRGB(L(1,.7),L(1,.65),L(1,1)); R.toneMappingExposure=L(1.05,1.0); }
+  D.lamps.material.opacity=L(.9,1); D.lamps.material.size=L(3.2,4.6); DUST.material.color.setRGB(L(1,.7),L(1,.65),L(1,1)); R.toneMappingExposure=L(.92,.95); }
  function reset(){ P.x=TRAIN[0]+4; P.y=6; P.z=TRAIN[2]-26; P.yaw=Math.PI; P.pitch=-.04; P.vx=P.vy=P.vz=0; P.bst=0; prevP=null; }
  /* ---------- 輸入（同其他 3D 場景） ---------- */
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
@@ -12151,17 +12151,26 @@ const BC3D=(()=>{
   const t=new T3.CanvasTexture(c); t.wrapS=t.wrapT=T3.RepeatWrapping; t.colorSpace=T3.SRGBColorSpace; return t; }
  /* ---------- 建場景 ---------- */
  function build(){ const T=T3; if(built) return; built=true;
-  R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.0;
+  R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.0; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap;
   R.domElement.className='si-cv'; scene=new T.Scene(); if(window.BC3D_TEST) window.BC3D_SCENE=scene; cam=new T.PerspectiveCamera(62,1,.4,20000);
   const U={t:{value:0},moon:{value:0}};
   SKY=new T.Mesh(new T.SphereGeometry(9000,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,fog:false,uniforms:U,vertexShader:SKYVS,fragmentShader:SKYFS})); SKY.renderOrder=-10; SKY.frustumCulled=false; scene.add(SKY);
   scene.fog=new T.FogExp2(new T.Color(.62,.74,.86),.0013);
   const HL=new T.HemisphereLight(new T.Color(.86,.92,1),new T.Color(.38,.47,.6),1.05); scene.add(HL);
-  const L1=new T.DirectionalLight(new T.Color(1,.97,.92),1.35); L1.position.set(300,700,-200); scene.add(L1);
+  const L1=new T.DirectionalLight(new T.Color(1,.97,.92),1.35); L1.position.set(300,700,-200); scene.add(L1); scene.add(L1.target);
+   /* 陰影：拱門、柱子、樓梯、浮著的建築都會投影，範圍跟著玩家 */
+   L1.castShadow=true; L1.shadow.mapSize.set(2048,2048); { const c=L1.shadow.camera; c.left=-150; c.right=150; c.top=150; c.bottom=-150; c.near=20; c.far=2500; } L1.shadow.bias=-.001; L1.shadow.normalBias=1.2; L1.shadow.radius=2.5; BCDIR=new T.Vector3(300,700,-200).normalize();
   const L2=new T.DirectionalLight(new T.Color(.7,.8,1),.45); L2.position.set(-400,-200,300); scene.add(L2); DIM={U,HL,L1,L2,wins:[],lamps:null};   /* 下面也有一點光（這裡沒有真正的「下面」） */
   const stone=new T.MeshStandardMaterial({color:new T.Color(.68,.75,.83),roughness:.88}), frameM=new T.MeshStandardMaterial({color:new T.Color(.36,.46,.58),roughness:.7}),
    darkM=new T.MeshStandardMaterial({color:new T.Color(.13,.14,.18),roughness:.95}), _d=(DIM.stone=null), glassM=new T.MeshStandardMaterial({color:new T.Color(.62,.78,.9),roughness:.1,metalness:.1,transparent:true,opacity:.28,side:T.DoubleSide,depthWrite:false});
   DIM.stone=stone; DIM.frameM=frameM;
+  /* 石頭的質感：白色的石膏／大理石——細細的斑駁、淡淡的石紋、粗糙度有變化；不再是一張白紙 */
+  const STONEFX=(m,amt)=>{ m.onBeforeCompile=sh=>{ const N='float bh(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); } float bn(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(bh(i),bh(i+vec3(1,0,0)),f.x),mix(bh(i+vec3(0,1,0)),bh(i+vec3(1,1,0)),f.x),f.y),mix(mix(bh(i+vec3(0,0,1)),bh(i+vec3(1,0,1)),f.x),mix(bh(i+vec3(0,1,1)),bh(i+vec3(1,1,1)),f.x),f.y),f.z); }';
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSq;').replace('#include <begin_vertex>','#include <begin_vertex>\n { vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n#endif\n vSq=(modelMatrix*wq).xyz; }');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vSq;\n'+N)
+     .replace('#include <color_fragment>','#include <color_fragment>\n { float a=bn(vSq*.35)*.5+bn(vSq*1.1)*.3+bn(vSq*3.7)*.2, v=abs(sin(vSq.x*.07+vSq.y*.11+bn(vSq*.18)*6.)); v=pow(1.-v,14.); diffuseColor.rgb*=(1.-'+amt+')+'+amt+'*1.6*a; diffuseColor.rgb*=1.-v*.12; }')
+     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor-.25*bn(vSq*.9),.3,1.);'); }; };
+  STONEFX(stone,'.16'); STONEFX(frameM,'.12');
   let seed=7; const rnd=()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; };
   const addBox=(x,y,z,sx,sy,sz,m,solid,par)=>{ const b=new T.Mesh(new T.BoxGeometry(sx,sy,sz),m||stone); b.position.set(x,y,z); (par||scene).add(b); if(solid) BOX.push([x-sx/2,y-sy/2,z-sz/2,x+sx/2,y+sy/2,z+sz/2]); return b; };
   /* ---------- 月台與長廊 ---------- */
@@ -12277,6 +12286,7 @@ const BC3D=(()=>{
   { const tex=new T.TextureLoader().load('spirit-back-sheet.webp'); tex.colorSpace=T.SRGBColorSpace; tex.repeat.set(1/8,1/7); sheet=tex;
    spr=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); spr.scale.set(399/220*2.6,2.6,1); spr.renderOrder=5; scene.add(spr);
    const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.75,.85),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); spr.add(halo); halo.scale.set(1.4,2.5,1); }
+  scene.traverse(o=>{ if(!o.isMesh||!o.material||Array.isArray(o.material)||!o.material.isMeshStandardMaterial) return; o.receiveShadow=true; if(!o.material.transparent) o.castShadow=true; });   /* 陰影 */
   build.U=U; U.moon.value=MOONT||0; }
  function updLife(dt){ const cx=cam.position.x, cy=cam.position.y, cz=cam.position.z;
   DUST.position.set(Math.round(cx/130)*130,Math.round(cy/80)*80,Math.round(cz/130)*130); DUST.rotation.y=T*.004;
@@ -12289,9 +12299,10 @@ const BC3D=(()=>{
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD);
   cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20);
   cam.fov=62+8*P.bst; cam.updateProjectionMatrix(); SKY.position.copy(cam.position);
+  if(BCDIR&&DIM){ const L1=DIM.L1, sx=Math.round(P.x/4)*4, sy=Math.round(P.y/4)*4, sz=Math.round(P.z/4)*4; L1.target.position.set(sx,sy,sz); L1.position.set(sx+BCDIR.x*1200,sy+BCDIR.y*1200,sz+BCDIR.z*1200); L1.target.updateMatrixWorld(); }   /* 陰影範圍跟著玩家 */
   spr.position.set(P.x,P.y+Math.sin(T*2)*.15,P.z); const k=Math.floor(T*10)%52; sheet.offset.set((k%8)/8,1-(Math.floor(k/8)+1)/7);
   spr.material.rotation+=(clamp(-(P.vx*c-P.vz*s)*-.02,-.3,.3)-spr.material.rotation)*.1;
-  build.U.t.value=T; if(PNT===undefined) PNT=PAINT3D.make(T3,R,scene,cam,{bloom:.15,radius:.4,th:1.2,sat:1.06,con:1.1,vig:.24,hi:[.0,.01,.03],lo:[.88,.94,1.06]},{bloom:.6,radius:.65,th:.7,sat:1.18,con:1.06,vig:.38,hi:[.03,.0,.06],lo:[.85,.8,1.14]}); if(PNT){ PNT.set((DIM?DIM.U.moon.value:0)); PNT.render(W,H,DPR); } else R.render(scene,cam); }
+  build.U.t.value=T; if(PNT===undefined) PNT=PAINT3D.make(T3,R,scene,cam,{bloom:.1,radius:.4,th:1.3,sat:1.04,con:1.14,vig:.26,hi:[.0,.01,.03],lo:[.88,.94,1.04]},{bloom:.36,radius:.55,th:.92,sat:1.15,con:1.1,vig:.38,hi:[.03,.0,.06],lo:[.85,.8,1.14]}); if(PNT){ PNT.set((DIM?DIM.U.moon.value:0)); PNT.render(W,H,DPR); } else R.render(scene,cam); }
  function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
   try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updLife(dt); { const tg=MOONT||0; DIM.U.moon.value+=(tg-DIM.U.moon.value)*Math.min(1,dt*2); if(Math.abs(tg-DIM.U.moon.value)<.002) DIM.U.moon.value=tg; if(Math.abs(DIM.U.moon.value-moPrev)>1e-4){ moPrev=DIM.U.moon.value; dimApply(moPrev); } } frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
  return { sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC, dimToggle:()=>dimToggle(), get dim(){ return {moon:DIM?DIM.U.moon.value:0,target:MOONT}; },
