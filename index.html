@@ -10216,13 +10216,52 @@ const SI3D=(()=>{
     s.position.set(c[0],c[1]+c[5]*.5,c[2]); s.scale.setScalar(c[5]*2.4); scene.add(s); });
    /* 晶體也是光源（加進燈的候選） */
    for(let i=0;i<L.cry.length;i+=4){ const c=L.cry[i]; CRYL.push({x:c[0],y:c[1]+c[5]*.6,z:c[2],c:[.6,.4,1],p:1.4}); } }
-  /* 樹：樹皮用岩石貼圖，樹冠是會微微發光的藍綠 */
-  { const bark=new T.MeshStandardMaterial({map:TX.rock[0],normalMap:TX.rock[1],color:new T.Color(.55,.42,.38),roughness:.9}),
-    leaf=new T.MeshStandardMaterial({map:TX.moss[0],normalMap:TX.moss[1],color:new T.Color(.32,.5,.5),roughness:.9,emissive:new T.Color(.03,.12,.15),emissiveIntensity:.6});
-   whiten(bark,[.97,.95,.92],.55,1.4); whiten(leaf,[.95,.97,1],.75,1.2); MMreg(leaf,{e:[.25,.27,.32]});   /* 日界：白色的樹、銀白的樹冠 */
-   L.trunk.forEach(t=>{ const m=new T.Mesh(new T.CylinderGeometry(t[4]*.25,t[4]*.5,t[3],10,4),bark); m.position.set(t[0],t[1],t[2]); scene.add(m); });
-   L.can.forEach((c,i)=>{ const g=new T.IcosahedronGeometry(c[3],3), a=g.attributes.position; for(let k=0;k<a.count;k++){ const x=a.getX(k), y=a.getY(k), z=a.getZ(k), w=1+.12*Math.sin(x*1.3+i)*Math.cos(z*1.1)+.08*Math.sin(y*2.1); a.setXYZ(k,x*w,y*w,z*w); } g.computeVertexNormals();
-    const m=new T.Mesh(g,leaf); m.position.set(c[0],c[1],c[2]); m.scale.y=c[4]; scene.add(m); }); }
+  /* 樹：真實的樹皮（縱向的裂紋、凹凸）、會彎的樹幹＋往上分出的枝幹、樹冠是一叢叢的葉片（不是一顆球），葉子會投下斑駁的影子 */
+  { const TS2=512, mk=()=>{ const c=document.createElement('canvas'); c.width=c.height=TS2; return c; };
+   /* 樹皮：先算高度（縱向的裂溝＋塊狀的樹皮片），再轉成顏色貼圖和法線貼圖 */
+   let sd=29; const rr=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+   const H=new Float32Array(TS2*TS2), ph=[...Array(24)].map(()=>rr()*6.28);
+   for(let y=0;y<TS2;y++) for(let x=0;x<TS2;x++){ const u=x/TS2, v=y/TS2;
+    let w=u*14+Math.sin(v*6.28*2+ph[0])*.35+Math.sin(v*6.28*5+ph[1])*.15;   /* 裂溝稍微彎來彎去 */
+    const f=Math.abs(Math.sin(w*Math.PI)), plate=Math.sin(v*6.28*9+Math.floor(w)*2.3+ph[2])*.5+.5;
+    H[y*TS2+x]=Math.pow(f,.35)*(.75+.25*plate)+(rr()-.5)*.12; }
+   const cB=mk(), xB=cB.getContext('2d'), iB=xB.createImageData(TS2,TS2), cN=mk(), xN=cN.getContext('2d'), iN=xN.createImageData(TS2,TS2);
+   for(let y=0;y<TS2;y++) for(let x=0;x<TS2;x++){ const k=y*TS2+x, h=H[k], hx=H[y*TS2+(x+1)%TS2]-H[y*TS2+(x+TS2-1)%TS2], hy=H[((y+1)%TS2)*TS2+x]-H[((y+TS2-1)%TS2)*TS2+x];
+    const g=.28+.72*h; iB.data[k*4]=118*g+18; iB.data[k*4+1]=100*g+14; iB.data[k*4+2]=86*g+12; iB.data[k*4+3]=255;
+    const nx=-hx*3, ny=-hy*3, nl=Math.hypot(nx,ny,1); iN.data[k*4]=(nx/nl*.5+.5)*255; iN.data[k*4+1]=(ny/nl*.5+.5)*255; iN.data[k*4+2]=(1/nl*.5+.5)*255; iN.data[k*4+3]=255; }
+   xB.putImageData(iB,0,0); xN.putImageData(iN,0,0);
+   const tB=new T.CanvasTexture(cB), tN=new T.CanvasTexture(cN); tB.colorSpace=T.SRGBColorSpace; [tB,tN].forEach(t=>{ t.wrapS=t.wrapT=T.RepeatWrapping; t.repeat.set(2,3); t.anisotropy=8; });
+   /* 葉片：一張貼圖上畫一小叢有葉脈的葉子（透明底） */
+   const cL=mk(), xL=cL.getContext('2d');
+   for(let i=0;i<46;i++){ const cx=TS2*(.18+rr()*.64), cy=TS2*(.18+rr()*.64), L2=TS2*(.09+rr()*.06), W2=L2*.42, an=rr()*6.28, sh=.65+rr()*.45;
+    xL.save(); xL.translate(cx,cy); xL.rotate(an); const gr=xL.createLinearGradient(0,-W2,0,W2); gr.addColorStop(0,`rgb(${110*sh|0},${150*sh|0},${120*sh|0})`); gr.addColorStop(1,`rgb(${70*sh|0},${105*sh|0},${88*sh|0})`);
+    xL.fillStyle=gr; xL.beginPath(); xL.moveTo(-L2*.5,0); xL.quadraticCurveTo(0,-W2,L2*.5,0); xL.quadraticCurveTo(0,W2,-L2*.5,0); xL.fill();
+    xL.strokeStyle=`rgba(210,230,215,.35)`; xL.lineWidth=1.4; xL.beginPath(); xL.moveTo(-L2*.5,0); xL.lineTo(L2*.48,0); xL.stroke(); xL.restore(); }
+   const tL=new T.CanvasTexture(cL); tL.colorSpace=T.SRGBColorSpace; tL.anisotropy=8;
+   const bark=new T.MeshStandardMaterial({map:tB,normalMap:tN,normalScale:new T.Vector2(2.4,2.4),color:new T.Color(.82,.72,.68),roughness:.93}),
+    leaf=new T.MeshStandardMaterial({map:tL,alphaTest:.45,side:T.DoubleSide,color:new T.Color(.62,.95,.95),roughness:.75,emissive:new T.Color(.03,.12,.15),emissiveIntensity:.6}),
+    inner=new T.MeshStandardMaterial({color:new T.Color(.1,.2,.22),roughness:.95,emissive:new T.Color(.01,.04,.05)});
+   whiten(bark,[.9,.88,.85],.3,1.35); whiten(leaf,[.95,.97,1],.6,1.1); MMreg(leaf,{e:[.25,.27,.32]}); whiten(inner,[.42,.44,.47],.35,.55);   /* 日界：白色的樹、銀白的樹冠 */
+   /* 樹幹：表面有凹凸、整根微微彎；再往樹冠分出幾根枝幹 */
+   const trunkG=(r0,r1,h,bend,seed)=>{ const g=new T.CylinderGeometry(r1,r0,h,16,10,true), a=g.attributes.position;
+    for(let k=0;k<a.count;k++){ let x=a.getX(k), y=a.getY(k), z=a.getZ(k); const q=(y/h)+.5, an=Math.atan2(z,x), bump=1+.07*Math.sin(an*5+seed)+.05*Math.sin(an*9+q*7+seed*2)+(q<.12?(.12-q)*2.2*(.5+.5*Math.sin(an*4+seed)):0);   /* 根部張開 */
+     x*=bump; z*=bump; x+=Math.sin(q*2.2+seed)*bend*q*q; z+=Math.cos(q*1.7+seed)*bend*.6*q*q; a.setXYZ(k,x,y,z); }
+    g.computeVertexNormals(); return g; };
+   L.trunk.forEach((t,i)=>{ const m=new T.Mesh(trunkG(t[4]*.5,t[4]*.25,t[3],t[3]*.06,i*1.7),bark); m.position.set(t[0],t[1],t[2]); scene.add(m);
+    const top=t[1]+t[3]*.5, nb=4+(i%3);
+    for(let j=0;j<nb;j++){ const bl=t[3]*(.32+rr()*.2), br=t[4]*(.09+rr()*.05), bg=trunkG(br*1.6,br*.5,bl,bl*.05,i+j), bm=new T.Mesh(bg,bark), an=j/nb*6.28+rr()*.6, tilt=.55+rr()*.45;
+     bm.position.set(t[0]+Math.cos(an)*Math.sin(tilt)*bl*.5,top-t[3]*(.08+rr()*.12)+Math.cos(tilt)*bl*.5,t[2]+Math.sin(an)*Math.sin(tilt)*bl*.5);
+     bm.rotation.set(0,-an,0); bm.rotateZ(-tilt); scene.add(bm); } });
+   /* 樹冠：分成 4–6 團大小不一的葉叢（輪廓不規則），每團裡面有一顆小的暗芯擋住後面的天空，外面是一片片朝外的葉叢 */
+   const NPER=340, cardG=new T.PlaneGeometry(1,1), IMc=new T.InstancedMesh(cardG,leaf,L.can.length*NPER), o=new T.Object3D(); let k2=0;
+   L.can.forEach((c,i)=>{ const nl=4+Math.floor(rr()*3), lobes=[];
+    for(let q=0;q<nl;q++){ const an=q/nl*6.28+rr()*.8, d=c[3]*(q===0?0:.42+rr()*.2), lr=c[3]*(q===0?.62:.42+rr()*.16);
+     lobes.push([c[0]+Math.cos(an)*d,c[1]+(q===0?c[3]*c[4]*.25:(rr()-.35)*c[3]*c[4]*.6),c[2]+Math.sin(an)*d,lr]); }
+    lobes.forEach(l=>{ const core=new T.Mesh(new T.IcosahedronGeometry(l[3]*.4,2),inner); core.position.set(l[0],l[1],l[2]); core.scale.y=c[4]*1.2; scene.add(core); });
+    for(let j=0;j<NPER;j++){ const l=lobes[Math.floor(rr()*nl)]; let u=rr()*2-1, th=rr()*6.28, rad=.35+.65*Math.sqrt(rr()); const sx=Math.sqrt(1-u*u)*Math.cos(th), sz=Math.sqrt(1-u*u)*Math.sin(th);
+     const px=l[0]+sx*l[3]*rad, py=l[1]+u*l[3]*c[4]*1.2*rad, pz=l[2]+sz*l[3]*rad;
+     o.position.set(px,py,pz); o.lookAt(px+sx,py+u*.6+.3,pz+sz); o.rotateZ(rr()*6.28); o.rotateX((rr()-.5)*.9); o.scale.setScalar(l[3]*(.42+rr()*.3)); o.updateMatrix(); IMc.setMatrixAt(k2++,o.matrix); } });
+   IMc.count=k2; IMc.castShadow=true; IMc.receiveShadow=true; scene.add(IMc); }
   /* 發光的小花（主島） */
   { const N=L.flw.length, p=new Float32Array(N*3); L.flw.forEach((f,i)=>{ p[i*3]=f[0]; p[i*3+1]=MAIN.y+topH(MAIN,f[0]-MAIN.x,f[1]-MAIN.z)+.7; p[i*3+2]=f[1]; });
    const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(p,3));
