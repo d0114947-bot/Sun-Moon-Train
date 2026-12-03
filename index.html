@@ -10054,7 +10054,7 @@ const SI3D=(()=>{
   if(!L._lift){ L._lift=1; const lift=(x,y,z)=>{ for(const I of ISL){ const dx=x-I.x, dz=z-I.z; if(y>I.y-25&&y<I.y+I.r*1.6&&Math.hypot(dx,dz)<radAt(I,dx,dz)*1.03) return topH(I,dx,dz); } return 0; };
    L.cry.forEach(c=>{ c[1]+=lift(c[0],c[1],c[2]); }); L.trunk.forEach(t=>{ const h=lift(t[0],t[1]-t[3]/2,t[2]); t[1]+=h; t.h=h; });
    L.can.forEach(c=>{ c[1]+=lift(c[0],c[1],c[2]); }); L.fall.forEach(f=>{ const h=lift(f[0],f[1],f[2]); f[1]+=h; f[5]+=h; }); }
-  R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.1;
+  R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.0; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap;
   R.domElement.className='si-cv'; scene=new T.Scene(); if(window.SI3D_TEST) window.SI3D_SCENE=scene; cam=new T.PerspectiveCamera(62,1,.5,60000);
   /* ---------- 程式產生的材質貼圖（可無縫重複）：顏色＋凹凸（法線） ---------- */
   const TX=(()=>{ const hsh=(x,y,s)=>{ let h=(x*374761393+y*668265263+s*1442695041)|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967296; };
@@ -10076,24 +10076,33 @@ const SI3D=(()=>{
    const moss=make(512,(u,v)=>{ const n=fbm(u*16,v*16,16,5,21), tuft=fbm(u*48,v*48,48,3,31), sp=hsh(Math.floor(u*512),Math.floor(v*512),5)>.9975?1:0;
     const h=n*.6+tuft*.4, c=[18+30*n+10*tuft+170*sp, 42+48*n+26*tuft+190*sp, 38+34*n+18*tuft+230*sp]; return {h,c}; },6);
    return {rock,moss}; })();
-  /* ---------- 天空：浮島有自己的大氣層（不是太空的黑），地平線帶著淡紫粉的光，頭頂才看得到一點星星 ---------- */
+  /* ---------- 天空：真正的太空——全黑的底、滿天大小顏色不同的星、一條銀河（帶暗色的塵埃帶）、淡淡的星雲；日界看得到一顆沒有大氣散射的太陽 ---------- */
   const SKYFS=`varying vec3 vD; uniform float t; uniform float sun; ${NOISE}
-    float stars(vec3 d,float sc,float th){ vec3 p=d*sc, i=floor(p); float h=h31(i); if(h<th) return 0.;
-     vec3 o=vec3(h31(i+7.1),h31(i+3.7),h31(i+1.3))*.6+.2; float r=length(fract(p)-o); return smoothstep(.22,0.,r)*(.55+.45*sin(t*(1.+h*3.)+h*40.)); }
-    void main(){ vec3 d=normalize(vD); float h=d.y;
-     vec3 zen=vec3(.012,.012,.05), mid=vec3(.07,.045,.17), hor=vec3(.3,.19,.4), low=vec3(.1,.06,.19);
-     vec3 col=h>0.?mix(hor,mix(mid,zen,smoothstep(.22,.85,h)),smoothstep(0.,.22,h)):mix(hor,low,smoothstep(0.,-.3,h));
-     col+=vec3(.03,.12,.14)*exp(-abs(h-.05)*16.);                     /* 地平線上一道淡青的光 */
-     float cl=vn3(vec3(d.x*2.6+t*.003,d.y*11.,d.z*2.6))*.6+vn3(d*8.+vec3(t*.006,0.,0.))*.4;
-     float cm=smoothstep(.52,.8,cl)*smoothstep(-.12,.06,h)*(1.-smoothstep(.3,.55,h));
-     col=mix(col,vec3(.72,.52,.78),cm*.35);                            /* 一條條很薄的雲 */
-     col+=vec3(.9,.9,1.)*(stars(d,240.,.94)*1.2+stars(d,100.,.98)*1.8)*smoothstep(.25,.75,h);
-     if(sun>.001){   /* 日界：奇幻的白——珍珠白的天、地平線一圈淡淡的虹彩、柔柔的白日光、白色的薄雲 */
-      vec3 dz=vec3(.5,.62,.93), dm=vec3(.82,.86,.98), dh=vec3(1.,.97,.95), dl=vec3(.78,.78,.9);
-      vec3 dc=h>0.?mix(dh,mix(dm,dz,smoothstep(.25,.95,h)),smoothstep(0.,.25,h)):mix(dh,dl,smoothstep(0.,-.3,h));
-      dc+=((.5+.5*cos(6.2832*(h*2.5+d.x*.4+vec3(0.,.33,.67)+t*.006)))-.5)*.22*exp(-abs(h-.1)*4.);   /* 淡淡的虹彩 */
-      vec3 sd=normalize(vec3(-.35,.55,.76)); float sdt=max(dot(d,sd),0.); dc+=vec3(1.,.98,.95)*(pow(sdt,300.)*3.+pow(sdt,10.)*.25);
-      dc=mix(dc,vec3(1.),cm*.6); dc+=vec3(1.)*stars(d,90.,.985)*.5*smoothstep(.3,.8,h);
+    float fbmS(vec3 p){ float a=.5, s=0.; for(int i=0;i<5;i++){ s+=a*vn3(p); p=p*2.07+vec3(1.7,9.2,3.1); a*=.5; } return s; }
+    /* 一層星：每格最多一顆；th 越高越稀；亮度分佈成冪次（少數很亮、多數很暗）；顏色依溫度從橘紅到藍白 */
+    vec3 starL(vec3 d,float sc,float th,float pw){ vec3 p=d*sc, i=floor(p); float h=h31(i); if(h<th) return vec3(0.);
+     vec3 o=vec3(h31(i+7.1),h31(i+3.7),h31(i+1.3))*.7+.15; float r=length(fract(p)-o);
+     float m=pow((h-th)/(1.-th),pw), tw=.85+.15*sin(t*(.7+h*2.)+h*60.); float k=h31(i+5.5);
+     vec3 c=k<.12?vec3(1.,.62,.42):k<.3?vec3(1.,.85,.66):k<.75?vec3(1.,.97,.93):vec3(.72,.82,1.);
+     return c*m*tw*(smoothstep(.09,0.,r)+smoothstep(.3,0.,r)*.12); }
+    void main(){ vec3 d=normalize(vD);
+     /* 銀河：斜斜跨過天空的一條光帶 */
+     vec3 gn=normalize(vec3(.32,.88,-.35)); float gl=dot(d,gn), band=exp(-gl*gl*38.), core=exp(-gl*gl*160.);
+     float cl=fbmS(d*4.2), cl2=fbmS(d*11.+3.), dust=smoothstep(.45,.72,fbmS(d*7.3+9.))*exp(-gl*gl*90.);
+     vec3 col=vec3(.0015,.0018,.004);
+     vec3 mw=mix(vec3(.16,.15,.2),vec3(.42,.36,.3),core)*band*(.35+.9*cl)*(.6+.5*cl2);
+     mw*=1.-dust*.85;   /* 暗色的塵埃帶把銀河切開 */
+     col+=mw*.55;
+     /* 星雲：幾團很淡的紅紫／青色氣體 */
+     float nb=smoothstep(.55,.85,fbmS(d*2.3+17.)), nb2=smoothstep(.6,.88,fbmS(d*3.1-5.));
+     col+=vec3(.32,.06,.16)*nb*.22+vec3(.05,.18,.24)*nb2*.16+vec3(.2,.08,.32)*nb*nb2*.3;
+     /* 星：四層，越接近銀河越密 */
+     float dens=band*.06;
+     col+=starL(d,900.,.86-dens,6.)*1.1+starL(d,420.,.92-dens*.5,4.)*1.6+starL(d,160.,.975,3.)*2.4+starL(d,60.,.993,2.)*4.;
+     if(sun>.001){   /* 日界：太陽——小小一顆、很亮，沒有大氣所以天還是黑的；旁邊一圈淡淡的日冕 */
+      vec3 sd=normalize(vec3(410.,570.,710.)); float sdt=max(dot(d,sd),0.);
+      vec3 dc=col*mix(1.,.55,smoothstep(.9,1.,sdt));   /* 靠近太陽的星被光蓋掉一點 */
+      dc+=vec3(1.,.97,.92)*(smoothstep(.99955,.99975,sdt)*30.+pow(sdt,900.)*1.6+pow(sdt,90.)*.07+pow(sdt,12.)*.01);
       col=mix(col,dc,sun); }
      gl_FragColor=vec4(col,1.); ${TAIL} }`;
   const SKYVS=`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
@@ -10102,17 +10111,19 @@ const SI3D=(()=>{
   /* 環境光反射：用同一片天空，讓岩石、晶體、列車映出大氣的顏色 */
   { const es=new T.Scene(); es.add(new T.Mesh(new T.SphereGeometry(40,48,24),new T.ShaderMaterial({side:T.BackSide,uniforms:{t:{value:3},sun:{value:0}},vertexShader:SKYVS,fragmentShader:SKYFS})));
    const pm=new T.PMREMGenerator(R); scene.environment=pm.fromScene(es,.02,.1,100).texture; scene.environmentIntensity=.55; }
-  scene.fog=new T.FogExp2(new T.Color(.19,.12,.28),.00012);           /* 遠處的島淡進大氣裡 */
+  scene.fog=new T.FogExp2(new T.Color(.02,.018,.04),.00006);           /* 太空裡幾乎沒有霧：遠處的島只淡淡地暗下去 */
   /* 漩渦星系：隔著大氣，淡淡的 */
   { const g=L.galaxy, m=new T.Mesh(new T.PlaneGeometry(g[1],g[1]),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:U,
     vertexShader:`varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader:`varying vec2 vU; uniform float t; ${NOISE}
      uniform float sun; void main(){ vec2 c=vU-.5; float r=length(c), a=atan(c.y,c.x); float arm=pow(.5+.5*sin(a*2.+log(r+.001)*4.+t*.01),3.);
       float fall=pow(max(1.-r*2.,0.),2.5), core=pow(max(1.-r*2.,0.),14.); float v=(arm*fall+core)*(.6+.6*vn(vU*40.));
-      vec3 col=mix(vec3(.3,.16,.55),vec3(1.,.9,.85),clamp(v*1.3,0.,1.))*v*.8*(1.-sun*.85); gl_FragColor=vec4(col,1.); ${TAIL} }`}));
+      vec3 col=mix(vec3(.3,.16,.55),vec3(1.,.9,.85),clamp(v*1.3,0.,1.))*v*.7*(1.-sun*.5); gl_FragColor=vec4(col,1.); ${TAIL} }`}));
    m.position.set(...g[0]); m.lookAt(L.start[0],L.start[1]+400,L.start[2]); m.rotateZ(.4); scene.add(m); }
   /* 光：大氣散射的柔光＋星河從下方的反照；島上真正的亮光來自會發光的植物（下面） */
-  const s1=LT1=new T.DirectionalLight(new T.Color(.78,.7,1),.9); s1.position.set(410,570,710); scene.add(s1);
+  const s1=LT1=new T.DirectionalLight(new T.Color(.78,.7,1),.9); s1.position.set(410,570,710); scene.add(s1); scene.add(s1.target);
+  /* 陰影：太空的光很硬，陰影很深；範圍跟著玩家 */
+  s1.castShadow=true; s1.shadow.mapSize.set(2048,2048); { const c=s1.shadow.camera; c.left=-220; c.right=220; c.top=220; c.bottom=-220; c.near=50; c.far=4000; } s1.shadow.bias=-.0012; s1.shadow.normalBias=2.2; s1.shadow.radius=2.5; SIDIR=new T.Vector3(410,570,710).normalize();
   const s2=LT2=new T.DirectionalLight(new T.Color(.9,.72,1),1.3); s2.position.set(-100,-1000,150); scene.add(s2);
   scene.add(LTH=new T.HemisphereLight(new T.Color(.42,.32,.62),new T.Color(.3,.18,.42),.5));
   /* ---------- 浮島：細一點的網格、岩層貼圖、凹凸起伏 ---------- */
@@ -10122,7 +10133,7 @@ const SI3D=(()=>{
    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSlope; uniform sampler2D rockMap; uniform float sunU;')
     .replace('#include <map_fragment>','vec4 gC=texture2D(map,vMapUv), rC=texture2D(rockMap,vMapUv*3.); diffuseColor*=mix(rC*1.1,gC,smoothstep(.55,.8,vSlope)); float lu=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.96,1.)*(.8+1.2*lu),sunU);'); };
   const mRock=new T.MeshStandardMaterial({map:TX.rock[0],normalMap:TX.rock[1],normalScale:new T.Vector2(1.6,1.6),roughness:.9,metalness:0,envMapIntensity:.5,flatShading:true});
-  whiten(mRock,[.95,.94,.98],.62,1.5);   /* 日界：白色大理石般的斷崖 */
+  whiten(mRock,[.8,.79,.83],.36,1.25);   /* 日界：白色大理石般的斷崖 */
   { const w0=mRock.onBeforeCompile; mRock.onBeforeCompile=sh=>{ w0(sh);   /* 日界：岩層上淡淡的珠光——隨角度、隨岩層一條條變色（貝母那樣） */
     sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`{ vec3 Vd=normalize(vViewPosition); float fr=pow(1.-abs(dot(normal,Vd)),1.6);
      float hu=fract(vMapUv.y*.12+dot(normal,vec3(.35,.6,.25))*.35+fr*.45); vec3 ir=.5+.5*cos(6.2832*(hu+vec3(0.,.33,.67))); vec3 pl=mix(vec3(1.),ir,.42);
@@ -10351,8 +10362,9 @@ const SI3D=(()=>{
   { const tex=new T.TextureLoader().load('assets/spirit-back-sheet.webp'); tex.colorSpace=T.SRGBColorSpace; tex.repeat.set(1/8,1/7); sheet=tex;
    spr=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); spr.scale.set(399/220*2.6,2.6,1); spr.renderOrder=5; scene.add(spr);
    const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.75,.85),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); spr.add(halo); halo.scale.set(1.4,2.5,1); }
+  scene.traverse(o=>{ if(!o.isMesh||!o.material||Array.isArray(o.material)||!o.material.isMeshStandardMaterial) return; o.receiveShadow=true; if(!o.material.transparent) o.castShadow=true; });   /* 陰影 */
  }
- let SKY=null, PLANTS3D=[], PL=[], CRYL=[], plT=0, MM=[], LT1=null, LT2=null, LTH=null, SUNT=null, suPrev=-1, ZGREF=null, ZOOM=[], ZOOC=null;
+ let SIDIR=null, SKY=null, PLANTS3D=[], PL=[], CRYL=[], plT=0, MM=[], LT1=null, LT2=null, LTH=null, SUNT=null, suPrev=-1, ZGREF=null, ZOOM=[], ZOOC=null;
  /* ---------- 日界／月界切換 ---------- */
  /* 日界：把材質依亮度轉成白色（保留紋理的明暗） */
  function whiten(m,c,lo,k){ m.onBeforeCompile=sh=>{ sh.uniforms.sunU=U.sun; sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float sunU;').replace('#include <map_fragment>','#include <map_fragment>\nfloat lu=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3('+c.join(',')+')*('+lo+'+'+k+'*lu),sunU);'); }; }
@@ -10361,11 +10373,11 @@ const SI3D=(()=>{
   MM.forEach(({m,c0,e0,ei0,o})=>{ if(o.c) m.color.setRGB(lp(c0.r,o.c[0]),lp(c0.g,o.c[1]),lp(c0.b,o.c[2])); if(o.e&&e0) m.emissive.setRGB(lp(e0.r,o.e[0]),lp(e0.g,o.e[1]),lp(e0.b,o.e[2])); if(o.ei!=null) m.emissiveIntensity=lp(ei0,o.ei); });
   if(!ZOOC&&ZGREF){ ZOOC=[]; const seen=new Set(); ZGREF.traverse(o=>{ const m=o.material; if(m&&m.color&&!seen.has(m)){ seen.add(m); ZOOC.push({m,c0:m.color.clone()}); } }); }
   if(ZOOC) ZOOC.forEach(({m,c0})=>m.color.setRGB(lp(c0.r,c0.r*.25+.78),lp(c0.g,c0.g*.25+.78),lp(c0.b,c0.b*.25+.8)));   /* 日界的生物：白白的，只留一點原本的顏色 */
-  scene.fog.color.setRGB(lp(.19,.86),lp(.12,.88),lp(.28,.97)); scene.fog.density=lp(.00012,.00007);
-  if(LT1){ LT1.color.setRGB(lp(.78,1),lp(.7,.97),lp(1,.92)); LT1.intensity=lp(.9,3.2); }
-  if(LT2){ LT2.color.setRGB(lp(.9,.9),lp(.72,.92),lp(1,1)); LT2.intensity=lp(1.3,.6); }
-  if(LTH){ LTH.color.setRGB(lp(.42,1),lp(.32,1),lp(.62,1)); LTH.groundColor.setRGB(lp(.3,.6),lp(.18,.6),lp(.42,.64)); LTH.intensity=lp(.5,1.05); }
-  scene.environmentIntensity=lp(.55,.18); }
+  scene.fog.color.setRGB(lp(.02,.03),lp(.018,.032),lp(.04,.05)); scene.fog.density=lp(.00006,.00005); R.toneMappingExposure=lp(1.0,.92);
+  if(LT1){ LT1.color.setRGB(lp(.78,1),lp(.7,.97),lp(1,.92)); LT1.intensity=lp(.9,2.7); }
+  if(LT2){ LT2.color.setRGB(lp(.9,.5),lp(.72,.55),lp(1,.75)); LT2.intensity=lp(1.3,.25); }
+  if(LTH){ LTH.color.setRGB(lp(.42,1),lp(.32,1),lp(.62,1)); LTH.groundColor.setRGB(lp(.3,.2),lp(.18,.2),lp(.42,.26)); LTH.intensity=lp(.5,.32); }   /* 太空沒有天光：日界的補光很弱，暗面是真的暗 */
+  scene.environmentIntensity=lp(.55,.12); }
  function dimLabel(){ const b=el&&el.querySelector('.si-dim'); if(b) b.innerHTML=`<b class="${SUNT?'on':''}">☀ 日界</b><b class="${SUNT?'':'on'}">☾ 月界</b>`; }
  function dimToggle(){ if(blocked()) return; SUNT=SUNT?0:1; dimLabel(); toast(SUNT?'白色的日光漫過浮島……星河變得好安靜。':'月光回來了，星星一顆一顆亮起來。'); } const VEIL={t:U.t,pp:{value:{x:0,y:0,z:0}}};
  /* 植物的燈：挑離精靈最近的幾群，讓它們真的照亮周圍的島 */
@@ -10378,6 +10390,7 @@ const SI3D=(()=>{
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20);
   cam.fov=62+8*P.bst; cam.updateProjectionMatrix(); SKY.position.copy(cam.position); VEIL.pp.value=spr?spr.position:VEIL.pp.value;
+  if(SIDIR&&LT1){ const sx=Math.round(P.x/4)*4, sy=Math.round(P.y/4)*4, sz=Math.round(P.z/4)*4; LT1.target.position.set(sx,sy,sz); LT1.position.set(sx+SIDIR.x*1500,sy+SIDIR.y*1500,sz+SIDIR.z*1500); LT1.target.updateMatrixWorld(); }   /* 陰影範圍跟著玩家 */
   spr.position.set(P.x,P.y+Math.sin(T*2)*.15,P.z); const k=Math.floor(T*10)%52; sheet.offset.set((k%8)/8,1-(Math.floor(k/8)+1)/7);
   spr.material.rotation+=(clamp(-(P.vx*c-P.vz*s)*-.02,-.3,.3)-spr.material.rotation)*.1;
   U.t.value=T; const pulse=.5+.5*Math.sin(T*2*Math.PI/14); crysM.forEach((m,i)=>m.emissiveIntensity=.7+1.3*(i?1-pulse:pulse));   /* 晶體：吸收星光，再慢慢吐出 */
@@ -10386,7 +10399,7 @@ const SI3D=(()=>{
   { const dtF=Math.min(.1,Math.max(0,T-lastFT)); lastFT=T; updZoo(dtF);
    U.sun.value+=(SUNT-U.sun.value)*Math.min(1,dtF*2); if(Math.abs(SUNT-U.sun.value)<.002) U.sun.value=SUNT;
    if(Math.abs(U.sun.value-suPrev)>1e-4){ suPrev=U.sun.value; dimApply(U.sun.value); } }
-  if(PNT===undefined) PNT=PAINT3D.make(T3,R,scene,cam,{bloom:.15,radius:.4,th:1.25,sat:1.16,con:1.08,vig:.26,hi:[.03,.02,-.01],lo:[.88,.84,1.08]},{bloom:.5,radius:.6,th:.85,sat:1.2,con:1.08,vig:.34,hi:[.04,.02,.05],lo:[.86,.8,1.12]}); if(PNT){ PNT.set(1-U.sun.value); PNT.render(W,H,DPR); } else R.render(scene,cam); }
+  if(PNT===undefined) PNT=PAINT3D.make(T3,R,scene,cam,{bloom:.14,radius:.4,th:1.3,sat:1.08,con:1.12,vig:.3,hi:[.02,.02,0.],lo:[.92,.92,1.04]},{bloom:.34,radius:.55,th:1.,sat:1.15,con:1.1,vig:.34,hi:[.04,.02,.05],lo:[.86,.82,1.1]}); if(PNT){ PNT.set(1-U.sun.value); PNT.render(W,H,DPR); } else R.render(scene,cam); }
  function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
   try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); }   /* 熱點每 0.4 秒（實際時間）同步一次；剛打開時立刻同步 */ updMarks(dt); frame(); }catch(e){ console.error(e); failed=true; close(); } }
  return { sync, on:()=>!!el, _jumpSoon(){ ZOO.forEach(w=>{ if(w.kind==='gaz') w.jT=0; }); }, dimToggle:()=>dimToggle(), get dim(){ return {sun:U.sun.value,target:SUNT}; }, maxTop:()=>Math.max(...ISL.map(I=>{ let m=0; for(let k=0;k<=20;k++) for(let j=0;j<12;j++){ const a=j/12*6.28, q=k/20, rr=radAt(I,Math.cos(a)*100,-Math.sin(a)*100)*q; m=Math.max(m,topH(I,Math.cos(a)*rr,-Math.sin(a)*rr)); } return I.y+m; })), get zoo(){ return {gaz:ZOO.filter(w=>w.kind==='gaz').map(w=>[w.x,w.y,w.z,!!w.jump]),hop:ZOO.filter(w=>w.kind==='hop').length,flock:FLOCK.length,dfly:DFLY.length,rays:RAYS.length,debris:DEBRIS.length,kinds:[...new Set(ISL.map(I=>I.kind))]}; }, topY:(i,x,z)=>topY(ISL[i],x,z), get ISLS(){ return ISL.map(I=>[I.x,I.y,I.z,I.r,I.kind]); }, get dbg(){ return {mkT,T,raf,last,marks:marks.length,near:near&&near.id}; }, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC };
