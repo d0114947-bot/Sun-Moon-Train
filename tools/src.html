@@ -11233,9 +11233,9 @@ const TRS3D=(()=>{
  function dimLabel(){ const b=el&&el.querySelector('.si-dim'); if(b) b.innerHTML=`<b class="${DAYT?'on':''}">☀ 日界</b><b class="${DAYT?'':'on'}">☾ 月界</b>`; }
  function dimToggle(){ if(blocked()) return; DAYT=DAYT?0:1; dimLabel(); toast(DAYT?'陽光灑下來……停住的浪，被照得暖暖的。':'暮色回來了。月亮慢慢升起來。'); }
  function dimApply(d){ if(!LIG) return; const L=(a,b)=>a+(b-a)*d;
-  LIG.L1.color.setRGB(1,L(.72,.9),L(.5,.74)); LIG.L1.intensity=L(1.5,2.3); LIG.L1.position.set(L(0,300),L(120,620),-1000);
+  LIG.L1.color.setRGB(1,L(.72,.9),L(.5,.74)); LIG.L1.intensity=L(1.5,2.3); LIG.dir.set(L(0,300),L(120,620),-1000).normalize();
   LIG.L2.color.setRGB(L(.62,.9),L(.55,.86),1); LIG.L2.intensity=L(.55,.4);
-  LIG.HL.color.setRGB(L(.42,1),L(.3,.84),L(.6,.7)); LIG.HL.groundColor.setRGB(L(.12,.34),L(.07,.27),L(.2,.22)); LIG.HL.intensity=L(.55,.95); R.toneMappingExposure=L(1.05,.92);
+  LIG.HL.color.setRGB(L(.42,1),L(.3,.84),L(.6,.7)); LIG.HL.groundColor.setRGB(L(.12,.34),L(.07,.27),L(.2,.22)); LIG.HL.intensity=L(.55,.95); R.toneMappingExposure=L(1.0,.8);
   if(ENV.length) scene.environment=ENV[d>.5?1:0]; MOONS.forEach(m=>m.visible=d<.6); }
  const P={x:0,y:0,z:0,yaw:Math.PI,pitch:-.05,vx:0,vy:0,vz:0,bst:0};
  const keys={}, tch={mx:0,mz:0,up:0,dn:0}; let drag=null, touchUI=false, marks=[], mkT=0, near=null, warnT=-99, spr=null, sheet=null;
@@ -11480,7 +11480,7 @@ const TRS3D=(()=>{
  const SKYVS=`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
  /* ---------- 建場景 ---------- */
  function build(){ const T=T3; if(built) return; built=true;
-  R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.05;
+  R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.0; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap;
   R.domElement.className='si-cv'; scene=new T.Scene(); if(window.TRS3D_TEST) window.TRS3D_SCENE=scene; cam=new T.PerspectiveCamera(62,1,.5,60000);
   U.crack.value=new T.Vector4(0,0,0,300);
   const sky=new T.Mesh(new T.SphereGeometry(50000,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:U,vertexShader:SKYVS,fragmentShader:SKYFS}));
@@ -11488,9 +11488,11 @@ const TRS3D=(()=>{
   { const pm=new T.PMREMGenerator(R), mk=dv=>{ const es=new T.Scene(); es.add(new T.Mesh(new T.SphereGeometry(40,48,24),new T.ShaderMaterial({side:T.BackSide,uniforms:{t:{value:3},uw:{value:0},day:{value:dv}},vertexShader:SKYVS,fragmentShader:SKYFS}))); return pm.fromScene(es,.02,.1,100).texture; };
    ENV=[mk(0),mk(1)]; scene.environment=ENV[0]; scene.environmentIntensity=.6; }
   scene.fog=new T.FogExp2(new T.Color(.3,.15,.28),.00022);
-  const L1=new T.DirectionalLight(new T.Color(1,.72,.5),1.5); L1.position.set(0,120,-1000); scene.add(L1);
+  const L1=new T.DirectionalLight(new T.Color(1,.72,.5),1.5); L1.position.set(0,120,-1000); scene.add(L1); scene.add(L1.target);
+   /* 陰影：跟著玩家的一塊 400×400（礁石、珊瑚、燈塔岩、列車都會投影在海底和岩石上） */
+   L1.castShadow=true; L1.shadow.mapSize.set(2048,2048); { const c=L1.shadow.camera; c.left=-200; c.right=200; c.top=200; c.bottom=-200; c.near=50; c.far=4000; } L1.shadow.bias=-.0012; L1.shadow.normalBias=2; L1.shadow.radius=3;
   const L2=new T.DirectionalLight(new T.Color(.62,.55,1),.55); L2.position.set(300,700,500); scene.add(L2);
-  const HL=new T.HemisphereLight(new T.Color(.42,.3,.6),new T.Color(.12,.07,.2),.55); scene.add(HL); LIG={L1,L2,HL};
+  const HL=new T.HemisphereLight(new T.Color(.42,.3,.6),new T.Color(.12,.07,.2),.55); scene.add(HL); LIG={L1,L2,HL,dir:new T.Vector3(0,120,-1000).normalize()};
   /* ---------- 海：照插畫的質感和顏色——深海軍藍、浪頭是透明的青綠色玻璃水、細碎的波紋與高光、細細的白色裂紋；浪往回走；裂開的地方挖空 ---------- */
   { const WVs=WVS;
    const mat=new T.ShaderMaterial({uniforms:U,transparent:false,side:T.DoubleSide,
@@ -11513,20 +11515,20 @@ const TRS3D=(()=>{
       vec3 V=normalize(cameraPosition-vW), S=normalize(mix(vec3(${DUSK}),vec3(.3,.55,-1.),day));
       /* 細碎的波紋：三層往回流的小波 */
       vec2 q=vW.xz; vec2 gr=dn(q*.16+vec2(0.,t*.12))*.5+dn(q*.42+vec2(t*.1,-t*.05))*.3+dn(q*1.1-vec2(t*.2,0.))*.2;
-      vec3 N=normalize(vN+vec3(gr.x,0.,gr.y)*(.55*near+.12));
+      vec3 N=normalize(vN+vec3(gr.x,0.,gr.y)*(.34*near+.08));
       float ndv=max(dot(N,V),0.), fr=.02+.98*pow(1.-ndv,5.);
       vec3 R=reflect(-V,N); R.y=abs(R.y); float sd=max(dot(R,S),0.);
       /* 水體：深海軍藍 → 浪頭變成透光的青綠 */
       float crest=smoothstep(.8,5.,vH), slope=1.-N.y;
-      vec3 deep=mix(vec3(.006,.026,.065),vec3(.025,.07,.1),day), mid=mix(vec3(.016,.075,.15),vec3(.06,.15,.19),day), teal=mix(vec3(.04,.30,.34),vec3(.16,.36,.32),day);
+      vec3 deep=mix(vec3(.006,.026,.065),vec3(.012,.05,.085),day), mid=mix(vec3(.016,.075,.15),vec3(.03,.1,.15),day), teal=mix(vec3(.04,.30,.34),vec3(.08,.27,.27),day);
       vec3 body=mix(deep,mid,smoothstep(-3.,2.5,vH)+slope*.6);
       body=mix(body,teal,clamp(crest*.85+slope*crest*1.5,0.,1.)*(.55+.45*pow(max(dot(-V,S)*.5+.5,0.),2.)));
       /* 倒影：天空偏灰藍、暮色那邊帶一點暖光 */
       vec3 sky=mix(vec3(.1,.14,.22),vec3(.3,.33,.44),smoothstep(0.,.35,R.y))+vec3(.9,.55,.4)*pow(sd,8.)*.25;
-      sky=mix(sky,mix(vec3(.85,.52,.3),vec3(.8,.58,.45),smoothstep(0.,.35,R.y))+vec3(1.,.6,.3)*pow(sd,8.)*.4,day);   /* 日界：倒影是暖色的天 */
-      vec3 col=mix(body,sky,fr*.55);
-      col+=vec3(1.,.92,.85)*(pow(sd,700.)*7.+pow(sd,90.)*.35);   /* 波紋上一顆顆的高光 */
-      col+=vec3(.75,.92,.95)*smoothstep(.55,1.,slope*crest*2.)*.35;   /* 浪頭透光的地方 */
+      sky=mix(sky,mix(vec3(.6,.4,.27),vec3(.5,.46,.48),smoothstep(0.,.35,R.y))+vec3(1.,.6,.3)*pow(sd,8.)*.35,day);   /* 日界：倒影是暖色的天 */
+      vec3 col=mix(body,sky,fr*mix(.55,.62,day));
+      col+=vec3(1.,.92,.85)*(pow(sd,900.)*mix(7.,4.5,day)+pow(sd,90.)*mix(.35,.1,day));   /* 波紋上一顆顆的高光 */
+      col+=vec3(.75,.92,.95)*smoothstep(.55,1.,slope*crest*2.)*mix(.35,.18,day);   /* 浪頭透光的地方 */
       /* 浪頂的白：一絲一絲，不是一大片 */
       float fm=smoothstep(3.2,5.2,vH)*smoothstep(.55,.75,vn(q*.35+vec2(t*.15,0.)));
       col=mix(col,vec3(.82,.9,.94),fm*.6);
@@ -11724,14 +11726,17 @@ const TRS3D=(()=>{
    /* 海底：起伏的沙、慢慢流動的水光（caustics） */
    const fg=new T.PlaneGeometry(3400,3400,220,220); fg.rotateX(-Math.PI/2); fg.translate(0,0,-700); const fa=fg.attributes.position;
    for(let i=0;i<fa.count;i++) fa.setY(i,floorH(fa.getX(i),fa.getZ(i))); fg.computeVertexNormals();
-   UWG.add(new T.Mesh(fg,new T.ShaderMaterial({uniforms:U,
-    vertexShader:`varying vec3 vW; varying vec3 vN; void main(){ vW=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
-    fragmentShader:`uniform float t; varying vec3 vW; varying vec3 vN; ${NOISE}
-     void main(){ vec2 q=vW.xz; vec3 col=mix(vec3(.05,.11,.13),vec3(.13,.2,.2),vn(q*.04))*(.55+.45*max(vN.y,0.));
-      col*=.9+.1*sin(q.x*.55+vn(q*.03)*7.);   /* 沙紋 */
-      float c=pow(1.-abs(vn(q*.11+vec2(t*.12,0.))-vn(q*.15-vec2(0.,t*.1))),9.); col+=vec3(.35,.75,.8)*c*.25;   /* 水光 */
-      float d=length(cameraPosition-vW); col=mix(col,${WATER},1.-exp(-d*.0045));
-      gl_FragColor=vec4(col,1.); ${TAIL} }`})));
+   { const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d'), im=x.createImageData(256,256);   /* 沙：細顆粒＋沙紋 */
+    let sd2=9; const r=()=>{ sd2=(sd2*16807)%2147483647; return sd2/2147483647; };
+    for(let j=0;j<256;j++) for(let i=0;i<256;i++){ const rip=.5+.5*Math.sin((i*.098+Math.sin(j*.05)*1.3+Math.sin(j*.13+i*.02)*.6)*Math.PI*2/1.6), g=r()*.3+rip*.1+.6, k=(j*256+i)*4; im.data[k]=Math.min(255,190*g); im.data[k+1]=Math.min(255,182*g); im.data[k+2]=Math.min(255,160*g); im.data[k+3]=255; }
+    x.putImageData(im,0,0); const tx=new T.CanvasTexture(c); tx.colorSpace=T.SRGBColorSpace; tx.wrapS=tx.wrapT=T.RepeatWrapping; tx.repeat.set(140,140); tx.anisotropy=8;
+    const bm=new T.MeshStandardMaterial({map:tx,bumpMap:tx,bumpScale:.6,color:new T.Color(.3,.38,.38),roughness:.95});
+    bm.onBeforeCompile=sh=>{ sh.uniforms.uT=U.t;
+     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWq;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWq=(modelMatrix*vec4(transformed,1.)).xyz;');
+     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWq; uniform float uT;'+NOISE)
+      .replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb*=mix(vec3(.62,.7,.7),vec3(1.05,1.,.92),vn(vWq.xz*.04))*(.8+.35*vn(vWq.xz*.35));')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n { vec2 q=vWq.xz; float c=pow(1.-abs(vn(q*.11+vec2(uT*.12,0.))-vn(q*.15-vec2(0.,uT*.1))),9.); totalEmissiveRadiance+=vec3(.3,.65,.7)*c*.14; }'); };   /* 水光 */
+    const bed=new T.Mesh(fg,bm); bed.receiveShadow=true; UWG.add(bed); }
    /* 時間海草：長長的、隨水擺動，尖端有一點金光 */
    { const N=220, pos=[], base=[], idx=[]; let sd=31; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
     for(let k=0;k<N;k++){ const x=-1000+rnd()*2000, z=-1700+rnd()*1900, h=18+rnd()*55, ph=rnd()*6.28, w=1.2+rnd()*1.6, y0=floorH(x,z)-.5, an=rnd()*3.14;
@@ -11818,14 +11823,15 @@ const TRS3D=(()=>{
    const reefMat=(p,glow,sway)=>{ const m=new T.MeshStandardMaterial(Object.assign({color:0xffffff,roughness:.75},p));
     m.onBeforeCompile=sh=>{ sh.uniforms.uT=U.t; sh.vertexShader='uniform float uT;\n'+sh.vertexShader;
      if(sway) sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+sway);
-     sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance+=vColor.rgb*'+glow.toFixed(2)+';\n#endif'); }; return m; };
+     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRW;').replace('#include <project_vertex>','#include <project_vertex>\n vRW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
+     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRW;'+NOISE).replace('#include <color_fragment>','#include <color_fragment>\n { float n=vn3(vRW*1.7), n2=vn3(vRW*.35); vec3 dc=diffuseColor.rgb; float L=dot(dc,vec3(.3,.59,.11)); dc=mix(vec3(L),dc,.72)*.88; diffuseColor.rgb=dc*(.62+.5*n)*(.85+.3*n2); }   /* 表面的斑點、孔洞，顏色不要那麼像糖果 */').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n#ifdef USE_COLOR\n totalEmissiveRadiance+=vColor.rgb*'+glow.toFixed(2)+';\n#endif'); }; return m; };
    const IM=(g,m,n)=>{ const im=new T.InstancedMesh(g,m,n); im.frustumCulled=false; UWG.add(im); return im; };   /* 散在整片海底：不要用原點的包圍球來裁掉 */
    const PAL={coral:[[1,.42,.55],[1,.6,.35],[.75,.45,1],[.35,.9,.85],[1,.8,.45],[.95,.35,.75]],soft:[[.55,.85,1],[1,.55,.7],[.7,.6,1],[.5,1,.7]]};
    const pick=a=>a[Math.floor(rnd()*a.length)];
    /* 礁石：大大小小，大的會擋路 */
    { const g=new T.IcosahedronGeometry(1,2), a=g.attributes.position;
     for(let i=0;i<a.count;i++){ const x=a.getX(i), y=a.getY(i), z=a.getZ(i), f=1+.22*Math.sin(x*3.1+y*2.3)+.12*Math.sin(z*5.7-x*4.1)+.06*Math.sin(y*11+z*9); a.setXYZ(i,x*f,y*f*.8,z*f); } g.computeVertexNormals();
-    const m=reefMat({roughness:.95,flatShading:true},.0), n=170, im=IM(g,m,n);
+    const m=reefMat({roughness:.95},.0), n=170, im=IM(g,m,n);
     for(let i=0;i<n;i++){ const big=i<26, [x,z]=big?near(120):(rnd()<.65?near(80):[-1000+rnd()*2000,-1700+rnd()*1900]), s=big?12+rnd()*22:1.5+rnd()*6, sy=.55+rnd()*.5;
      put(im,i,x,z,s,sy,-s*sy*.25,.5,[.25,.3,.32],.5); if(big) UWROCK.push([x,floorH(x,z)-s*sy*.25,z,s*1.2,s*sy*1.1]); }
     /* 高高的岩柱、岩拱 */
@@ -11899,9 +11905,11 @@ const TRS3D=(()=>{
   { const tex=new T.TextureLoader().load('spirit-back-sheet.webp'); tex.colorSpace=T.SRGBColorSpace; tex.repeat.set(1/8,1/7); sheet=tex;
    spr=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); spr.scale.set(399/220*2.6,2.6,1); spr.renderOrder=5; scene.add(spr);
    const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.75,.85),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); spr.add(halo); halo.scale.set(1.4,2.5,1); }
+  scene.traverse(o=>{ if(!o.isMesh||!o.material||o.material.isShaderMaterial||Array.isArray(o.material)) return; const mt=o.material; if(!mt.isMeshStandardMaterial) return; o.receiveShadow=true; if(!mt.transparent) o.castShadow=true; });   /* 陰影 */
  }
  /* ---------- 海裡：水中的霧、光束、光點；海洋生物的動作 ---------- */
- function updSea(dt){ const cx=cam.position.x, cz=cam.position.z, uwc=cam.position.y<seaH(cx,cz)-.2; U.uw.value+=((uwc?1:0)-U.uw.value)*Math.min(1,dt*8); const k=U.uw.value;
+ function updSea(dt){ if(LIG&&LIG.dir){ const L1=LIG.L1, d=LIG.dir, sx=Math.round(P.x/4)*4, sy=Math.round(P.y/4)*4, sz=Math.round(P.z/4)*4; L1.target.position.set(sx,sy-30,sz); L1.position.set(sx+d.x*1500,sy-30+d.y*1500,sz+d.z*1500); L1.target.updateMatrixWorld(); }   /* 陰影範圍跟著玩家 */
+  const cx=cam.position.x, cz=cam.position.z, uwc=cam.position.y<seaH(cx,cz)-.2; U.uw.value+=((uwc?1:0)-U.uw.value)*Math.min(1,dt*8); const k=U.uw.value;
   { const d=U.day.value, fr=.3+(.92-.3)*d, fg=.15+(.62-.15)*d, fb=.28+(.44-.28)*d, ur=.012+(.03-.012)*d, ug=.06+(.15-.06)*d, ub=.09+(.19-.09)*d; scene.fog.color.setRGB(fr+(ur-fr)*k,fg+(ug-fg)*k,fb+(ub-fb)*k); } scene.fog.density=.00022+(.0045-.00022)*k;
   SHAFT.visible=PLK.visible=k>.05; if(k>.05){ SHAFT.position.set(cx,seaH(cx,cz),cz); PLK.position.set(Math.round(cx/40)*40,cam.position.y,Math.round(cz/40)*40); PLK.material.opacity=.7*k; }
   const ang=(g,dx,dz,kk)=>{ if(Math.abs(dx)+Math.abs(dz)<1e-4) return; let da=Math.atan2(dx,dz)-g.rotation.y; da=Math.atan2(Math.sin(da),Math.cos(da)); g.rotation.y+=da*Math.min(1,dt*kk); };
@@ -11935,7 +11943,7 @@ const TRS3D=(()=>{
   DIALS.forEach(d=>{ d.rings.rotation.z=T*d.sp*24; d.hands.forEach((h,i)=>h.m.rotation.z=i*2.1+T*h.hs*24); });
   GHOST.position.x=-2600+((T*60)%5200);
   WAVES.forEach(w=>{ if(w.mg&&w.mg.userData.hands){ const h=w.mg.userData.hands; h[0].rotation.z=.9-T*.05; h[1].rotation.z=-1.6-T*.004; } });
-  if(PNT===undefined) PNT=PAINT3D.make(T3,R,scene,cam,{bloom:.25,radius:.5,th:1.05,sat:1.12,con:1.07,vig:.3,hi:[.05,.03,-.02],lo:[.9,.97,1.06]},{bloom:.32,radius:.5,th:1.1,sat:1.12,con:1.06,vig:.34,hi:[.03,.01,.03],lo:[.88,.86,1.1]}); if(PNT){ PNT.set(1-U.day.value); PNT.render(W,H,DPR); } else R.render(scene,cam); }
+  if(PNT===undefined) PNT=PAINT3D.make(T3,R,scene,cam,{bloom:.12,radius:.45,th:1.25,sat:1.05,con:1.12,vig:.32,hi:[.04,.03,-.02],lo:[.9,.97,1.04]},{bloom:.32,radius:.5,th:1.1,sat:1.12,con:1.06,vig:.34,hi:[.03,.01,.03],lo:[.88,.86,1.1]}); if(PNT){ PNT.set(1-U.day.value); PNT.render(W,H,DPR); } else R.render(scene,cam); }
  function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
   try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updQuest(dt,rdt); { U.day.value+=(DAYT-U.day.value)*Math.min(1,dt*2); if(Math.abs(DAYT-U.day.value)<.002) U.day.value=DAYT; if(Math.abs(U.day.value-dayPrev)>1e-4){ dayPrev=U.day.value; dimApply(dayPrev); } } updSea(dt); frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
  return { sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC, dimToggle:()=>dimToggle(), get dim(){ return {day:U.day.value,target:DAYT}; },
@@ -12712,10 +12720,10 @@ const DF3D=(()=>{
    const bg=new T.BufferGeometry(); bg.setAttribute('position',new T.Float32BufferAttribute(pos,3)); bg.setAttribute('color',new T.Float32BufferAttribute(col,3)); bg.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
    const gmat=new T.MeshStandardMaterial({name:'Grass',vertexColors:true,roughness:.85,side:T.DoubleSide,emissive:new T.Color(0,0,0)}); DIM.grassM=gmat;
    gmat.onBeforeCompile=sh=>{ sh.uniforms.gT=U.t; sh.vertexShader='uniform float gT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vec3 ip=vec3(instanceMatrix[3][0],instanceMatrix[3][1],instanceMatrix[3][2]); float sw=sin(gT*1.6+ip.x*.11+ip.z*.07)*.5+sin(gT*2.7+ip.x*.3)*.2; transformed.x+=sw*transformed.y*transformed.y*.22; transformed.z+=sw*transformed.y*transformed.y*.12;'); };
-   const N=16000, im=new T.InstancedMesh(bg,gmat,N), o=new T.Object3D(), mc=new T.Color(); let k=0, guard=0;
+   const N=30000, im=new T.InstancedMesh(bg,gmat,N), o=new T.Object3D(), mc=new T.Color(); let k=0, guard=0;
    while(k<N&&guard++<N*6){ const a=PR()*6.283, rr=Math.pow(PR(),.6)*230, x=-30+Math.cos(a)*rr, z=40+Math.sin(a)*rr*.9;
     const dsz=Math.abs(z-zs(x)); if(pathD(x,z)<8.2||dsz<11.5||(dsz<17&&PR()<(17-dsz)/6)||(Math.abs(x-TRAIN_X)<9&&z>TRAIN_Z[0]-10&&z<TRAIN_Z[1]+10)||Math.hypot(x-TREE[0],z-TREE[2])<16*TS) continue;
-    const s=.9+PR()*1.1; o.position.set(x,gy(x,z)-.05,z); o.rotation.set(0,PR()*6.283,0); o.scale.set(s,s*(.8+PR()*.7),s); o.updateMatrix(); im.setMatrixAt(k,o.matrix);
+    const s=.36+PR()*.24; o.position.set(x,gy(x,z)-.05,z); o.rotation.set(0,PR()*6.283,0); o.scale.set(s*1.3,s*(.9+PR()*.4),s*1.3);   /* 真實比例：草高約 30–60 公分 */ o.updateMatrix(); im.setMatrixAt(k,o.matrix);
     const q=PR(); if(q<.7) mc.setRGB(.34+PR()*.1,.55+PR()*.12,.26+PR()*.06); else if(q<.9) mc.setRGB(.5,.62,.3); else mc.setRGB(.62,.52,.72); im.setColorAt(k++,mc); }
    im.count=k; im.receiveShadow=true; im.frustumCulled=false; scene.add(im); DIM.grass=im; }
   /* 林間光苔：只在晨光最斜的時候發亮（月界裡也亮） */
