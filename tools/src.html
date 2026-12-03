@@ -12549,7 +12549,7 @@ const DF3D=(()=>{
  const SKYVS=`varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
  const SKYFS=`varying vec3 vD; uniform float t; uniform float moon;
   void main(){ vec3 d=normalize(vD); float h=d.y; vec3 S=normalize(vec3(${SUN.join(',')})); float sd=max(dot(d,S),0.);
-   vec3 c=mix(vec3(1.,.74,.48),vec3(.97,.74,.6),smoothstep(.0,.16,h)); c=mix(c,vec3(.78,.7,.8),smoothstep(.16,.5,h)); c=mix(c,vec3(.52,.6,.84),smoothstep(.5,1.,h));   /* 日界：秋天下午金黃、溫柔的天 */
+   vec3 c=mix(vec3(1.,.74,.48),vec3(.97,.74,.6),smoothstep(.0,.16,h)); c=mix(c,vec3(.7,.74,.86),smoothstep(.16,.5,h)); c=mix(c,vec3(.32,.55,.92),smoothstep(.5,1.,h));   /* 日界：秋天下午金黃、溫柔的天 */
    if(h<0.) c=mix(vec3(1.05,.8,.72),vec3(.5,.42,.55),smoothstep(0.,-.5,h));
    c+=vec3(1.5,1.15,.7)*pow(sd,500.)*3.+vec3(1.,.72,.42)*pow(sd,9.)*.55+vec3(.5,.35,.3)*pow(sd,2.)*.25;
    vec3 n=mix(vec3(.1,.07,.2),vec3(.015,.02,.07),smoothstep(0.,.6,h)); n=mix(n,vec3(.02,.015,.05),smoothstep(0.,-.6,h));
@@ -12587,7 +12587,7 @@ const DF3D=(()=>{
    const nx=-hx*3.2, ny=-hy*3.2, nl=Math.hypot(nx,ny,1); iN.data[k*4]=(nx/nl*.5+.5)*255; iN.data[k*4+1]=(ny/nl*.5+.5)*255; iN.data[k*4+2]=(1/nl*.5+.5)*255; iN.data[k*4+3]=255; }
   xB.putImageData(iB,0,0); xN.putImageData(iN,0,0); const tB=new T3.CanvasTexture(cB), tN=new T3.CanvasTexture(cN); tB.colorSpace=T3.SRGBColorSpace; [tB,tN].forEach(t=>{ t.wrapS=t.wrapT=T3.RepeatWrapping; t.anisotropy=8; }); return [tB,tN]; }
  /* 真實的葉子：一張貼圖上一小叢有葉脈、有深淺的葉片（透明底），顏色由每一片的實例顏色決定 */
- let LEAFCARD=null;
+ let LEAFCARD=null; const MOONU={value:0};
  function leafCardMat(){ if(LEAFCARD) return LEAFCARD; const N=512, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d'); let sd=77; const r=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
   for(let i=0;i<52;i++){ const cx=N*(.16+r()*.68), cy=N*(.16+r()*.68), L=N*(.08+r()*.06), W=L*.4, an=r()*6.283, sh=.62+r()*.42;
    x.save(); x.translate(cx,cy); x.rotate(an); const g=x.createLinearGradient(0,-W,0,W); g.addColorStop(0,`rgb(${235*sh|0},${240*sh|0},${225*sh|0})`); g.addColorStop(1,`rgb(${165*sh|0},${175*sh|0},${160*sh|0})`);
@@ -12595,15 +12595,17 @@ const DF3D=(()=>{
    x.strokeStyle='rgba(255,255,240,.35)'; x.lineWidth=1.3; x.beginPath(); x.moveTo(-L*.5,0); x.lineTo(L*.47,0); x.stroke();
    x.strokeStyle='rgba(255,255,240,.16)'; x.lineWidth=.8; for(let k=-3;k<=3;k++){ if(!k) continue; x.beginPath(); x.moveTo(k*L*.1,0); x.lineTo(k*L*.1+L*.1,Math.sign(k)*W*.6); x.stroke(); } x.restore(); }
   const t=new T3.CanvasTexture(c); t.colorSpace=T3.SRGBColorSpace; t.anisotropy=8;
-  LEAFCARD=new T3.MeshStandardMaterial({name:'LeafCard',map:t,alphaTest:.45,side:T3.DoubleSide,roughness:.7,emissive:new T3.Color(0,0,0)}); return LEAFCARD; }
+  LEAFCARD=new T3.MeshStandardMaterial({name:'LeafCard',map:t,alphaTest:.45,side:T3.DoubleSide,roughness:.7,emissive:new T3.Color(0,0,0)}); LEAFCARD.onBeforeCompile=sh=>{ sh.uniforms.uMoon=MOONU; sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aCol2; uniform float uMoon;').replace('#include <color_vertex>','#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n vColor.xyz=mix(instanceColor.xyz,aCol2,uMoon);\n#endif'); };   /* 日界秋色、月界原色 */
+  return LEAFCARD; }
  /* 把一串「一團葉子」換成一片片會投影的真實葉叢：每團 n 片、朝不同方向；紫、粉的團保留成開花的顏色，只是淡一點 */
- function cards(list,n,k){ const m=leafCardMat(), g=new T3.PlaneGeometry(1,1), im=new T3.InstancedMesh(g,m,list.length*n), o=new T3.Object3D(), col=new T3.Color(); let j=0;
+ function cards(list,n,k){ const m=leafCardMat(), g=new T3.PlaneGeometry(1,1), im=new T3.InstancedMesh(g,m,list.length*n), o=new T3.Object3D(), col=new T3.Color(), c2=new Float32Array(list.length*n*3); let j=0;
   list.forEach(q=>{ const s=q.s*k, c=q.c, lu=c[0]*.3+c[1]*.59+c[2]*.11, flower=c[2]>c[1]+.05;
    let cr=c[0]+(lu-c[0])*.25, cg=c[1]+(lu-c[1])*.25, cb=c[2]+(lu-c[2])*.25; if(!flower){ cr*=.62; cg*=.78; cb*=.55; } else { cr*=.95; cg*=.9; cb*=.95; }
-   { const au=PR(); if(au<.5){ const A=[[.92,.66,.2],[.9,.46,.14],[.78,.26,.12],[.95,.78,.32],[.7,.52,.18]][Math.floor(PR()*5)]; cr=A[0]; cg=A[1]; cb=A[2]; } }   /* 秋天：一半的葉子轉成金黃、橘、紅 */
+   const mr=cr, mg2=cg, mb=cb;   /* 月界用原本的顏色（風格不變） */
+   if(q.au){ cr=q.au[0]; cg=q.au[1]; cb=q.au[2]; } else { const au=PR(); if(au<.88){ const A=[[.98,.74,.12],[1,.55,.08],[.92,.28,.06],[.74,.1,.06],[.98,.86,.28],[.95,.42,.1],[.85,.18,.08]][Math.floor(PR()*7)]; cr=A[0]; cg=A[1]; cb=A[2]; } }   /* 日界：楓紅、金黃、橘，像照片裡的秋天 */
    for(let i=0;i<n;i++){ o.position.set(q.p[0]+(PR()-.5)*s*1.1,q.p[1]+(PR()-.5)*s*.7,q.p[2]+(PR()-.5)*s*1.1); o.rotation.set((PR()-.5)*2.4,PR()*6.283,(PR()-.5)*2.4); o.scale.setScalar(s*(.8+PR()*.5)); o.updateMatrix(); im.setMatrixAt(j,o.matrix);
-    const v=.82+PR()*.3; col.setRGB(cr*v,cg*v,cb*v); im.setColorAt(j++,col); } });
-  im.count=j; im.castShadow=true; im.receiveShadow=true; im.frustumCulled=false; scene.add(im); return im; }
+    const v=.82+PR()*.3; col.setRGB(cr*v,cg*v,cb*v); im.setColorAt(j,col); c2[j*3]=mr*v; c2[j*3+1]=mg2*v; c2[j*3+2]=mb*v; j++; } });
+  g.setAttribute('aCol2',new T3.InstancedBufferAttribute(c2,3)); im.count=j; im.castShadow=true; im.receiveShadow=true; im.frustumCulled=false; scene.add(im); return im; }
  function barkTex(rot){ const t=canvasTex(512,512,(x,w,h)=>{ x.fillStyle='#93788a'; x.fillRect(0,0,w,h);   /* 淡紫的樹皮：縱向的裂紋、亮的稜、常春藤、金色小光點 */
   for(let i=0;i<520;i++){ const px=PR()*w, len=40+PR()*170, wd=2+PR()*7, dark=PR()<.55; x.strokeStyle=dark?`rgba(66,46,62,${.22+PR()*.35})`:`rgba(214,190,206,${.16+PR()*.3})`; x.lineWidth=wd; x.beginPath(); let y=PR()*h; x.moveTo(px,y); for(let s=0;s<6;s++){ y+=len/6; x.lineTo(px+(PR()-.5)*10,y); } x.stroke(); }
   for(let i=0;i<300;i++){ x.fillStyle=`rgba(${80+PR()*40|0},${118+PR()*50|0},${70+PR()*30|0},${.3+PR()*.4})`; x.beginPath(); x.ellipse(PR()*w,PR()*h,3+PR()*5,2+PR()*3,PR()*3,0,6.283); x.fill(); }
@@ -12691,7 +12693,19 @@ const DF3D=(()=>{
     col[i*3]=r; col[i*3+1]=gg; col[i*3+2]=b; }
    g.setAttribute('color',new T.BufferAttribute(col,3)); g.computeVertexNormals();
    const mt=mossTex(); mt.repeat.set(110,95); const nt=normTex(256,2.2,4); nt.wrapS=nt.wrapT=T.RepeatWrapping; nt.repeat.set(160,140);
-   const gm=new T.Mesh(g,new T.MeshStandardMaterial({name:'Ground',vertexColors:true,map:mt,normalMap:nt,normalScale:new T.Vector2(1.6,1.6),roughness:.97})); gm.receiveShadow=true; scene.add(gm); }
+   const gm=new T.Mesh(g,DIM.groundM=new T.MeshStandardMaterial({name:'Ground',vertexColors:true,map:mt,normalMap:nt,normalScale:new T.Vector2(1.6,1.6),roughness:.97})); gm.receiveShadow=true; scene.add(gm);
+   /* 日界：地面換成厚厚的落葉（一片片楓葉、銀杏、褐色的枯葉疊在一起）；月界還是原本的苔地 */
+   const lit=canvasTex(1024,1024,(x,w,h)=>{ x.fillStyle='#8a4a1c'; x.fillRect(0,0,w,h);
+     const C=['#e8a21c','#f2b630','#d9661a','#c43c12','#a8250e','#f0c64a','#b8581c','#7a3a14','#e07a22','#d4901e'];
+     const leaf=(cx,cy,r,an,c,kind)=>{ x.save(); x.translate(cx,cy); x.rotate(an); x.fillStyle=c; x.beginPath();
+      if(kind===0){ for(let i=0;i<=10;i++){ const a2=-Math.PI/2+i/10*Math.PI*2, rr=i%2?r*.45:r; x.lineTo(Math.cos(a2)*rr,Math.sin(a2)*rr); } }   /* 楓葉 */
+      else if(kind===1){ x.moveTo(0,r*.2); x.arc(0,r*.2,r,-Math.PI*.85,-Math.PI*.15); x.closePath(); }   /* 銀杏 */
+      else { x.ellipse(0,0,r*.38,r,0,0,6.283); }   /* 長形的枯葉 */
+      x.fill(); x.strokeStyle='rgba(60,25,8,.35)'; x.lineWidth=1; x.beginPath(); x.moveTo(0,0); x.lineTo(0,r*.9); x.stroke(); x.restore(); };
+     for(let i=0;i<5200;i++){ const r=9+PR()*16; x.globalAlpha=.7+PR()*.3; leaf(PR()*w,PR()*h,r,PR()*6.283,C[Math.floor(PR()*C.length)],PR()<.55?0:PR()<.5?1:2); }
+     x.globalAlpha=1; for(let i=0;i<900;i++){ x.fillStyle=`rgba(50,22,8,${.15+PR()*.2})`; x.beginPath(); x.ellipse(PR()*w,PR()*h,3+PR()*9,2+PR()*5,PR()*3,0,6.283); x.fill(); } });
+   lit.wrapS=lit.wrapT=T.RepeatWrapping; lit.anisotropy=8;
+   DIM.groundM.onBeforeCompile=sh=>{ sh.uniforms.uLit={value:lit}; sh.uniforms.uMoon=MOONU; sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uLit; uniform float uMoon;').replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vMapUv); vec4 lt=texture2D(uLit,vMapUv*.55); sampledDiffuseColor=mix(lt*vec4(1.05,1.,.95,1.),sampledDiffuseColor,uMoon); diffuseColor*=sampledDiffuseColor;'); }; }
   /* 石子路：踩實的土＋細碎的砂礫，上面鋪滿一顆顆圓圓扁扁的石子；邊緣不整齊，慢慢散進苔地裡 */
   { const pts=new T.CatmullRomCurve3(PATH.map(p=>new T.Vector3(p[0],0,p[1]))), n=120, pos=[], uv=[], idx=[]; let acc=0, prev=null;
    for(let i=0;i<=n;i++){ const t=i/n, p=pts.getPointAt(t), tg=pts.getTangentAt(t), nx=-tg.z, nz=tg.x; if(prev) acc+=p.distanceTo(prev); prev=p.clone();
@@ -12816,7 +12830,7 @@ const DF3D=(()=>{
    const stemG=new T.CylinderGeometry(.018,.025,1,4); stemG.translate(0,-.5,0);
    const cenG=new T.SphereGeometry(.09,8,6); cenG.scale(1,.55,1);
    const petM=new T.MeshStandardMaterial({name:'Flower',color:new T.Color(1,1,1),roughness:.6,side:T.DoubleSide,emissive:new T.Color(0,0,0)}), stM=new T.MeshStandardMaterial({name:'FlowerStem',color:new T.Color(.3,.48,.22),roughness:.8}), ceM=new T.MeshStandardMaterial({name:'FlowerCenter',color:new T.Color(.96,.74,.28),roughness:.6,emissive:new T.Color(0,0,0)});
-   const N=6800, pet=new T.InstancedMesh(pg,petM,N), stm=new T.InstancedMesh(stemG,stM,N), cen=new T.InstancedMesh(cenG,ceM,N), o=new T.Object3D(), o2=new T.Object3D(), mc=new T.Color(); let k=0;
+   const N=9500, pet=new T.InstancedMesh(pg,petM,N), stm=new T.InstancedMesh(stemG,stM,N), cen=new T.InstancedMesh(cenG,ceM,N), o=new T.Object3D(), o2=new T.Object3D(), mc=new T.Color(); let k=0;
    const PAL=[[.97,.96,1],[.62,.72,1],[.7,.52,.98],[.86,.74,1],[1,.86,.94],[1,.8,.3],[1,.58,.24],[.96,.38,.3],[1,.94,.82],[1,.7,.78],[.95,.66,.2]];   /* 加上秋天的暖色：金黃、橘、珊瑚紅、奶油白、粉 */
    const CL=[]; for(let i=0;i<150;i++){ let x,z,g=0; do{ const q=rnd(); if(q<.35){ const t=rnd(), sg=Math.floor(t*(PATH.length-1)), u=t*(PATH.length-1)-sg, A=PATH[sg], B=PATH[sg+1], sd=rnd()<.5?-1:1; x=A[0]+(B[0]-A[0])*u+sd*(9+rnd()*6); z=A[1]+(B[1]-A[1])*u+(rnd()-.5)*6; } else if(q<.55){ const an=rnd()*6.28, rr=(30+rnd()*25)*TS; x=TREE[0]+Math.cos(an)*rr; z=TREE[2]+Math.sin(an)*rr; } else { x=(rnd()-.5)*520; z=-160+rnd()*340; } g++; } while((pathD(x,z)<8.5||Math.abs(z-zs(x))<14)&&g<20); CL.push([x,z,rnd()<.5?Math.floor(rnd()*11):5+Math.floor(rnd()*6),3+rnd()*5]); }   /* 花團：一團一團、同一團多半同色 */
    while(k<N){ let x, z, ci=-1; if(k>N*.3){ const C=CL[Math.floor(rnd()*CL.length)], an=rnd()*6.28, rr=Math.sqrt(rnd())*C[3]; x=C[0]+Math.cos(an)*rr; z=C[1]+Math.sin(an)*rr; ci=rnd()<.8?C[2]:-1; } else { x=(rnd()-.5)*560; z=-170+rnd()*360; } if(pathD(x,z)<8.5||Math.abs(z-zs(x))<13) continue; const s=1.1+rnd()*1.3, h=(.6+rnd()*.7)*s, y=gy(x,z), tx=(rnd()-.5)*.35, tz=(rnd()-.5)*.35;
@@ -12829,8 +12843,8 @@ const DF3D=(()=>{
    const spot=()=>{ for(let g=0;g<30;g++){ const q=rnd(); let x,z; if(q<.3){ const an=rnd()*6.28, rr=(17+rnd()*40)*TS; x=TREE[0]+Math.cos(an)*rr; z=TREE[2]+Math.sin(an)*rr; } else { x=(rnd()-.5)*540; z=-170+rnd()*360; } if(okG(x,z)) return [x,z]; } return [0,60]; };
    const WARM=[]; DIM.warm=WARM;
    /* 灌木叢：一團團低低的葉子（綠、金黃、橘紅），用跟樹一樣的真實葉片 */
-   { const BL=[]; for(let i=0;i<170;i++){ const [x,z]=spot(), r=2+rnd()*3.5, n=3+Math.floor(rnd()*4), au=rnd(), col=au<.4?[.42,.58,.28]:au<.65?[.95,.7,.25]:au<.85?[.9,.45,.16]:[.75,.24,.14];
-     for(let j=0;j<n;j++){ const px=x+(rnd()-.5)*r*1.6, pz=z+(rnd()-.5)*r*1.6; BL.push({p:[px,gy(px,pz)+r*(.5+rnd()*.5),pz],s:r*1.4,c:col,r:rnd()}); } }
+   { const BL=[]; for(let i=0;i<420;i++){ const [x,z]=spot(), r=1.6+rnd()*3.6, n=3+Math.floor(rnd()*4), au=rnd(), col=au<.12?[.36,.55,.24]:au<.38?[.98,.74,.14]:au<.62?[1,.5,.08]:au<.86?[.9,.18,.06]:[.68,.08,.06];   /* 楓紅、金黃、橘的灌木（日界），月界是原本的綠 */
+     for(let j=0;j<n;j++){ const px=x+(rnd()-.5)*r*1.6, pz=z+(rnd()-.5)*r*1.6; BL.push({p:[px,gy(px,pz)+r*(.45+rnd()*.5),pz],s:r*1.4,c:[.5,.68,.36],au:col,r:rnd()}); } }
     cards(BL,9,.55); }
    /* 高高的秋草：一叢叢金黃、淡褐色的長草，比一般的草高很多 */
    { const B=9, SEG=4, pos=[], colA=[]; let sd=5; const r2=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
@@ -12903,7 +12917,13 @@ const DF3D=(()=>{
     while(k<NL){ let x,z; const q=rnd(); if(q<.3){ const an=rnd()*6.28, rr=(16+rnd()*55)*TS; x=TREE[0]+Math.cos(an)*rr; z=TREE[2]+Math.sin(an)*rr; } else if(q<.5){ const t=rnd(), sg=Math.floor(t*(PATH.length-1)), u=t*(PATH.length-1)-sg, A=PATH[sg], B=PATH[sg+1]; x=A[0]+(B[0]-A[0])*u+(rnd()-.5)*22; z=A[1]+(B[1]-A[1])*u+(rnd()-.5)*8; } else { x=(rnd()-.5)*560; z=-170+rnd()*360; }
      if(Math.abs(z-zs(x))<12.5||Math.hypot(x-TREE[0],z-TREE[2])<15*TS) continue; const sz=.5+rnd()*.6;
      o.position.set(x,gy(x,z)+.1+rnd()*.06,z); o.rotation.set((rnd()-.5)*.5,rnd()*6.28,(rnd()-.5)*.5); o.scale.setScalar(sz); o.updateMatrix(); im.setMatrixAt(k,o.matrix); const c=LC[Math.floor(rnd()*LC.length)], v=.8+rnd()*.3; mc.setRGB(c[0]*v,c[1]*v,c[2]*v); im.setColorAt(k++,mc); }
-    im.receiveShadow=true; im.frustumCulled=false; scene.add(im); }
+    im.receiveShadow=true; im.frustumCulled=false; scene.add(im);
+    /* 日界：再鋪一層厚厚的落葉地毯（照片裡那樣，幾乎看不到草皮）；月界收起來 */
+    const NC=50000, cp=new T.InstancedMesh(g,m,NC); k=0;
+    while(k<NC){ const a2=rnd()*6.283, rr=Math.pow(rnd(),.7)*220, x=-30+Math.cos(a2)*rr, z=20+Math.sin(a2)*rr*.95; if(Math.abs(z-zs(x))<12.5||Math.hypot(x-TREE[0],z-TREE[2])<15.5*TS||pathD(x,z)<4.5) continue;
+     const sz=.3+rnd()*.35; o.position.set(x,gy(x,z)+.07+rnd()*.08,z); o.rotation.set((rnd()-.5)*.6,rnd()*6.28,(rnd()-.5)*.6); o.scale.setScalar(sz); o.updateMatrix(); cp.setMatrixAt(k,o.matrix);
+     const q=rnd(), v=.82+rnd()*.3, c=q<.3?[.98,.66,.12]:q<.52?[.95,.4,.08]:q<.72?[.82,.16,.07]:q<.86?[.98,.84,.3]:[.62,.34,.14]; mc.setRGB(c[0]*v,c[1]*v,c[2]*v); cp.setColorAt(k++,mc); }
+    cp.receiveShadow=true; cp.frustumCulled=false; scene.add(cp); DIM.carpet=cp; }
    if(LEAFCARD&&!WARM.includes(LEAFCARD)) WARM.push(LEAFCARD); }
   { const fg=new T.BufferGeometry(), v=[]; for(let b=0;b<7;b++){ const a=b/7*6.283, ca=Math.cos(a), sa=Math.sin(a); for(let s=0;s<4;s++){ const t0=s/4, t1=(s+1)/4, w0=.22*(1-t0), w1=.22*(1-t1), y0=Math.sin(t0*2.2)*.7, y1=Math.sin(t1*2.2)*.7;
      const p=(t,w,y,sd)=>[ca*t-sa*w*sd, y, sa*t+ca*w*sd]; v.push(...p(t0,w0,y0,1),...p(t0,w0,y0,-1),...p(t1,w1,y1,1), ...p(t0,w0,y0,-1),...p(t1,w1,y1,-1),...p(t1,w1,y1,1)); } }
@@ -12935,7 +12955,7 @@ const DF3D=(()=>{
     const dsz=Math.abs(z-zs(x)); if(pathD(x,z)<8.2||dsz<11.5||(dsz<17&&PR()<(17-dsz)/6)||(Math.abs(x-TRAIN_X)<9&&z>TRAIN_Z[0]-10&&z<TRAIN_Z[1]+10)||Math.hypot(x-TREE[0],z-TREE[2])<16*TS) continue;
     const s=.36+PR()*.24; o.position.set(x,gy(x,z)-.05,z); o.rotation.set(0,PR()*6.283,0); o.scale.set(s*1.3,s*(.9+PR()*.4),s*1.3);   /* 真實比例：草高約 30–60 公分 */ o.updateMatrix(); im.setMatrixAt(k,o.matrix);
     const q=PR(); if(q<.7) mc.setRGB(.34+PR()*.1,.55+PR()*.12,.26+PR()*.06); else if(q<.9) mc.setRGB(.5,.62,.3); else mc.setRGB(.62,.52,.72); im.setColorAt(k++,mc); }
-   im.count=k; im.receiveShadow=true; im.frustumCulled=false; scene.add(im); DIM.grass=im; }
+   im.count=k; im.receiveShadow=true; im.frustumCulled=false; scene.add(im); DIM.grass=im; DIM.grassN=k; }
   /* 林間光苔：只在晨光最斜的時候發亮（月界裡也亮） */
   { const g=new T.Group(); g.position.set(MOSS[0],0,MOSS[2]); g.userData.hsgFor='out-moss'; scene.add(g);
    const mm=new T.MeshStandardMaterial({name:'LightMoss',color:new T.Color(.42,.78,.4),emissive:new T.Color(.55,1,.5),emissiveIntensity:.35,roughness:.9}); DIM.glow.push([mm,.35,1.4]); DIM.moss=mm;
@@ -13105,12 +13125,12 @@ const DF3D=(()=>{
    GRADE=new PP.ShaderPass({uniforms:{tDiffuse:{value:null},moon:U.moon},vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader:`uniform sampler2D tDiffuse; uniform float moon; varying vec2 vUv;
      void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; float l=dot(c,vec3(.299,.587,.114));
-      c=mix(vec3(l),c,1.1); c=mix(c,c*vec3(.92,.88,1.04),(1.-smoothstep(.1,.45,l))*.4); c+=vec3(.025,.012,-.01)*smoothstep(.6,1.,l)*(1.-moon); c*=mix(vec3(1.05,1.,.9),vec3(1.),moon);   /* 日界：整體暖一點 */
+      c=mix(vec3(l),c,mix(1.24,1.1,moon)); c=mix(c,c*vec3(.92,.88,1.04),(1.-smoothstep(.1,.45,l))*.4); c+=vec3(.025,.012,-.01)*smoothstep(.6,1.,l)*(1.-moon); c*=mix(vec3(1.05,1.,.9),vec3(1.),moon);   /* 日界：整體暖一點 */
       c=(c-.45)*1.12+.45; c=c/(1.+max(c-.92,0.)*1.6); float v=distance(vUv,vec2(.5)); c*=1.-.32*smoothstep(.4,.85,v); gl_FragColor=vec4(clamp(c,0.,1.),1.); }`}); COMP.addPass(GRADE); }   /* 逆光、光束、圓環、水晶：亮的地方暈開 */
   U.moon.value=MOONT||0; build.U=U; }
  /* ---------- 日界／月界 ---------- */
  function dimApply(m){ if(!DIM) return; const L=(a,b)=>a+(b-a)*m, D=DIM; D.U.moon.value=m; if(D.fauna){ D.fauna.day.visible=m<.5; D.fauna.night.visible=m>=.5; }
-  scene.fog.color.setRGB(L(.86,.04),L(.7,.05),L(.56,.13)); scene.fog.density=L(.0016,.003); if(D.waterU) D.waterU.fogD.value=scene.fog.density;
+  scene.fog.color.setRGB(L(.86,.04),L(.74,.05),L(.62,.13)); scene.fog.density=L(.0011,.003); if(D.waterU) D.waterU.fogD.value=scene.fog.density;
   D.HL.color.setRGB(L(.95,.36),L(.82,.34),L(.7,.72)); D.HL.groundColor.setRGB(L(.3,.04),L(.22,.05),L(.12,.1)); D.HL.intensity=L(.55,.5);
   D.L1.color.setRGB(L(1,.55),L(.8,.62),L(.56,1)); D.L1.intensity=L(3.3,.75); D.sunV.set(L(SUN[0],-.4),L(SUN[1],.5),L(SUN[2],-.75)).normalize();
   D.L2.intensity=L(.35,.25);
@@ -13123,7 +13143,8 @@ const DF3D=(()=>{
   BBM.forEach(b=>{ const u=b.uniforms; u.fogC.value.copy(scene.fog.color); u.fogD.value=scene.fog.density; u.ambC.value.setRGB(L(.36,.11),L(.29,.1),L(.26,.24)); u.litC.value.setRGB(L(.76,.2),L(.56,.22),L(.36,.46)); });
   if(ENV.length) scene.environment=ENV[m>.5?1:0]; if(BLOOM){ BLOOM.strength=L(.18,.6); BLOOM.threshold=L(1.15,.75); BLOOM.radius=L(.45,.6); }
   MISTS.forEach(s=>s.sp.material.color.setRGB(L(1,.32),L(.86,.36),L(.7,.7)));
-  if(D.warm) D.warm.forEach(mt=>mt.color.setRGB(L(1,.5),L(1,.55),L(1,.95)));   /* 月界：秋天的顏色被月光染成藍紫，風格不變 */
+  if(D.warm) D.warm.forEach(mt=>mt.color.setRGB(L(1,.5),L(1,.55),L(1,.95))); MOONU.value=m;
+  if(D.grass&&D.grassN) D.grass.count=m<.5?Math.floor(D.grassN*.12):D.grassN; if(D.carpet) D.carpet.visible=m<.5;    /* 日界：落葉鋪滿，幾乎看不到草皮 */   /* 月界：秋天的顏色被月光染成藍紫，風格不變 */
   if(D.mushM) D.mushM.emissive.setRGB(L(0,.25),L(0,.75),L(0,.7)); if(D.spikeM) D.spikeM.emissive.setRGB(L(0,.35),L(0,.2),L(0,.6));
   PETAL.material.color.setRGB(L(1,.5),L(.62,.42),L(.3,.75));   /* 日界：飄落的是金黃、橘紅的落葉 */ R.toneMappingExposure=L(.85,1.0); }
  function updLife(dt){ if(DIM.fauna) DIM.fauna.update(dt); const cx=cam.position.x, cy=cam.position.y, cz=cam.position.z;
