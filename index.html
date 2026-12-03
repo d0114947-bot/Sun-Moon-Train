@@ -10418,10 +10418,10 @@ const RR3D=(()=>{
  function MMreg(m,o){ MM.push({m,c0:m.color.clone(),e0:m.emissive?m.emissive.clone():null,ei0:m.emissiveIntensity||0,o}); }
  function dimApply(mo){ const lp=(a,b)=>a+(b-a)*mo;
   MM.forEach(({m,c0,e0,ei0,o})=>{ if(o.c) m.color.setRGB(lp(c0.r,o.c[0]),lp(c0.g,o.c[1]),lp(c0.b,o.c[2])); if(o.e&&e0) m.emissive.setRGB(lp(e0.r,o.e[0]),lp(e0.g,o.e[1]),lp(e0.b,o.e[2])); if(o.ei!=null) m.emissiveIntensity=lp(ei0,o.ei); });
-  scene.fog.color.setRGB(lp(.78,.2),lp(.86,.08),lp(.86,.32)); scene.fog.density=lp(.00042,.00036);
-  if(LTS){ LTS.color.setRGB(lp(1,.62),lp(.9,.5),lp(.72,1)); LTS.intensity=lp(2.6,1.1); }
-  if(LTH){ LTH.color.setRGB(lp(.7,.55),lp(.85,.35),lp(.95,.95)); LTH.groundColor.setRGB(lp(.25,.18),lp(.3,.05),lp(.15,.3)); LTH.intensity=lp(.65,.9); }
-  scene.environmentIntensity=lp(.6,.25); if(DAYG){ DAYG.visible=mo<.5; MOONG.visible=mo>=.5; } }
+  scene.fog.color.setRGB(lp(.7,.2),lp(.78,.08),lp(.82,.32)); scene.fog.density=lp(.00024,.00036);
+  if(LTS){ LTS.color.setRGB(lp(1,.62),lp(.9,.5),lp(.72,1)); LTS.intensity=lp(3.2,1.1); }
+  if(LTH){ LTH.color.setRGB(lp(.7,.55),lp(.85,.35),lp(.95,.95)); LTH.groundColor.setRGB(lp(.25,.18),lp(.3,.05),lp(.15,.3)); LTH.intensity=lp(.55,.9); }
+  scene.environmentIntensity=lp(.35,.25); R.toneMappingExposure=lp(.86,.95); if(RRWU) RRWU.fogD.value=scene.fog.density; if(DAYG){ DAYG.visible=mo<.5; MOONG.visible=mo>=.5; } }
  function dimLabel(){ const b=el&&el.querySelector('.si-dim'); if(b) b.innerHTML=`<b class="${MOONT?'':'on'}">☀ 日界</b><b class="${MOONT?'on':''}">☾ 月界</b>`; }
  function dimToggle(){ if(blocked()) return; MOONT=MOONT?0:1; dimLabel(); toast(MOONT?'月光漫過來……逆生之境的另一面醒了。':'晨光回來了。'); }
  /* ---------- 動物的動作 ---------- */
@@ -10610,7 +10610,7 @@ const RR3D=(()=>{
 `;
  /* ---------- 建場景 ---------- */
  function build(){ const T=T3; if(built) return; built=true;
-  R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.1;
+  R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=.86; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap;
   R.domElement.className='si-cv'; scene=new T.Scene(); if(window.RR3D_TEST) window.RR3D_SCENE=scene; cam=new T.PerspectiveCamera(62,1,.5,60000);
   /* ---------- 程式產生的材質貼圖（可無縫重複）：顏色＋凹凸（法線） ---------- */
   const TX=(()=>{ const hsh=(x,y,s)=>{ let h=(x*374761393+y*668265263+s*1442695041)|0; h=Math.imul(h^(h>>>13),1274126177); return ((h^(h>>>16))>>>0)/4294967296; };
@@ -10664,42 +10664,57 @@ const RR3D=(()=>{
   const sky=new T.Mesh(new T.SphereGeometry(50000,48,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:SU,vertexShader:SKYVS,fragmentShader:SKYFS}));
   sky.renderOrder=-10; sky.frustumCulled=false; scene.add(sky); SKY=sky;
   { const es=new T.Scene(); es.add(new T.Mesh(new T.SphereGeometry(40,48,24),new T.ShaderMaterial({side:T.BackSide,uniforms:{t:{value:3},sun:{value:SUN},moon:{value:0}},vertexShader:SKYVS,fragmentShader:SKYFS})));
-   const pm=new T.PMREMGenerator(R); scene.environment=pm.fromScene(es,.02,.1,100).texture; scene.environmentIntensity=.6; }
-  scene.fog=new T.FogExp2(new T.Color(.78,.86,.86),.00042);            /* 晨霧 */
-  const sl=LTS=new T.DirectionalLight(new T.Color(1,.9,.72),2.6); sl.position.copy(SUN).multiplyScalar(1000); scene.add(sl);
-  scene.add(LTH=new T.HemisphereLight(new T.Color(.7,.85,.95),new T.Color(.25,.3,.15),.65));
+   const pm=new T.PMREMGenerator(R); scene.environment=pm.fromScene(es,.02,.1,100).texture; scene.environmentIntensity=.35; }
+  scene.fog=new T.FogExp2(new T.Color(.7,.78,.82),.00024);            /* 晨霧 */
+  const sl=LTS=new T.DirectionalLight(new T.Color(1,.9,.72),3.2); sl.position.copy(SUN).multiplyScalar(1000); scene.add(sl); scene.add(sl.target);
+  /* 陰影：跟著玩家的一塊 400×400 範圍（斷崖、倒懸島、樹、石頭都會投影） */
+  sl.castShadow=true; sl.shadow.mapSize.set(2048,2048); { const c=sl.shadow.camera; c.left=-200; c.right=200; c.top=200; c.bottom=-200; c.near=50; c.far=3000; } sl.shadow.bias=-.0012; sl.shadow.normalBias=2.4; sl.shadow.radius=3;
+  scene.add(LTH=new T.HemisphereLight(new T.Color(.7,.85,.95),new T.Color(.3,.32,.22),.55));
   /* ---------- 階地：平台是草、斷崖是岩壁（依坡度混合兩種貼圖） ---------- */
   { const N=HN, pos=[], uv=[], idx=[];
    for(let j=0;j<N;j++) for(let i=0;i<N;i++){ const x=HX[0]+(HX[1]-HX[0])*i/(N-1), by=HY[0]+(HY[1]-HY[0])*j/(N-1); pos.push(x,HF[j][i]/2,-by); uv.push(x/38,-by/38); }
    for(let j=0;j<N-1;j++) for(let i=0;i<N-1;i++){ const a=j*N+i, b=a+1, c=a+N+1, d=a+N; idx.push(a,c,b,a,d,c); }
    const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
    if(g.attributes.normal.getY(0)<0){ g.index.array.reverse(); g.computeVertexNormals(); }
-   const m=new T.MeshStandardMaterial({map:TX.grass[0],normalMap:TX.grass[1],normalScale:new T.Vector2(.45,.45),roughness:.92,envMapIntensity:.4}); MMreg(m,{c:[.42,.48,.95],e:[.03,.04,.12],ei:1});
+   const m=new T.MeshStandardMaterial({color:new T.Color(.78,.8,.66),map:TX.grass[0],normalMap:TX.grass[1],normalScale:new T.Vector2(1.1,1.1),roughness:.95,envMapIntensity:.3}); MMreg(m,{c:[.42,.48,.95],e:[.03,.04,.12],ei:1});
    m.onBeforeCompile=sh=>{ sh.uniforms.rockMap={value:TX.rock[0]};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vSlope;').replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvSlope=objectNormal.y;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSlope; uniform sampler2D rockMap;')
-     .replace('#include <map_fragment>','vec4 gC=texture2D(map,vMapUv), rC=texture2D(rockMap,vMapUv*vec2(3.,6.)); diffuseColor*=mix(rC,gC,smoothstep(.78,.94,vSlope));'); };
-   scene.add(new T.Mesh(g,m)); }
+     .replace('#include <map_fragment>',`vec4 gC=texture2D(map,vMapUv), rC=texture2D(rockMap,vMapUv*vec2(3.,6.));
+      float mac=texture2D(map,vMapUv*.061).g, mac2=texture2D(map,vMapUv*.017+.3).r;   /* 大範圍的深淺、乾濕變化，草地不會一整片同一個綠 */
+      vec3 tint=mix(vec3(.55,.66,.42),vec3(1.05,.98,.7),smoothstep(.25,.6,mac))*mix(.78,1.08,smoothstep(.2,.55,mac2));
+      gC.rgb*=tint; gC.rgb=mix(gC.rgb,vec3(.42,.36,.24)*gC.g*2.2,smoothstep(.55,.75,mac2)*.35);
+      float sl=smoothstep(.78,.94,vSlope); diffuseColor*=mix(rC*vec4(1.05,1.,.94,1.),gC,sl);`); };
+   const TER=new T.Mesh(g,m); TER.receiveShadow=true; TER.castShadow=true; scene.add(TER); }
   /* ---------- 水：階地上的水潭（清澈的藍綠，會映出天空） ---------- */
-  { const mat=new T.ShaderMaterial({transparent:true,uniforms:SU,
-    vertexShader:`varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader:`varying vec3 vW; uniform float t; uniform vec3 sun; ${NOISE}
-     uniform float moon; void main(){ vec3 V=normalize(cameraPosition-vW); vec2 q=vW.xz*.25; float e=.3;
-      vec2 g=vec2(vn(q+vec2(e,0.)+t*.3)-vn(q-vec2(e,0.)+t*.3),vn(q+vec2(0.,e)-t*.25)-vn(q-vec2(0.,e)-t*.25));
-      vec3 N=normalize(vec3(-g.x*.6,1.,-g.y*.6)); float fr=.03+.97*pow(1.-max(dot(N,V),0.),5.); vec3 Rf=reflect(-V,N);
-      vec3 skyc=mix(vec3(.95,.93,.85),vec3(.45,.62,.78),smoothstep(0.,.6,Rf.y)); float sp=pow(max(dot(Rf,sun),0.),300.)*8.;
-      vec3 col=mix(vec3(.04,.42,.45),skyc,fr)+vec3(1.,.9,.7)*sp;
+  { const WU=Object.assign({fogC:{value:scene.fog.color},fogD:{value:scene.fog.density}},SU); RRWU=WU;
+   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:WU,
+    vertexShader:`varying vec3 vW; varying vec2 vU; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader:`varying vec3 vW; varying vec2 vU; uniform float t; uniform vec3 sun; uniform vec3 fogC; uniform float fogD; ${NOISE}
+     uniform float moon;
+     float wav(vec2 p){ vec2 fl=vec2(t*.35,t*.22); return vn(p*.18-fl)*.5+vn(p*.47+fl*1.3+3.1)*.3+vn(p*1.15-fl*2.1+7.7)*.2; }
+     void main(){ vec3 V=normalize(cameraPosition-vW); vec2 p=vW.xz; float d=.35, hC=wav(p), hX=wav(p+vec2(d,0.)), hZ=wav(p+vec2(0.,d));
+      vec3 N=normalize(vec3((hC-hX)*1.1,1.,(hC-hZ)*1.1)); float fr=.025+.975*pow(1.-max(dot(N,V),0.),5.); vec3 Rf=reflect(-V,N); Rf.y=abs(Rf.y);
+      float ed=min(min(vU.x,1.-vU.x),min(vU.y,1.-vU.y)), depth=smoothstep(0.,.32,ed);   /* 岸邊淺、中間深 */
+      vec3 skyc=mix(vec3(.86,.86,.8),vec3(.36,.5,.68),smoothstep(0.,.55,Rf.y));
+      vec3 bed=mix(vec3(.36,.34,.24),vec3(.03,.14,.17),depth);
+      float ca=pow(vn(p*.6+N.xz*2.+t*.4)*vn(p*.9-t*.3),2.)*1.8*(1.-depth*.75);   /* 水底晃動的光紋 */
+      vec3 col=mix(bed*(1.+ca),skyc,fr);
+      float sp=pow(max(dot(Rf,sun),0.),520.)*6.; col+=vec3(1.3,1.15,.9)*sp;
+      float fo=(1.-smoothstep(.0,.05,ed))*smoothstep(.45,.75,vn(p*.9-vec2(t*.6,0.)))*.45; col=mix(col,vec3(.9,.92,.93),fo);   /* 岸邊細碎的白沫 */
       vec3 nc=mix(vec3(.06,.02,.25),vec3(.45,.15,.55),fr)+vec3(.2,.95,1.)*pow(vn(vW.xz*.12+t*.08),5.)*2.2+vec3(1.,.5,1.)*pow(vn(vW.xz*.3-t*.1),8.)*1.5;   /* 月界：水面下會發光 */
-      col=mix(col,nc,moon); gl_FragColor=vec4(col,.86+.1*moon); ${TAIL} }`});
-   L.pools.forEach(p=>{ const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(p.flat(),3)); g.setIndex([0,1,2,0,2,3]); g.computeVertexNormals();
-    if(g.attributes.normal.getY(0)<0) g.setIndex([0,2,1,0,3,2]); scene.add(new T.Mesh(g,mat)); }); }
+      col=mix(col,nc,moon);
+      float fd=1.-exp(-pow(length(vW-cameraPosition)*fogD,2.)); col=mix(col,fogC,fd*(1.-moon));
+      gl_FragColor=vec4(col,mix(mix(.55,.93,depth)+fo*.3,.86+.1*moon,moon)); ${TAIL} }`});
+   L.pools.forEach(p=>{ const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(p.flat(),3)); g.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,1,1,0,1],2)); g.setIndex([0,1,2,0,2,3]); g.computeVertexNormals();
+    if(g.attributes.normal.getY(0)<0) g.setIndex([0,2,1,0,3,2]); const wm=new T.Mesh(g,mat); wm.renderOrder=1; scene.add(wm); }); }
   /* ---------- 往上流的瀑布、流回源頭的水：紋路一直往上走 ---------- */
   const FALLM=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:U,
    vertexShader:`varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
    fragmentShader:`varying vec2 vU; uniform float t; ${NOISE}
     uniform float moon; void main(){ float n=vn(vec2(vU.x*16.,vU.y*5.-t*.9))*.7+vn(vec2(vU.x*44.,vU.y*12.-t*1.5))*.3; float a=smoothstep(.32,.74,n)*.75+.18;
      float edge=smoothstep(0.,.14,vU.x)*smoothstep(1.,.86,vU.x), foot=smoothstep(.0,.1,vU.y), head=1.-smoothstep(.85,1.,vU.y)*.6;
-     vec3 c=mix(vec3(.55,.88,.92),vec3(1.,1.,1.),a)*(1.15+.4*a); c=mix(c,mix(vec3(.45,.3,1.),vec3(1.,.65,1.),a)*(1.3+.7*a),moon); gl_FragColor=vec4(c,a*edge*foot*head*.9); ${TAIL} }`});
+     vec3 c=mix(vec3(.3,.46,.5),vec3(.88,.92,.93),a)*(.82+.22*a); c=mix(c,mix(vec3(.4,.26,.9),vec3(.95,.6,1.),a)*(.85+.4*a),moon); gl_FragColor=vec4(c,a*edge*foot*head*mix(.78,.9,moon)); ${TAIL} }`});
   const ribbon=(pts,w,both)=>{ const pos=[], uv=[], idx=[], NW=6, n=pts.length; let acc=0, tot=0; for(let k=1;k<n;k++) tot+=pts[k].distanceTo(pts[k-1]);
    const add=side=>{ const b0=pos.length/3;
     pts.forEach((p,k)=>{ if(k) acc+=p.distanceTo(pts[k-1]); const a=pts[Math.max(0,k-1)], b=pts[Math.min(n-1,k+1)], tg=b.clone().sub(a).normalize(), s=side?new T.Vector3().crossVectors(tg,new T.Vector3(0,1,0)).normalize():new T.Vector3(1,0,0);
@@ -10712,10 +10727,10 @@ const RR3D=(()=>{
   L.falls.forEach(f=>{ const pts=[]; for(let k=0;k<=14;k++){ const t=k/14; pts.push(new T.Vector3(f[0],f[1]+(f[3]-f[1])*t,f[2]+(f[4]-f[2])*t-10-Math.sin(t*Math.PI)*4)); } ribbon(pts,f[5]*1.2); });   /* 往前挪一點，貼著斷崖、不會埋進岩壁 */
   L.streams.forEach(s=>ribbon(s.map(p=>new T.Vector3(p[0],p[1],p[2])),9,true));
   /* 瀑布腳下被往上吸起的水霧 */
-  L.falls.forEach(f=>{ for(let k=0;k<3;k++){ const s=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,1,1),transparent:true,opacity:.35,depthWrite:false})); s.position.set(f[0]+(k-1)*12,f[1]+4+k*3,f[2]-4); s.scale.setScalar(28+k*8); scene.add(s); } });
+  L.falls.forEach(f=>{ for(let k=0;k<3;k++){ const s=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,1,1),transparent:true,opacity:.13,depthWrite:false})); s.position.set(f[0]+(k-1)*12,f[1]+4+k*3,f[2]-4); s.scale.setScalar(26+k*7); scene.add(s); } });
   /* ---------- 倒懸的森林：岩塊朝天、土和樹冠朝下；樹根伸向天空 ---------- */
   const mRock=new T.MeshStandardMaterial({map:TX.rock[0],normalMap:TX.rock[1],normalScale:new T.Vector2(1.4,1.4),roughness:.92,envMapIntensity:.5});
-  const mSoil=new T.MeshStandardMaterial({map:TX.grass[0],normalMap:TX.grass[1],color:new T.Color(.55,.6,.45),roughness:.95});
+  const mSoil=new T.MeshStandardMaterial({map:TX.grass[0],normalMap:TX.grass[1],color:new T.Color(.42,.4,.3),roughness:.95});
   const bark=new T.MeshStandardMaterial({map:TX.rock[0],normalMap:TX.rock[1],color:new T.Color(.62,.48,.38),roughness:.9});
   const leaf=new T.MeshStandardMaterial({map:TX.grass[0],normalMap:TX.grass[1],color:new T.Color(.7,.95,.7),roughness:.8,emissive:new T.Color(.04,.1,.05),emissiveIntensity:.6});
   MMreg(mRock,{c:[.62,.55,.95]}); MMreg(mSoil,{c:[.4,.32,.85],e:[.1,.2,.4]}); MMreg(bark,{c:[.42,.36,.75]}); MMreg(leaf,{c:[.35,.55,1],e:[.12,.55,.7],ei:1});
@@ -10779,13 +10794,27 @@ const RR3D=(()=>{
    const fruitM=new T.MeshStandardMaterial({roughness:.35,emissive:new T.Color(.06,.03,.02)});
    const coneM=new T.MeshStandardMaterial({color:new T.Color(.42,.28,.16),roughness:.85,flatShading:true,side:T.DoubleSide});
    const rockM2=new T.MeshStandardMaterial({map:TX.rock[0],normalMap:TX.rock[1],roughness:.92});
-   const moundM=new T.MeshStandardMaterial({map:TX.grass[0],normalMap:TX.grass[1],color:new T.Color(.9,1,.85),roughness:.95});
+   const moundM=new T.MeshStandardMaterial({map:TX.grass[0],normalMap:TX.grass[1],normalScale:new T.Vector2(1.2,1.2),color:new T.Color(.5,.56,.36),roughness:.97});
    MMreg(petalM,{e:[.55,.3,.85],ei:1}); MMreg(greenM,{c:[.12,.25,.5],e:[.05,.35,.4],ei:1}); MMreg(fruitM,{e:[.9,.4,.7],ei:1.4}); MMreg(coneM,{c:[.45,.3,.6]}); MMreg(rockM2,{c:[.6,.55,.95]}); MMreg(moundM,{c:[.8,.7,1.5],e:[.05,.06,.18],ei:1});
    const FLOWER=[[1,.62,.78],[1,.86,.4],[.78,.66,1],[1,1,.95],[.6,.85,1],[1,.5,.42]], FRUIT=[[.95,.35,.25],[1,.65,.2],[.55,.3,.75],[.95,.85,.3]];
    const IM=(g,m,n,grp)=>{ const im=new T.InstancedMesh(g,m,n); im.count=0; (grp||scene).add(im); return im; };
    const put=(im,x,y,z,sx,sy,sz,rx,ry,rz,c)=>{ d.position.set(x,y,z); d.rotation.set(rx||0,ry||0,rz||0); d.scale.set(sx,sy,sz); d.updateMatrix(); const i=im.count++; im.setMatrixAt(i,d.matrix); if(c) im.setColorAt(i,col.setRGB(...c)); return i; };
    const okGround=(x,z)=>{ const g=ground(x,z); if(g<-1e8) return null; if(Math.abs(ground(x+3,z)-ground(x-3,z))>2.4||Math.abs(ground(x,z+3)-ground(x,z-3))>2.4) return null; return g; };   /* 避開斷崖 */
    const inPool=(x,z)=>L.pools.some(p=>{ const xs=p.map(v=>v[0]), zs=p.map(v=>v[2]); return x>Math.min(...xs)-4&&x<Math.max(...xs)+4&&z>Math.min(...zs)-4&&z<Math.max(...zs)+4; });
+   /* 真實的草：一叢一叢的草葉（根部暗、尖端亮），隨風擺；只鋪在下車附近一大片（接收陰影） */
+   { const B=5, SEG=3, pos=[], colA=[], nor=[]; let sg=77; const r2=()=>{ sg=(sg*16807)%2147483647; return sg/2147483647; };
+    for(let b=0;b<B;b++){ const an=b/B*6.283+r2()*.6, ca=Math.cos(an), sa=Math.sin(an), ox=(r2()-.5)*.4, oz=(r2()-.5)*.4, lean=.18+r2()*.3, Hh=.55+r2()*.4, W0=.07;
+     for(let q=0;q<SEG;q++){ const t0=q/SEG, t1=(q+1)/SEG, P2=(tt,sd)=>{ const w=W0*(1-tt)*sd, bend=lean*tt*tt; return [ox-sa*w+ca*bend,tt*Hh,oz+ca*w+sa*bend]; };
+      const quad=[P2(t0,-1),P2(t0,1),P2(t1,1),P2(t0,-1),P2(t1,1),P2(t1,-1)], tt=[t0,t0,t1,t0,t1,t1];
+      quad.forEach((v,j)=>{ pos.push(...v); const k2=tt[j]; colA.push(.3+k2*.7,.38+k2*.62,.28+k2*.72); nor.push(0,1,0); }); } }
+    const bg=new T.BufferGeometry(); bg.setAttribute('position',new T.Float32BufferAttribute(pos,3)); bg.setAttribute('color',new T.Float32BufferAttribute(colA,3)); bg.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
+    const gm=new T.MeshStandardMaterial({name:'Grass',vertexColors:true,roughness:.85,side:T.DoubleSide,emissive:new T.Color(0,0,0)}); MMreg(gm,{c:[.4,.55,1.1],e:[.02,.1,.16],ei:1});
+    gm.onBeforeCompile=sh=>{ sh.uniforms.gT=U.t; sh.vertexShader='uniform float gT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vec3 ip=vec3(instanceMatrix[3][0],instanceMatrix[3][1],instanceMatrix[3][2]); float sw=sin(gT*1.6+ip.x*.11+ip.z*.07)*.5+sin(gT*2.7+ip.x*.3)*.2; transformed.x+=sw*transformed.y*transformed.y*.3; transformed.z+=sw*transformed.y*transformed.y*.16;'); };
+    const NG=22000, im=new T.InstancedMesh(bg,gm,NG), o=new T.Object3D(), mc=new T.Color(); let kk=0, guard=0;
+    while(kk<NG&&guard++<NG*5){ const an=r2()*6.283, rr=Math.pow(r2(),.55)*300, x=S0[0]+Math.cos(an)*rr, z=S0[2]+120+Math.sin(an)*rr*1.3, g=okGround(x,z); if(g==null||inPool(x,z)) continue;
+     const sc=.8+r2()*.9; o.position.set(x,g-.05,z); o.rotation.set(0,r2()*6.283,0); o.scale.set(sc*1.3,sc*(.8+r2()*.6),sc*1.3); o.updateMatrix(); im.setMatrixAt(kk,o.matrix);
+     const q=r2(); if(q<.65) mc.setRGB(.3+r2()*.1,.48+r2()*.12,.2+r2()*.06); else if(q<.88) mc.setRGB(.5,.55,.28); else mc.setRGB(.62,.58,.4); im.setColorAt(kk++,mc); }
+    im.count=kk; im.receiveShadow=true; im.frustumCulled=false; scene.add(im); }
    /* 地面：花往下開（彎彎的莖，花朵朝著地面）、藤蔓往天空爬、果實浮在植物上方、松果和小石頭微微浮起、土丘和石頭 */
    const N=5200, cups=IM(cupG,petalM,N), stems=IM(stemG,greenM,N+600), vines=[0,1,2].map(v=>IM(vineGs[v],greenM,320)), leaves=IM(leafG,greenM,3000),
     fruits=IM(fruitG,fruitM,320), cones=IM(coneG,coneM,260), rocks=IM(rockG,rockM2,560), mounds=IM(moundG,moundM,140);
@@ -10950,6 +10979,8 @@ const RR3D=(()=>{
     const r=new T.Mesh(new T.CylinderGeometry(2.7,2.7,22,16,1,false,0,Math.PI),roof); r.rotation.set(Math.PI/2,0,Math.PI/2); r.scale.set(1,1,.35); r.position.set(0,4.4,z); grp.add(r);
     for(const sx of [-1,1]){ const w=new T.Mesh(new T.BoxGeometry(.1,1.3,19),win); w.position.set(sx*2.62,2.8,z); grp.add(w); } }
    grp.rotation.y=Math.PI/2; grp.position.set(t[0],t[1]+2,t[2]); scene.add(grp); }
+  /* 陰影：不透明的東西都投影、都接收（草只接收） */
+  scene.traverse(o=>{ if(!o.isMesh||!o.material||o.material.isShaderMaterial) return; const mt=o.material; if(mt.name==='Grass') return; o.receiveShadow=true; if(!mt.transparent) o.castShadow=true; });
   /* 邊界的光幕：靠近時才浮現的一片片極光（四面、上方），下方是星河上空的一層光霧 */
   { const mat=hz=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,fog:false,uniforms:VEIL,
     vertexShader:`varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
@@ -10968,12 +10999,13 @@ const RR3D=(()=>{
    spr=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); spr.scale.set(399/220*2.6,2.6,1); spr.renderOrder=5; scene.add(spr);
    const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.75,.85),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); spr.add(halo); halo.scale.set(1.4,2.5,1); }
  }
- let SKY=null; const VEIL={t:U.t,pp:{value:{x:0,y:0,z:0}}};
+ let SKY=null, RRWU=null; const VEIL={t:U.t,pp:{value:{x:0,y:0,z:0}}};
  function frame(){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20);
-  cam.fov=62+8*P.bst; cam.updateProjectionMatrix(); SKY.position.copy(cam.position); VEIL.pp.value=spr?spr.position:VEIL.pp.value; RAIN.cp.value.copy(cam.position); if(LEAFU) LEAFU.cp.value.copy(cam.position);
+  cam.fov=62+8*P.bst; cam.updateProjectionMatrix(); SKY.position.copy(cam.position); VEIL.pp.value=spr?spr.position:VEIL.pp.value; RAIN.cp.value.copy(cam.position);
+  if(LTS&&LTS.castShadow){ const sx=Math.round(P.x/4)*4, sy=Math.round(P.y/4)*4, sz=Math.round(P.z/4)*4; LTS.target.position.set(sx,sy-20,sz); LTS.position.set(sx+SUN.x*1400,sy-20+SUN.y*1400,sz+SUN.z*1400); LTS.target.updateMatrixWorld(); }   /* 陰影範圍跟著玩家 */ if(LEAFU) LEAFU.cp.value.copy(cam.position);
   spr.position.set(P.x,P.y+Math.sin(T*1.6)*.3,P.z); const k=Math.floor(T*8)%52; sheet.offset.set((k%8)/8,1-(Math.floor(k/8)+1)/7);   /* 飄：上下晃得比較大、拍翅慢一點 */
   spr.material.rotation+=(clamp(-(P.vx*c-P.vz*s)*-.02,-.3,.3)+Math.sin(T*.7)*.06-spr.material.rotation)*.08;
   U.t.value=T;
@@ -10982,7 +11014,7 @@ const RR3D=(()=>{
   { const o=FLOAT_O||(FLOAT_O=new T3.Object3D()), dirty=new Set(); FLOATY.forEach(f=>{ o.position.set(f.x,f.y+Math.sin(T*.6+f.ph)*f.amp,f.z); o.rotation.set(f.spin?T*f.spin*.3+f.ph:0,f.spin?T*f.spin*.2:0,0); o.scale.set(...f.s); o.updateMatrix(); f.im.setMatrixAt(f.i,o.matrix); dirty.add(f.im); }); dirty.forEach(im=>im.instanceMatrix.needsUpdate=true); }   /* 浮起來的果實、松果、小石頭 */
   { const dtF=Math.min(.1,Math.max(0,T-lastFT)); lastFT=T; U.moon.value+=(MOONT-U.moon.value)*Math.min(1,dtF*2); if(Math.abs(MOONT-U.moon.value)<.002) U.moon.value=MOONT;
    if(Math.abs(U.moon.value-moPrev)>1e-4){ moPrev=U.moon.value; dimApply(U.moon.value); } updZoo(dtF,U.moon.value); }
-  if(PNT===undefined) PNT=PAINT3D.make(T3,R,scene,cam,{bloom:.25,radius:.5,th:1.05,sat:1.18,con:1.07,vig:.3,hi:[.05,.04,-.02],lo:[.88,.98,1.04]},{bloom:.38,radius:.55,th:.95,sat:1.12,con:1.08,vig:.34,hi:[.01,.03,.05],lo:[.84,.9,1.12]}); if(PNT){ PNT.set(U.moon.value); PNT.render(W,H,DPR); } else R.render(scene,cam); }
+  if(PNT===undefined) PNT=PAINT3D.make(T3,R,scene,cam,{bloom:.1,radius:.45,th:1.25,sat:1.06,con:1.12,vig:.32,hi:[.04,.03,-.02],lo:[.9,.97,1.02]},{bloom:.38,radius:.55,th:.95,sat:1.12,con:1.08,vig:.34,hi:[.01,.03,.05],lo:[.84,.9,1.12]}); if(PNT){ PNT.set(U.moon.value); PNT.render(W,H,DPR); } else R.render(scene,cam); }
  function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
   try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); }   /* 熱點每 0.4 秒（實際時間）同步一次；剛打開時立刻同步 */ updMarks(dt); frame(); }catch(e){ console.error(e); failed=true; close(); } }
  return { sync, on:()=>!!el, get zoo(){ return {walk:WALK.map(w=>[w.x,w.z,w.g.position.y,w.kind]),flock:FLOCK.length,flies:FLIES.length,jelly:JELLY.length,whale:WHALE.length,manta:MANTA.length,school:SCHOOL.length,moths:MOTHS.length,dayVis:!!(DAYG&&DAYG.visible),moonVis:!!(MOONG&&MOONG.visible),moon:U.moon.value,target:MOONT}; }, dimToggle:()=>dimToggle(), get dbg(){ return {mkT,T,raf,last,marks:marks.length,near:near&&near.id}; }, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC };
@@ -12759,7 +12791,7 @@ const DF3D=(()=>{
    if(dP<28&&A.mode!=='flee'&&P.y<gy(P.x,P.z)+30){ A.mode='flee'; A.tm=3.5; const a=Math.atan2(A.z-P.z,A.x-P.x); let tx=A.x+Math.cos(a)*70, tz=A.z+Math.sin(a)*70; if(!okSpot(tx,tz)){ [tx,tz]=pick(A.home[0],A.home[1],A.R); } A.tx=tx; A.tz=tz; }
    A.tm-=dt; if(A.tm<=0){ if(A.mode==='graze'||A.mode==='flee'){ if(PR()<.35){ A.mode='look'; A.tm=1.5+PR()*2; } else { A.mode='walk'; const [tx,tz]=pick(A.home[0],A.home[1],A.R); A.tx=tx; A.tz=tz; A.tm=12; } } else { A.mode='graze'; A.tm=3+PR()*6; } }
    const dx=A.tx-A.x, dz=A.tz-A.z, d=Math.hypot(dx,dz), mv=(A.mode==='walk'||A.mode==='flee')&&d>1.5, v=A.mode==='flee'?A.sp*4.5:A.sp;
-   if(mv){ const want=Math.atan2(dz,dx); let dy=want-A.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); A.yaw+=dy*Math.min(1,dt*3); const nx=A.x+Math.cos(A.yaw)*v*dt, nz=A.z+Math.sin(A.yaw)*v*dt; if(okSpot(nx,nz,-3)){ A.x=nx; A.z=nz; } else A.tm=0; A.ph+=dt*v*1.6; }
+   if(mv){ const want=Math.atan2(dz,dx); let dy=want-A.yaw; dy=Math.atan2(Math.sin(dy),Math.cos(dy)); A.yaw+=dy*Math.min(1,dt*3); const nx=A.x+Math.cos(A.yaw)*v*dt, nz=A.z+Math.sin(A.yaw)*v*dt; if(okSpot(nx,nz,-3)){ A.x=nx; A.z=nz; } else A.tm=0; A.ph+=dt*v*1.6/Q.g.scale.x; }
    else if(A.mode==='walk'&&d<=1.5){ A.mode='graze'; A.tm=3+PR()*5; }
    const sw=mv?Math.sin(A.ph):0, run=A.mode==='flee';
    Q.legs.forEach(l=>{ const s=Math.sin(A.ph+l.ph)*(mv?(run?.75:.42):0); l.up.rotation.z=s; l.lo.rotation.z=Math.max(0,-s)*1.1; });
@@ -12770,16 +12802,16 @@ const DF3D=(()=>{
   const deerF=mat([.52,.33,.19]), deerB=mat([.88,.8,.68]), deerD=mat([.1,.08,.07],{roughness:.4}), spot=new T.MeshStandardMaterial({color:new T.Color(.95,.9,.82),roughness:.85});
   const deerO=a=>({fur:deerF,belly:deerB,dark:deerD,h:2.5,leg:2.3,bl:1.3,bh:.62,bw:.5,nl:1.15,hs:.42,ear:[.22,.62],lw:.09,antler:a,
    tail:t=>{ part(SPH,deerB,t,-.05,0,0,.12,.24,.12); }});
-  for(let i=0;i<5;i++){ const Q=quad(deerO(i===0)); const s=.95+PR()*.2; Q.g.scale.setScalar(i===4?.7:s);
+  for(let i=0;i<5;i++){ const Q=quad(deerO(i===0)); const s=.95+PR()*.2; Q.g.scale.setScalar(i===4?.34:s*.52);   /* 真實比例：成鹿站高約 1.7 公尺，最後一隻是小鹿 */
    for(let k=0;k<7;k++) part(SPH,spot,Q.g,(PR()-.4)*1.6,2.85+PR()*.15,(PR()-.5)*.6,.07,.03,.07);   /* 背上的白點 */
-   walker(Q,FA.day,[60+(i%2)*40,110],110,2.6); }
+   walker(Q,FA.day,[60+(i%2)*40,110],110,1.5); }
   /* ---------- 日界：兔子（一跳一跳） ---------- */
   const rabF=mat([.62,.52,.42]), rabW=mat([.95,.93,.9]), rabD=mat([.08,.06,.06],{roughness:.3});
   for(let i=0;i<8;i++){ const g2=new T.Group(); const b=new T.Group(); g2.add(b);
    part(SPH,rabF,b,0,.42,0,.42,.34,.3); part(SPH,rabF,b,.36,.68,0,.22,.22,.2); part(SPH,rabW,b,-.42,.48,0,.11,.11,.11);
    for(const sd of [-1,1]){ const e=part(SPH,rabF,b,.28,1.08,sd*.09,.06,.28,.1); e.rotation.x=sd*.18; part(SPH,rabD,b,.48,.74,sd*.13,.04,.05,.04); }
    for(const sd of [-1,1]) part(SPH,rabF,b,-.15,.15,sd*.2,.2,.12,.1);
-   g2.scale.setScalar(1.5+PR()*.4); FA.day.add(g2);
+   g2.scale.setScalar(.3+PR()*.06); FA.day.add(g2);   /* 真實比例：野兔連耳朵約 40 公分 */
    const [x,z]=pick(-10,60,130,2); FA.list.push({rab:1,g:g2,b,x,z,yaw:PR()*6.28,hop:0,tm:PR()*3,home:[-10,60]}); }
   /* ---------- 蝴蝶、月光蛾：翅膀的圖 ---------- */
   function wingTex(kind){ return canvasTex(128,128,(x,w,h)=>{ x.clearRect(0,0,w,h);
@@ -12791,24 +12823,24 @@ const DF3D=(()=>{
   function flyer(kind,par,glow){ const g2=new T.Group(), tx=wingTex(kind), wg=new T.PlaneGeometry(1,1); wg.rotateX(-Math.PI/2); wg.translate(.5,0,0);
    const m=glow?new T.MeshBasicMaterial({map:tx,transparent:true,alphaTest:.3,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,color:new T.Color(1.6,1.6,1.8)}):new T.MeshStandardMaterial({map:tx,alphaTest:.4,side:T.DoubleSide,roughness:.6});
    const R2=new T.Mesh(wg,m), L2=new T.Mesh(wg,m); L2.scale.x=-1; const body=part(SPH,glow?new T.MeshBasicMaterial({color:new T.Color(.9,.95,1.4)}):mat([.12,.1,.08]),g2,0,0,0,.05,.05,.3);
-   g2.add(R2,L2); par.add(g2); if(glow){ const s=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(...(kind===4?[.5,.9,1]:[.85,.55,1])),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.6})); s.scale.setScalar(2.4); g2.add(s); }
-   return {g:g2,R:R2,L:L2}; }
-  function addFlyers(par,n,kinds,glow,size,home,R,hMin,hMax){ for(let i=0;i<n;i++){ const W=flyer(kinds[i%kinds.length],par,glow); W.g.scale.setScalar(size*(.8+PR()*.5));
+   g2.add(R2,L2); par.add(g2); if(glow){ const s=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(...(kind===4?[.5,.9,1]:[.85,.55,1])),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.6})); s.scale.setScalar(.7); g2.add(s); }
+   return {g:g2,R:R2,L:L2,glow:glow&&g2.children[g2.children.length-1]}; }
+  function addFlyers(par,n,kinds,glow,size,home,R,hMin,hMax){ for(let i=0;i<n;i++){ const W=flyer(kinds[i%kinds.length],par,glow); W.g.scale.setScalar(size*(.8+PR()*.5)); if(W.glow) W.glow.scale.setScalar(.9/W.g.scale.x);
     const [x,z]=pick(home[0],home[1],R); FA.list.push({fly:1,W,x,y:gy(x,z)+hMin+PR()*(hMax-hMin),z,vx:0,vy:0,vz:0,tx:x,ty:0,tz:z,ph:PR()*6,tm:0,home,R,hMin,hMax,rest:0,slow:glow?.55:1}); } }
-  addFlyers(FA.day,46,[0,1,2,3],false,1.1,[-20,60],170,1.2,7);
+  addFlyers(FA.day,46,[0,1,2,3],false,.055,[-20,60],170,.4,2.6);   /* 真實比例：翅展約 8–12 公分 */
   /* ---------- 日界：小鳥（在林子上空繞圈） ---------- */
   const birdM=mat([.36,.3,.28]), birdB=mat([.82,.62,.46]);
   for(let i=0;i<14;i++){ const g2=new T.Group(); part(SPH,birdM,g2,0,0,0,.28,.16,.13); part(SPH,birdB,g2,.05,-.05,0,.2,.11,.1); part(SPH,birdM,g2,.3,.05,0,.12,.11,.1); part(CONE,mat([.9,.66,.2]),g2,.43,.04,0,.035,.12,.035).rotation.z=-1.57;
    const wg=new T.BufferGeometry(); wg.setAttribute('position',new T.Float32BufferAttribute([0,0,0, .22,0,0, -.1,0,.6, 0,0,0, -.1,0,.6, -.22,0,.2],3)); wg.computeVertexNormals();
-   const wm=new T.MeshStandardMaterial({color:new T.Color(.32,.27,.25),side:T.DoubleSide}); const wR=new T.Mesh(wg,wm), wL=new T.Mesh(wg,wm); wL.scale.z=-1; g2.add(wR,wL); g2.scale.setScalar(2.4);
-   FA.day.add(g2); FA.list.push({bird:1,g:g2,wR,wL,cx:-20+(PR()-.5)*120,cz:-20+(PR()-.5)*120,r:50+PR()*70,h:55+PR()*45,sp:(.18+PR()*.12)*(PR()<.5?1:-1),ph:PR()*6.28}); }
+   const wm=new T.MeshStandardMaterial({color:new T.Color(.32,.27,.25),side:T.DoubleSide}); const wR=new T.Mesh(wg,wm), wL=new T.Mesh(wg,wm); wL.scale.z=-1; g2.add(wR,wL); g2.scale.setScalar(.5);   /* 真實比例：小鳥身長約 25 公分 */
+   FA.day.add(g2); FA.list.push({bird:1,g:g2,wR,wL,cx:-20+(PR()-.5)*120,cz:-20+(PR()-.5)*120,r:30+PR()*50,h:22+PR()*22,sp:(.18+PR()*.12)*(PR()<.5?1:-1),ph:PR()*6.28}); }
   /* ---------- 月界：星斑狐 ---------- */
   const foxF=mat([.1,.1,.26],{roughness:.7}), foxB=mat([.28,.3,.55]), foxD=mat([.05,.05,.1]), foxGlow=new T.MeshStandardMaterial({color:new T.Color(.5,.95,1),emissive:new T.Color(.45,.95,1),emissiveIntensity:2.2}), foxEye=new T.MeshStandardMaterial({color:new T.Color(1,.9,.5),emissive:new T.Color(1,.85,.4),emissiveIntensity:3});
   const foxO={fur:foxF,belly:foxB,dark:foxD,eye:foxEye,h:1.35,leg:1.25,bl:1.05,bh:.42,bw:.36,nl:.55,hs:.36,ear:[.26,.7],lw:.06,legLow:foxD,
    tail:t=>{ for(let k=0;k<6;k++){ const u=k/5; part(SPH,u>.75?foxGlow:foxF,t,-.25-u*1.1,.1+Math.sin(u*2.4)*.35,0,.2+.14*Math.sin(u*3),.18+.12*Math.sin(u*3),.2+.12*Math.sin(u*3)); } }};
-  for(let i=0;i<4;i++){ const Q=quad(foxO); Q.g.scale.setScalar(1.6+PR()*.3);
+  for(let i=0;i<4;i++){ const Q=quad(foxO); Q.g.scale.setScalar(.36+PR()*.05);   /* 真實比例：狐狸肩高約 40 公分，連尾巴約 1.3 公尺 */
    for(let k=0;k<9;k++) part(SPH,foxGlow,Q.g,(PR()-.45)*1.6,1.7+PR()*.12,(PR()-.5)*.5,.045,.03,.045);   /* 背上的星斑 */
-   const A=walker(Q,FA.night,[40+(i%2)*60,100],120,2.2); A.glowTail=true; }
+   const A=walker(Q,FA.night,[40+(i%2)*60,100],120,1.1); A.glowTail=true; }
   /* ---------- 月界：發光的小水母（浮在草上，一縮一放） ---------- */
   for(let i=0;i<14;i++){ const g2=new T.Group(), c=i%2?[1,.55,.95]:[.45,.95,1];
    const dome=new T.Mesh(new T.SphereGeometry(.7,18,10,0,6.283,0,Math.PI/2),new T.MeshStandardMaterial({color:new T.Color(...c),emissive:new T.Color(...c),emissiveIntensity:1.2,transparent:true,opacity:.55,side:T.DoubleSide,depthWrite:false})); g2.add(dome);
@@ -12818,7 +12850,7 @@ const DF3D=(()=>{
    g2.scale.setScalar(1+PR()*.8); FA.night.add(g2); const [x,z]=pick(-10,50,150);
    FA.list.push({jel:1,g:g2,dome,x,z,y0:3+PR()*5,ph:PR()*6.28,vx:(PR()-.5)*1.2,vz:(PR()-.5)*1.2,home:[-10,50]}); }
   /* ---------- 月界：月光蛾 ---------- */
-  addFlyers(FA.night,30,[4,5],true,1.9,[-20,60],170,2,10);
+  addFlyers(FA.night,30,[4,5],true,.07,[-20,60],170,.6,4);   /* 真實比例：月形天蠶蛾翅展約 11 公分 */
   /* ---------- 月界：古樹枝上的貓頭鷹（眼睛是亮的，偶爾轉頭） ---------- */
   { const owlF=mat([.34,.3,.4]), owlB=mat([.72,.66,.74]), owlE=new T.MeshStandardMaterial({color:new T.Color(1,.75,.25),emissive:new T.Color(1,.7,.2),emissiveIntensity:3.5}), beak=mat([.85,.72,.4]);
    const perch=tips.filter((t,i)=>i%3===0).slice(0,7);
@@ -12826,26 +12858,26 @@ const DF3D=(()=>{
     const hd=new T.Group(); hd.position.set(0,1.32,0); g2.add(hd); part(SPH,owlF,hd,0,0,0,.4,.36,.4);
     for(const sd of [-1,1]){ part(SPH,owlB,hd,.3,0,sd*.16,.06,.17,.17); part(SPH,owlE,hd,.36,.02,sd*.16,.04,.09,.09); const tf=part(CONE,owlF,hd,0,.36,sd*.24,.07,.22,.07); tf.rotation.x=sd*.35; }
     part(CONE,beak,hd,.42,-.1,0,.05,.12,.05).rotation.z=-1.57;
-    g2.scale.setScalar(3.2); g2.position.set(TREE[0]+tp[0]*TS,tp[1]*TS+1.2,TREE[2]+tp[2]*TS); g2.rotation.y=Math.atan2(g2.position.x-TREE[0],g2.position.z-TREE[2])-Math.PI/2; FA.night.add(g2);
+    g2.scale.setScalar(.36); g2.position.set(TREE[0]+tp[0]*TS,tp[1]*TS+1.2,TREE[2]+tp[2]*TS); g2.rotation.y=Math.atan2(g2.position.x-TREE[0],g2.position.z-TREE[2])-Math.PI/2; FA.night.add(g2);
     FA.list.push({owl:1,hd,ph:PR()*6.28,turn:0,tt:0,tm:PR()*5}); }); }
   FA.update=function(dt){ FA.t+=dt; const t=FA.t, dayOn=FA.day.visible, nightOn=FA.night.visible;
    for(const A of FA.list){
     if(A.Q){ if(A.Q.g.parent.visible) updWalker(A,dt); continue; }
     if(A.rab){ if(!dayOn) continue; A.tm-=dt;   /* 兔子：停一下、跳幾下 */
      const dP=Math.hypot(P.x-A.x,P.z-A.z); if(dP<16&&A.tm>.4){ A.tm=.4; A.yaw=Math.atan2(A.z-P.z,A.x-P.x); A.run=1; }
-     if(A.tm<=0){ if(A.hop<=0){ A.hop=.45; if(!A.run) A.yaw+=(PR()-.5)*2.2; const nx=A.x+Math.cos(A.yaw)*2.2, nz=A.z+Math.sin(A.yaw)*2.2; if(!okSpot(nx,nz,-2)||Math.hypot(nx-A.home[0],nz-A.home[1])>150) A.yaw+=Math.PI; } A.tm=A.run?.05:(PR()<.25?1.5+PR()*3:.08); if(A.run&&dP>40) A.run=0; }
-     if(A.hop>0){ A.hop-=dt; const u=1-A.hop/.45, v=A.run?9:5; A.x+=Math.cos(A.yaw)*v*dt; A.z+=Math.sin(A.yaw)*v*dt; A.b.position.y=Math.sin(u*Math.PI)*.55; A.b.rotation.z=Math.cos(u*Math.PI)*.35; } else { A.b.position.y=0; A.b.rotation.z=0; }
+     if(A.tm<=0){ if(A.hop<=0){ A.hop=.45; if(!A.run) A.yaw+=(PR()-.5)*2.2; const nx=A.x+Math.cos(A.yaw)*.8, nz=A.z+Math.sin(A.yaw)*.8; if(!okSpot(nx,nz,-2)||Math.hypot(nx-A.home[0],nz-A.home[1])>150) A.yaw+=Math.PI; } A.tm=A.run?.05:(PR()<.25?1.5+PR()*3:.08); if(A.run&&dP>40) A.run=0; }
+     if(A.hop>0){ A.hop-=dt; const u=1-A.hop/.45, v=A.run?5:1.6; A.x+=Math.cos(A.yaw)*v*dt; A.z+=Math.sin(A.yaw)*v*dt; A.b.position.y=Math.sin(u*Math.PI)*.55; A.b.rotation.z=Math.cos(u*Math.PI)*.35; } else { A.b.position.y=0; A.b.rotation.z=0; }
      A.g.position.set(A.x,gy(A.x,A.z)-.05,A.z); A.g.rotation.y=-A.yaw; continue; }
     if(A.fly){ if(!A.W.g.parent.visible) continue; A.tm-=dt;   /* 蝴蝶／月光蛾：飛來飛去，偶爾停下來 */
      if(A.rest>0){ A.rest-=dt; const f=Math.sin(t*2+A.ph)*.25+.9; A.W.R.rotation.z=f; A.W.L.rotation.z=-f; continue; }
      if(A.tm<=0){ const [x,z]=pick(A.home[0],A.home[1],A.R); A.tx=x; A.tz=z; A.ty=gy(x,z)+A.hMin+PR()*(A.hMax-A.hMin); A.tm=3+PR()*5; if(PR()<.18&&!A.slow!==false) A.rest=0; }
-     const dx=A.tx-A.x, dy=A.ty-A.y, dz=A.tz-A.z, d=Math.hypot(dx,dy,dz)||1, sp=4*A.slow;
+     const dx=A.tx-A.x, dy=A.ty-A.y, dz=A.tz-A.z, d=Math.hypot(dx,dy,dz)||1, sp=2.2*A.slow;
      A.vx+=(dx/d*sp-A.vx)*dt*1.5+Math.sin(t*3+A.ph)*dt*3; A.vz+=(dz/d*sp-A.vz)*dt*1.5+Math.cos(t*2.6+A.ph)*dt*3; A.vy+=(dy/d*sp*.6-A.vy)*dt*1.5+Math.sin(t*5+A.ph)*dt*2;
-     A.x+=A.vx*dt; A.y+=A.vy*dt; A.z+=A.vz*dt; const gg=gy(A.x,A.z)+.6; if(A.y<gg){ A.y=gg; if(PR()<.01&&A.slow===1){ A.rest=2+PR()*3; } }
-     if(d<2) A.tm=0; A.W.g.position.set(A.x,A.y,A.z); A.W.g.rotation.y=Math.atan2(A.vx,A.vz);
+     A.x+=A.vx*dt; A.y+=A.vy*dt; A.z+=A.vz*dt; const gg=gy(A.x,A.z)+.25; if(A.y<gg){ A.y=gg; if(PR()<.01&&A.slow===1){ A.rest=2+PR()*3; } }
+     if(d<1) A.tm=0; A.W.g.position.set(A.x,A.y,A.z); A.W.g.rotation.y=Math.atan2(A.vx,A.vz);
      const fl=Math.sin(t*(A.slow<1?9:17)+A.ph)*1.05; A.W.R.rotation.z=fl; A.W.L.rotation.z=-fl; continue; }
     if(A.bird){ if(!dayOn) continue; const a=t*A.sp+A.ph;   /* 小鳥：繞圈飛 */
-     A.g.position.set(A.cx+Math.cos(a)*A.r,A.h+Math.sin(t*.7+A.ph)*4,A.cz+Math.sin(a)*A.r); A.g.rotation.y=-(a+(A.sp>0?Math.PI/2:-Math.PI/2)); A.g.rotation.x=A.sp>0?-.2:.2;
+     A.g.position.set(A.cx+Math.cos(a)*A.r,A.h+Math.sin(t*.7+A.ph)*2,A.cz+Math.sin(a)*A.r); A.g.rotation.y=-(a+(A.sp>0?Math.PI/2:-Math.PI/2)); A.g.rotation.x=A.sp>0?-.2:.2;
      const fl=Math.sin(t*14+A.ph)>.2?Math.sin(t*14+A.ph)*.9:-.15; A.wR.rotation.x=fl; A.wL.rotation.x=-fl; continue; }
     if(A.jel){ if(!nightOn) continue;   /* 小水母：慢慢漂、一縮一放 */
      A.x+=A.vx*dt; A.z+=A.vz*dt; if(Math.hypot(A.x-A.home[0],A.z-A.home[1])>150||!okSpot(A.x,A.z,-4)){ A.vx*=-1; A.vz*=-1; }

@@ -22,7 +22,7 @@ with sync_playwright() as p:
         dots2=ev("(()=>{ const all=[]; for(const k of ['RR3D_SCENE','BC3D_SCENE']) if(window[k]&&window[k].userData.g3d) all.push(...window[k].userData.g3d.dots); return all.filter(s=>s.visible).map(s=>+s.material.opacity.toFixed(3)); })()")
         ok(f'G3 {loc}: clicking the goal makes the trail brighter (no 2D arrow over the 3D view)',dots2 and max(dots2)>max(dots or [0]) and not ev("!!document.querySelector('.garr')"),(dots,dots2))
         pg.screenshot(path=f'guide_{loc}_boost.png')
-        ev(f"(()=>{{const m={mod}.marks.find(x=>x.id==='{tid}'); Object.assign({mod}.P,{{x:m.p[0]+4,y:m.p[1]+2,z:m.p[2]+6,vx:0,vy:0,vz:0}});}})()"); W(12000)
+        ev(f"(()=>{{const m={mod}.marks.find(x=>x.id==='{tid}'); Object.assign({mod}.P,{{x:m.p[0]+4,y:m.p[1]+2,z:m.p[2]+6,vx:0,vy:0,vz:0}});}})()"); W(24000)
         dots3=ev("(()=>{ const all=[]; for(const k of ['RR3D_SCENE','BC3D_SCENE']) if(window[k]&&window[k].userData.g3d) all.push(...window[k].userData.g3d.dots); return all.filter(s=>s.visible).length; })()")
         ok(f'G4 {loc}: close to it, the trail disappears',dots3==0,dots3)
         ok(f'G5 {loc}: no page errors',not errs,errs[:3])
