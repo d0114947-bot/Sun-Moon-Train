@@ -10777,9 +10777,23 @@ const RR3D=(()=>{
   /* ---------- 倒懸的森林：岩塊朝天、土和樹冠朝下；樹根伸向天空 ---------- */
   const mRock=new T.MeshStandardMaterial({map:TX.rock[0],normalMap:TX.rock[1],normalScale:new T.Vector2(1.4,1.4),roughness:.92,envMapIntensity:.5});
   const mSoil=new T.MeshStandardMaterial({map:TX.grass[0],normalMap:TX.grass[1],color:new T.Color(.42,.4,.3),roughness:.95});
-  const bark=new T.MeshStandardMaterial({map:TX.rock[0],normalMap:TX.rock[1],color:new T.Color(.62,.48,.38),roughness:.9});
-  const leaf=new T.MeshStandardMaterial({map:TX.grass[0],normalMap:TX.grass[1],color:new T.Color(.7,.95,.7),roughness:.8,emissive:new T.Color(.04,.1,.05),emissiveIntensity:.6});
-  MMreg(mRock,{c:[.62,.55,.95]}); MMreg(mSoil,{c:[.4,.32,.85],e:[.1,.2,.4]}); MMreg(bark,{c:[.42,.36,.75]}); MMreg(leaf,{c:[.35,.55,1],e:[.12,.55,.7],ei:1});
+  /* 真實的樹皮：縱向的裂溝＋塊狀樹皮片（顏色＋法線） */
+  const [barkT,barkN]=(()=>{ const N=512, H=new Float32Array(N*N); let sd=53; const r=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; }; const ph=[r()*6.28,r()*6.28,r()*6.28];
+   for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const u=x/N, v=y/N, w=u*12+Math.sin(v*6.283*2+ph[0])*.4+Math.sin(v*6.283*5+ph[1])*.18, f=Math.abs(Math.sin(w*Math.PI)), pl=Math.sin(v*6.283*8+Math.floor(w)*2.3+ph[2])*.5+.5; H[y*N+x]=Math.pow(f,.32)*(.78+.22*pl)+(r()-.5)*.1; }
+   const mk=()=>{ const c=document.createElement('canvas'); c.width=c.height=N; return c; }, cB=mk(), cN=mk(), xB=cB.getContext('2d'), xN=cN.getContext('2d'), iB=xB.createImageData(N,N), iN=xN.createImageData(N,N);
+   for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const k=y*N+x, h=H[k], hx=H[y*N+(x+1)%N]-H[y*N+(x+N-1)%N], hy=H[((y+1)%N)*N+x]-H[((y+N-1)%N)*N+x], g=.25+.75*h;
+    iB.data[k*4]=118*g+14; iB.data[k*4+1]=100*g+12; iB.data[k*4+2]=86*g+10; iB.data[k*4+3]=255; const nx=-hx*3.2, ny=-hy*3.2, nl=Math.hypot(nx,ny,1); iN.data[k*4]=(nx/nl*.5+.5)*255; iN.data[k*4+1]=(ny/nl*.5+.5)*255; iN.data[k*4+2]=(1/nl*.5+.5)*255; iN.data[k*4+3]=255; }
+   xB.putImageData(iB,0,0); xN.putImageData(iN,0,0); const tB=new T.CanvasTexture(cB), tN=new T.CanvasTexture(cN); tB.colorSpace=T.SRGBColorSpace; [tB,tN].forEach(t=>{ t.wrapS=t.wrapT=T.RepeatWrapping; t.repeat.set(2,3); t.anisotropy=8; }); return [tB,tN]; })();
+  const bark=new T.MeshStandardMaterial({map:barkT,normalMap:barkN,normalScale:new T.Vector2(2.2,2.2),color:new T.Color(.95,.9,.86),roughness:.93});
+  /* 葉子：一張貼圖上一小叢有葉脈的葉片（透明底） */
+  const leafT=(()=>{ const N=512, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d'); let sd=91; const r=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+   for(let i=0;i<52;i++){ const cx=N*(.16+r()*.68), cy=N*(.16+r()*.68), L2=N*(.08+r()*.06), W2=L2*.4, an=r()*6.283, sh=.62+r()*.42; x.save(); x.translate(cx,cy); x.rotate(an);
+    const g=x.createLinearGradient(0,-W2,0,W2); g.addColorStop(0,`rgb(${120*sh|0},${165*sh|0},${95*sh|0})`); g.addColorStop(1,`rgb(${70*sh|0},${110*sh|0},${58*sh|0})`); x.fillStyle=g;
+    x.beginPath(); x.moveTo(-L2*.5,0); x.quadraticCurveTo(-L2*.05,-W2,L2*.5,0); x.quadraticCurveTo(-L2*.05,W2,-L2*.5,0); x.fill(); x.strokeStyle='rgba(220,240,200,.32)'; x.lineWidth=1.3; x.beginPath(); x.moveTo(-L2*.5,0); x.lineTo(L2*.47,0); x.stroke(); x.restore(); }
+   const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; t.anisotropy=8; return t; })();
+  const leaf=new T.MeshStandardMaterial({map:leafT,alphaTest:.45,side:T.DoubleSide,color:new T.Color(.95,1,.92),roughness:.75,emissive:new T.Color(.04,.1,.05),emissiveIntensity:.6});
+  const leafCore=new T.MeshStandardMaterial({color:new T.Color(.12,.2,.08),roughness:.95,emissive:new T.Color(0,0,0)}); MMreg(leafCore,{c:[.12,.22,.4],e:[.02,.09,.13]});
+  MMreg(mRock,{c:[.62,.55,.95]}); MMreg(mSoil,{c:[.4,.32,.85],e:[.1,.2,.4]}); MMreg(bark,{c:[.42,.36,.75]}); MMreg(leaf,{c:[.32,.5,.9],e:[.04,.2,.28],ei:1});
   INV.forEach((I,n)=>{ let sd=n*733+29; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
    const NA=64, NL=12, pos=[], uv=[], idx=[], jag=[]; for(let i=0;i<=NA;i++) jag.push(i<NA?rnd():jag[0]);
    for(let k=0;k<=NL;k++){ const q=k/NL, sf=Math.pow(1-q,1.05); for(let i=0;i<=NA;i++){ const a=i/NA*Math.PI*2, j=k?1+(.28*jag[i]+.14*Math.sin(i*1.3+k*2.1))*(.3+q):1+.1*jag[i], r=I.r*Math.max(sf,.03)*j;
@@ -10794,9 +10808,20 @@ const RR3D=(()=>{
    { const a=sg.attributes.position, u=new Float32Array(a.count*2); for(let i=0;i<a.count;i++){ u[i*2]=a.getX(i)/30; u[i*2+1]=a.getZ(i)/30; } sg.setAttribute('uv',new T.BufferAttribute(u,2)); }
    if(sg.attributes.normal.getY(0)>0){ sg.index.array.reverse(); sg.computeVertexNormals(); }
    const soil=new T.Mesh(sg,mSoil); soil.position.set(I.x,I.y,I.z); scene.add(soil); I.mesh=[rock,soil]; rock.userData.hsgFor=soil.userData.hsgFor='out-inv-rr'; });
-  L.trunk.forEach(t=>{ const inv=t[5], m=new T.Mesh(new T.CylinderGeometry(inv?t[4]*.5:t[4]*.28,inv?t[4]*.22:t[4]*.5,t[3],10,4),bark); m.position.set(t[0],t[1],t[2]); scene.add(m); });
-  L.can.forEach((c,i)=>{ const g=new T.IcosahedronGeometry(c[3],3), a=g.attributes.position; for(let k=0;k<a.count;k++){ const x=a.getX(k), y=a.getY(k), z=a.getZ(k), w=1+.14*Math.sin(x*.9+i)*Math.cos(z*.8)+.08*Math.sin(y*1.7); a.setXYZ(k,x*w,y*w,z*w); } g.computeVertexNormals();
-   const m=new T.Mesh(g,leaf); m.position.set(c[0],c[1],c[2]); m.scale.y=c[4]; scene.add(m); });
+  /* 樹幹：表面不平、微微彎、根部張開（倒著長的樹，根在上面） */
+  { let sd=61; const rr=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+   const trunkG=(r0,r1,h,bend,seed,inv)=>{ const g=new T.CylinderGeometry(r1,r0,h,16,10,true), a=g.attributes.position;
+    for(let k=0;k<a.count;k++){ let x=a.getX(k), y=a.getY(k), z=a.getZ(k); const q=(y/h)+.5, qr=inv?1-q:q, an=Math.atan2(z,x), bump=1+.07*Math.sin(an*5+seed)+.05*Math.sin(an*9+q*7+seed*2)+(qr<.12?(.12-qr)*2.2*(.5+.5*Math.sin(an*4+seed)):0);
+     x*=bump; z*=bump; x+=Math.sin(q*2.2+seed)*bend*qr*qr; z+=Math.cos(q*1.7+seed)*bend*.6*qr*qr; a.setXYZ(k,x,y,z); } g.computeVertexNormals(); return g; };
+   L.trunk.forEach((t,i)=>{ const inv=t[5], m=new T.Mesh(trunkG(inv?t[4]*.22:t[4]*.5,inv?t[4]*.5:t[4]*.28,t[3],t[3]*.05,i*1.3,inv),bark); m.position.set(t[0],t[1],t[2]); scene.add(m); });
+   /* 樹冠：4–6 團大小不一的葉叢，每團有小小的暗芯；外面是一片片朝外的葉片 */
+   const NPER=300, IMc=new T.InstancedMesh(new T.PlaneGeometry(1,1),leaf,L.can.length*NPER), o=new T.Object3D(); let k2=0;
+   L.can.forEach((c,i)=>{ const nl=4+Math.floor(rr()*3), lobes=[];
+    for(let q=0;q<nl;q++){ const an=q/nl*6.28+rr()*.8, d=c[3]*(q===0?0:.42+rr()*.2), lr=c[3]*(q===0?.62:.42+rr()*.16); lobes.push([c[0]+Math.cos(an)*d,c[1]+(q===0?0:(rr()-.5)*c[3]*c[4]*.6),c[2]+Math.sin(an)*d,lr]); }
+    lobes.forEach(l=>{ const core=new T.Mesh(new T.IcosahedronGeometry(l[3]*.32,2),leafCore); core.position.set(l[0],l[1],l[2]); core.scale.y=c[4]*1.2; scene.add(core); });
+    for(let j=0;j<NPER;j++){ const l=lobes[Math.floor(rr()*nl)], u=rr()*2-1, th=rr()*6.28, rad=.35+.65*Math.sqrt(rr()), sx=Math.sqrt(1-u*u)*Math.cos(th), sz=Math.sqrt(1-u*u)*Math.sin(th);
+     const px=l[0]+sx*l[3]*rad, py=l[1]+u*l[3]*c[4]*1.2*rad, pz=l[2]+sz*l[3]*rad; o.position.set(px,py,pz); o.lookAt(px+sx,py+u*.6,pz+sz); o.rotateZ(rr()*6.28); o.rotateX((rr()-.5)*.9); o.scale.setScalar(l[3]*(.42+rr()*.3)); o.updateMatrix(); IMc.setMatrixAt(k2++,o.matrix); } });
+   IMc.count=k2; IMc.castShadow=true; IMc.receiveShadow=true; scene.add(IMc); }
   L.roots.forEach(r=>{ const cv=new T.CatmullRomCurve3(r.slice(0,3).map(p=>new T.Vector3(p[0],p[1],p[2]))); scene.add(new T.Mesh(new T.TubeGeometry(cv,16,Math.max(.4,r[3]),6,false),bark)); });
   /* ---------- 半透明的大百合：會很慢很慢地合回花苞，再打開 ---------- */
   { const petal=new T.MeshStandardMaterial({color:new T.Color(1,1,1),emissive:new T.Color(1,.9,.7),emissiveIntensity:.35,roughness:.3,transparent:true,opacity:.82,side:T.DoubleSide,envMapIntensity:.8});
@@ -12551,6 +12576,33 @@ const DF3D=(()=>{
  function wistTex(){ return dataTex(256,512,(x,w,h)=>{ x.clearRect(0,0,w,h);   /* 垂下來的紫藤花串 */
   for(let k=0;k<7;k++){ const cx=22+k*35+(PR()-.5)*12, L=220+PR()*260; for(let j=0;j<80;j++){ const t=j/80, y=8+t*L, rr=(1-t)*15+3, px=cx+(PR()-.5)*rr*2, s=3.5+(1-t)*5;
    const lit=clamp(.62+.38*(1-t)+(PR()-.5)*.3,.3,1); x.fillStyle=`rgb(${Math.round(lit*255)},${Math.round((.45+.55*t)*255)},0)`; x.beginPath(); x.ellipse(px,y,s,s*.8,0,0,6.283); x.fill(); } } }); }
+ /* 真實的樹皮：縱向（或橫向，給沿著枝條走的 UV）的裂溝＋塊狀樹皮片；回傳［顏色貼圖, 法線貼圖］ */
+ function realBark(rot,tint){ const N=512, H=new Float32Array(N*N); let sd=rot?41:17; const r=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; }; const ph=[...Array(6)].map(()=>r()*6.28);
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const u=(rot?y:x)/N, v=(rot?x:y)/N; const w=u*12+Math.sin(v*6.283*2+ph[0])*.4+Math.sin(v*6.283*5+ph[1])*.18;
+   const f=Math.abs(Math.sin(w*Math.PI)), plate=Math.sin(v*6.283*8+Math.floor(w)*2.3+ph[2])*.5+.5, crack=Math.abs(Math.sin(v*6.283*8+Math.floor(w)*2.3+ph[2]))<.08?.35:0;
+   H[y*N+x]=Math.pow(f,.32)*(.78+.22*plate)-crack*f+(r()-.5)*.1; }
+  const mk=()=>{ const c=document.createElement('canvas'); c.width=c.height=N; return c; }, cB=mk(), cN=mk(), xB=cB.getContext('2d'), xN=cN.getContext('2d'), iB=xB.createImageData(N,N), iN=xN.createImageData(N,N), tc=tint||[120,104,92];
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const k=y*N+x, h=H[k], hx=H[y*N+(x+1)%N]-H[y*N+(x+N-1)%N], hy=H[((y+1)%N)*N+x]-H[((y+N-1)%N)*N+x], g=.25+.75*h, li=(r()-.5)*14;
+   iB.data[k*4]=tc[0]*g+li+14; iB.data[k*4+1]=tc[1]*g+li+12; iB.data[k*4+2]=tc[2]*g+li+10; iB.data[k*4+3]=255;
+   const nx=-hx*3.2, ny=-hy*3.2, nl=Math.hypot(nx,ny,1); iN.data[k*4]=(nx/nl*.5+.5)*255; iN.data[k*4+1]=(ny/nl*.5+.5)*255; iN.data[k*4+2]=(1/nl*.5+.5)*255; iN.data[k*4+3]=255; }
+  xB.putImageData(iB,0,0); xN.putImageData(iN,0,0); const tB=new T3.CanvasTexture(cB), tN=new T3.CanvasTexture(cN); tB.colorSpace=T3.SRGBColorSpace; [tB,tN].forEach(t=>{ t.wrapS=t.wrapT=T3.RepeatWrapping; t.anisotropy=8; }); return [tB,tN]; }
+ /* 真實的葉子：一張貼圖上一小叢有葉脈、有深淺的葉片（透明底），顏色由每一片的實例顏色決定 */
+ let LEAFCARD=null;
+ function leafCardMat(){ if(LEAFCARD) return LEAFCARD; const N=512, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d'); let sd=77; const r=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+  for(let i=0;i<52;i++){ const cx=N*(.16+r()*.68), cy=N*(.16+r()*.68), L=N*(.08+r()*.06), W=L*.4, an=r()*6.283, sh=.62+r()*.42;
+   x.save(); x.translate(cx,cy); x.rotate(an); const g=x.createLinearGradient(0,-W,0,W); g.addColorStop(0,`rgb(${235*sh|0},${240*sh|0},${225*sh|0})`); g.addColorStop(1,`rgb(${165*sh|0},${175*sh|0},${160*sh|0})`);
+   x.fillStyle=g; x.beginPath(); x.moveTo(-L*.5,0); x.quadraticCurveTo(-L*.05,-W,L*.5,0); x.quadraticCurveTo(-L*.05,W,-L*.5,0); x.fill();
+   x.strokeStyle='rgba(255,255,240,.35)'; x.lineWidth=1.3; x.beginPath(); x.moveTo(-L*.5,0); x.lineTo(L*.47,0); x.stroke();
+   x.strokeStyle='rgba(255,255,240,.16)'; x.lineWidth=.8; for(let k=-3;k<=3;k++){ if(!k) continue; x.beginPath(); x.moveTo(k*L*.1,0); x.lineTo(k*L*.1+L*.1,Math.sign(k)*W*.6); x.stroke(); } x.restore(); }
+  const t=new T3.CanvasTexture(c); t.colorSpace=T3.SRGBColorSpace; t.anisotropy=8;
+  LEAFCARD=new T3.MeshStandardMaterial({name:'LeafCard',map:t,alphaTest:.45,side:T3.DoubleSide,roughness:.7,emissive:new T3.Color(0,0,0)}); return LEAFCARD; }
+ /* 把一串「一團葉子」換成一片片會投影的真實葉叢：每團 n 片、朝不同方向；紫、粉的團保留成開花的顏色，只是淡一點 */
+ function cards(list,n,k){ const m=leafCardMat(), g=new T3.PlaneGeometry(1,1), im=new T3.InstancedMesh(g,m,list.length*n), o=new T3.Object3D(), col=new T3.Color(); let j=0;
+  list.forEach(q=>{ const s=q.s*k, c=q.c, lu=c[0]*.3+c[1]*.59+c[2]*.11, flower=c[2]>c[1]+.05;
+   let cr=c[0]+(lu-c[0])*.25, cg=c[1]+(lu-c[1])*.25, cb=c[2]+(lu-c[2])*.25; if(!flower){ cr*=.62; cg*=.78; cb*=.55; } else { cr*=.95; cg*=.9; cb*=.95; }
+   for(let i=0;i<n;i++){ o.position.set(q.p[0]+(PR()-.5)*s*1.1,q.p[1]+(PR()-.5)*s*.7,q.p[2]+(PR()-.5)*s*1.1); o.rotation.set((PR()-.5)*2.4,PR()*6.283,(PR()-.5)*2.4); o.scale.setScalar(s*(.8+PR()*.5)); o.updateMatrix(); im.setMatrixAt(j,o.matrix);
+    const v=.82+PR()*.3; col.setRGB(cr*v,cg*v,cb*v); im.setColorAt(j++,col); } });
+  im.count=j; im.castShadow=true; im.receiveShadow=true; im.frustumCulled=false; scene.add(im); return im; }
  function barkTex(rot){ const t=canvasTex(512,512,(x,w,h)=>{ x.fillStyle='#93788a'; x.fillRect(0,0,w,h);   /* 淡紫的樹皮：縱向的裂紋、亮的稜、常春藤、金色小光點 */
   for(let i=0;i<520;i++){ const px=PR()*w, len=40+PR()*170, wd=2+PR()*7, dark=PR()<.55; x.strokeStyle=dark?`rgba(66,46,62,${.22+PR()*.35})`:`rgba(214,190,206,${.16+PR()*.3})`; x.lineWidth=wd; x.beginPath(); let y=PR()*h; x.moveTo(px,y); for(let s=0;s<6;s++){ y+=len/6; x.lineTo(px+(PR()-.5)*10,y); } x.stroke(); }
   for(let i=0;i<300;i++){ x.fillStyle=`rgba(${80+PR()*40|0},${118+PR()*50|0},${70+PR()*30|0},${.3+PR()*.4})`; x.beginPath(); x.ellipse(PR()*w,PR()*h,3+PR()*5,2+PR()*3,PR()*3,0,6.283); x.fill(); }
@@ -12679,8 +12731,8 @@ const DF3D=(()=>{
     o.position.set(x,gy(x,z)+s*.25,z); o.rotation.set(rnd()*3,rnd()*3,rnd()*3); o.scale.set(s*1.3,s*.55,s); o.updateMatrix(); im.setMatrixAt(i,o.matrix); mc.setRGB(.45+rnd()*.1,.5+rnd()*.12,.4+rnd()*.06); im.setColorAt(i,mc); }
    im.frustumCulled=false; scene.add(im); }
   /* ---------- 古樹 ---------- */
-  const bt=barkTex(false), btr=barkTex(true); bt.repeat.set(3,2.4); btr.repeat.set(5,1.2);
-  const barkC=new T.MeshStandardMaterial({name:'Bark',map:bt,roughness:.88,vertexColors:true}), bark=new T.MeshStandardMaterial({name:'BarkLimb',map:btr,roughness:.88,vertexColors:true});
+  const [bt,btN]=realBark(false), [btr,btrN]=realBark(true); bt.repeat.set(3,2.4); btN.repeat.set(3,2.4); btr.repeat.set(5,1.2); btrN.repeat.set(5,1.2);   /* 真實的樹皮（灰褐色、裂溝有深度） */
+  const barkC=new T.MeshStandardMaterial({name:'Bark',map:bt,normalMap:btN,normalScale:new T.Vector2(2.2,2.2),roughness:.92,vertexColors:true}), bark=new T.MeshStandardMaterial({name:'BarkLimb',map:btr,normalMap:btrN,normalScale:new T.Vector2(1.8,1.8),roughness:.92,vertexColors:true});
   const tube=(pts,r0,r1,seg)=>{ const cv=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))), g=new T.TubeGeometry(cv,seg||24,1,8,false), a=g.attributes.position, n=a.count, rings=(seg||24)+1, per=n/rings;
    const cc=new Float32Array(n*3); for(let i=0;i<n;i++){ const k=Math.floor(i/per)/(rings-1), P0=cv.getPointAt(k), rr=r0+(r1-r0)*k, v=new T.Vector3(a.getX(i),a.getY(i),a.getZ(i)).sub(P0).multiplyScalar(rr); a.setXYZ(i,P0.x+v.x,P0.y+v.y,P0.z+v.z);
     const mo=clamp(1-P0.y/10,0,1); cc[i*3]=1-mo*.45; cc[i*3+1]=1-mo*.1; cc[i*3+2]=1-mo*.5; }
@@ -12703,11 +12755,11 @@ const DF3D=(()=>{
   { const L=[], H=[]; tips.forEach(tp=>{ for(let j=0;j<10;j++){ const s=(7+PR()*10)*TS, cx=TREE[0]+(tp[0]+(PR()-.5)*24)*TS, cy=(tp[1]+(PR()-.3)*12)*TS, cz=TREE[2]+(tp[2]+(PR()-.5)*24)*TS;
      for(let k=0;k<3;k++) L.push({p:[cx+(PR()-.5)*s*.6,cy+(PR()-.5)*s*.4,cz+(PR()-.5)*s*.6],s:s*1.9,c:LEAFC(),r:PR()});
      if(PR()<.28) H.push({p:[cx+(PR()-.5)*s,cy-s*.3,cz+(PR()-.5)*s],s:s*.75,sy:s*(1.1+PR()*.8),c:[.84+PR()*.1,.7+PR()*.08,1],r:PR()}); } });
-   bb(L,leafB); bb(H,wistB);
+   cards(L,9,.5); bb(H,wistB);
    /* 樹幹上的常春藤（小葉片）、金色的小光點 */
    const iv=[], sp=[]; for(let i=0;i<340;i++){ const y=PR()*46, a=PR()*6.283, rr=16-(16-9.5)*(y/52)+.4; const p=[TREE[0]+Math.cos(a)*rr*TS,(y)*TS,TREE[2]+Math.sin(a)*rr*TS];
     if(i<220) iv.push({p,s:(1.6+PR()*2.2)*TS,c:[.42+PR()*.15,.6+PR()*.12,.36],r:PR()}); else sp.push(...p); }
-   bb(iv,bbMat(U,LT,{name:'Ivy'}));
+   cards(iv,2,.5);
    const sg=new T.BufferGeometry(); sg.setAttribute('position',new T.Float32BufferAttribute(sp,3)); const SP=new T.Points(sg,new T.PointsMaterial({map:glowTex(),color:new T.Color(1,.85,.5),size:.9,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.9})); scene.add(SP); DIM.spark=SP; }
   if(false){ const N=tips.length*9, im=null, o=new T.Object3D(), mc=new T.Color(); let k=0;
    tips.forEach(tp=>{ for(let j=0;j<9;j++){ const s=(6+rnd()*9)*TS; o.position.set(TREE[0]+(tp[0]+(rnd()-.5)*22)*TS,(tp[1]+(rnd()-.3)*12)*TS,TREE[2]+(tp[2]+(rnd()-.5)*22)*TS); o.rotation.set(rnd()*3,rnd()*3,rnd()*3); o.scale.set(s,s*.7,s); o.updateMatrix(); im.setMatrixAt(k,o.matrix);
@@ -12723,17 +12775,18 @@ const DF3D=(()=>{
    const sm=new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,blending:T.AdditiveBlending,color:new T.Color(.75,.6,.4)}); const pl=new T.Mesh(new T.PlaneGeometry(10,10),sm); pl.position.z=.2; pl.userData.hsg=1; g.add(pl);   /* 刻紋本身會發光，不另外加亮邊 */
    const glw=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.75,.4),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.45})); glw.scale.set(22,22,1); glw.position.z=1; g.add(glw); DIM.ringGlow=glw; }
   /* ---------- 林子：高高的樹幹、淡紫和綠的樹冠 ---------- */
-  { const N=260, ft=barkTex(false), tm=new T.MeshStandardMaterial({name:'ForestTrunk',map:ft,color:new T.Color(.92,.86,.92),roughness:.95}), trunk=new T.InstancedMesh(new T.CylinderGeometry(.55,1,1,12),tm,N),
-    CR=[], o=new T.Object3D(), mc=new T.Color(); let k=0, c=0; ft.repeat.set(2,14);
+  { const N=260, [ft,ftN]=realBark(false,[112,104,98]), tm=new T.MeshStandardMaterial({name:'ForestTrunk',map:ft,normalMap:ftN,normalScale:new T.Vector2(1.8,1.8),color:new T.Color(1,1,1),roughness:.95}),
+    trunk=new T.InstancedMesh((()=>{ const g=new T.CylinderGeometry(.55,1,1,16,12), a=g.attributes.position; for(let i=0;i<a.count;i++){ const x=a.getX(i), y=a.getY(i), z=a.getZ(i), q=y+.5, an=Math.atan2(z,x), f=1+.06*Math.sin(an*5)+.04*Math.sin(an*9+q*6)+(q<.06?(.06-q)*6*(.6+.4*Math.sin(an*4)):0); a.setXYZ(i,x*f+Math.sin(q*2.4)*.35*q*q,y,z*f); } g.computeVertexNormals(); return g; })(),tm,N),   /* 樹幹表面不平、微微彎、根部張開 */
+    CR=[], o=new T.Object3D(), mc=new T.Color(); let k=0, c=0; ft.repeat.set(2,14); ftN.repeat.set(2,14);
    for(let i=0;i<N*3&&k<N;i++){ const a=rnd()*6.283, r=95+Math.pow(rnd(),.7)*560, x=Math.cos(a)*r, z=-110+Math.sin(a)*r*.95;
     if(pathD(x,z)<26||Math.abs(z-zs(x))<24||(Math.abs(x-TRAIN_X)<30&&z>60&&z<270)||Math.hypot(x-TREE[0],z-TREE[2])<150||(z>-60&&z<140&&Math.abs(x+40)<150)||Math.hypot(x-HERO1[0],z-HERO1[2])<26||Math.hypot(x-HERO3[0],z-HERO3[2])<26||(z>140&&Math.abs(x)<170)) continue;
     const h=55+rnd()*110, w=2.2+rnd()*2.8, y0=gy(x,z)-1; o.position.set(x,y0+h/2,z); o.rotation.set(0,rnd()*3,0); o.scale.set(w,h,w); o.updateMatrix(); trunk.setMatrixAt(k,o.matrix); if(r<260) CYL.push([x,z,w+.4,y0+h*.75]); k++;
     for(let j=0;j<3;j++){ const s=10+rnd()*14, q=rnd(), cc=q<.45?[.7+rnd()*.1,.62,.88]:q<.6?[.88,.68,.86]:[.46,.6+rnd()*.12,.44]; for(let u=0;u<2;u++) CR.push({p:[x+(rnd()-.5)*16,y0+h*(.72+j*.12)+(rnd()-.5)*6,z+(rnd()-.5)*16],s:s*2.2,c:cc,r:rnd()}); } }
-   trunk.count=k; trunk.frustumCulled=false; scene.add(trunk); bb(CR,leafB); }
+   trunk.count=k; trunk.frustumCulled=false; scene.add(trunk); cards(CR,9,.5); }
   /* 中景的紫藤樹（插畫左邊那幾棵） */
   for(const [x,z,s] of [[-58,-60,1],[-150,10,1.2],[95,-40,.9],[-205,-90,1.1],[225,-120,1.3],[60,40,.8]]){ const y=gy(x,z), g=new T.Group(); g.position.set(x,y,z); scene.add(g);
    g.add(new T.Mesh(tube([[0,0,0],[1,8*s,.5],[-1,15*s,0],[2,20*s,1]],1.6*s,.6*s,12),bark)); CYL.push([x,z,1.8*s,20*s]);
-   { const Lw=[], Hw=[]; for(let j=0;j<22;j++){ const ss=(3+PR()*4)*s, p=[x+(PR()-.5)*22*s,y+(17+PR()*9)*s,z+(PR()-.5)*22*s]; Lw.push({p,s:ss*2.2,c:[.8+PR()*.1,.68+PR()*.08,.96],r:PR()}); if(PR()<.6) Hw.push({p:[p[0],p[1]-ss*.4,p[2]],s:ss*.8,sy:ss*(1.4+PR()),c:[.86,.72,1],r:PR()}); } bb(Lw,leafB); bb(Hw,wistB); }
+   { const Lw=[], Hw=[]; for(let j=0;j<22;j++){ const ss=(3+PR()*4)*s, p=[x+(PR()-.5)*22*s,y+(17+PR()*9)*s,z+(PR()-.5)*22*s]; Lw.push({p,s:ss*2.2,c:[.8+PR()*.1,.68+PR()*.08,.96],r:PR()}); if(PR()<.6) Hw.push({p:[p[0],p[1]-ss*.4,p[2]],s:ss*.8,sy:ss*(1.4+PR()),c:[.86,.72,1],r:PR()}); } cards(Lw,8,.5); bb(Hw,wistB); }
    const im=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial(),0), o=new T.Object3D(), mc=new T.Color();
    for(let j=0;j<0;j++){ const ss=(3+rnd()*4)*s; o.position.set((rnd()-.5)*22*s,(17+rnd()*9)*s,(rnd()-.5)*22*s); o.rotation.set(rnd()*3,rnd()*3,rnd()*3); o.scale.set(ss,ss*.7,ss); o.updateMatrix(); im.setMatrixAt(j,o.matrix); mc.setRGB(.74+rnd()*.12,.6+rnd()*.12,.92); im.setColorAt(j,mc); }
    g.add(im); }
@@ -12948,7 +13001,7 @@ const DF3D=(()=>{
      A.x+=A.vx*dt; A.z+=A.vz*dt; if(Math.hypot(A.x-A.home[0],A.z-A.home[1])>150||!okSpot(A.x,A.z,-4)){ A.vx*=-1; A.vz*=-1; }
      const pu=Math.sin(t*1.8+A.ph); A.dome.scale.set(1+pu*.12,1-pu*.15,1+pu*.12); A.g.position.set(A.x,gy(A.x,A.z)+A.y0+Math.sin(t*.9+A.ph)*.8+pu*.15,A.z); continue; }
     if(A.owl){ if(!nightOn) continue; A.tm-=dt; if(A.tm<=0){ A.tt=(PR()-.5)*2.4; A.tm=2+PR()*4; } A.turn+=(A.tt-A.turn)*Math.min(1,dt*5); A.hd.rotation.y=A.turn; continue; } } };
-  { const CAST=new Set(['Bark','BarkLimb','ForestTrunk','MossRock','StreamStone','Fern','Crystal','TrainBody','PathCurb','LightMoss','RingGold']);
+  { const CAST=new Set(['LeafCard','Bark','BarkLimb','ForestTrunk','MossRock','StreamStone','Fern','Crystal','TrainBody','PathCurb','LightMoss','RingGold']);
    scene.traverse(o=>{ if(!o.isMesh||!o.material||o.material.isShaderMaterial) return; const n=o.material.name||''; if(n!=='Grass') o.receiveShadow=true; if(CAST.has(n)||(o.parent&&o.parent.isGroup&&!n&&!o.material.transparent)) o.castShadow=true; }); }
   /* 樹冠的影子：看不見、只投影的一團團小球（葉子之間有縫，影子才會斑駁） */
   { const pm=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}), sh=[]; scene.traverse(o=>{ if(o.isInstancedMesh&&o.material&&o.material.isShaderMaterial&&(o.material.name==='Leaf'||o.material.name==='Billboard')){ const m=new T.Matrix4(), v=new T.Vector3(); for(let i=0;i<o.count;i++){ o.getMatrixAt(i,m); v.setFromMatrixPosition(m); const sc=new T.Vector3().setFromMatrixScale(m).x; if(PR()<.55&&(Math.hypot(v.x-TREE[0],v.z-TREE[2])<135||v.y<42)) sh.push([v.x,v.y,v.z,sc*.28]);   /* 只有古樹和紫藤投影；遠處高高的林子不投（不然晨光被整片擋掉） */ } } });
@@ -12969,7 +13022,7 @@ const DF3D=(()=>{
   D.L2.intensity=L(.35,.25);
   D.glow.forEach(([mt,a,b])=>{ mt.emissiveIntensity=L(a,b); });
   D.leaf.color.setRGB(L(1,.55),L(1,.5),L(1,.85));
-  if(D.grassM) D.grassM.emissive.setRGB(0,L(0,.06),L(0,.07));
+  if(D.grassM) D.grassM.emissive.setRGB(0,L(0,.06),L(0,.07)); if(LEAFCARD) LEAFCARD.emissive.setRGB(L(0,.05),L(0,.07),L(0,.16));   /* 月界：葉子透著一點藍紫的光 */
   if(D.flowerM){ D.flowerM[0].emissive.setRGB(L(0,.55),L(0,.4),L(0,.85)); D.flowerM[1].emissive.setRGB(L(0,.9),L(0,.6),L(0,.2)); }
   D.ringGlow.material.opacity=L(.18,.5); FLY.material.opacity=L(0,.95); DUST.material.opacity=L(.75,.25);
   SHAFTS.forEach(s=>s.m.opacity=L(.11,.0)); D.sunGlow.material.opacity=L(.42,0);
