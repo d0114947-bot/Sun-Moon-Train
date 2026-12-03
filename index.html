@@ -4214,7 +4214,7 @@ function act(k,v){
   case 'sketch': return sketchPicker();
   case 'care': return carePicker();
   case 'me': return spiritPanel();
-  case 'sound': PREFS.sound=PREFS.sound===false; savePrefs(); if(PREFS.sound===false){ SFX.stopDrone(); SFX.ambient(null); BGM.stop(500); } else { SFX.init(); if(state.currentPhase==='voyage') SFX.startDrone(); SFX.ambKey=null; SFX.ambient(HS_SCENE()); BGM.start(); } renderHUD(); return toast(PREFS.sound===false?'音樂與音效已關閉':'音樂與音效已開啟');
+  case 'sound': PREFS.sound=PREFS.sound===false; savePrefs(); if(PREFS.sound===false){ SFX.stopDrone(); SFX.ambient(null); BGM.stop(500); } else { SFX.init(); if(state.currentPhase==='voyage') SFX.startDrone(); SFX.ambKey=null; SFX.ambient(HS_SCENE()); if(state.currentPhase!=='outside') BGM.start(); } renderHUD(); return toast(PREFS.sound===false?'音樂與音效已關閉':'音樂與音效已開啟');
   default: return (INTERACT[k+':'+v]||(()=>{}))();
  }
 }
@@ -9483,6 +9483,101 @@ Object.assign(SFX,{amb:null,ambKey:null,_nb:null,
  glass(){ [2093,2637,3136].forEach((f,i)=>this.tone(f,i*.05,.9-i*.2,'sine',.022)); this.tone(4186,.02,.25,'triangle',.008); },
  tap(){ this.tone(523,0,.12,'triangle',.02); }
 });
+/* ---------- 場景環境音（WebAudio 即時合成，不用音檔）：下車進到場景就換成場景的聲音、停掉背景音樂；回到列車再接回音樂 ----------
+   每個場景有幾層連續的底音（風、水、雨、海、太空的低鳴……），再加上隨機出現的聲音（鳥叫、貓頭鷹、風鈴、浪、氣泡、鯨歌……）。
+   3D 場景每一幀呼叫 SCAPE.tick(dt,{moon,…距離}) ，聲音會跟著日界／月界、離溪流／瀑布／晶體多遠、在不在水裡改變。 */
+const SCAPE={VOL:2.4,loc:null,nodes:[],L:{},ev:{},info:{},out:null,lp:null,wet:null,rv:null,t:0,live:0,
+ DEF:{dawnForest:1,starIslands:1,reverseRealm:1,boundlessCorridor:1,timeriftSea:1},
+ ctx(){ return SFX.on()?SFX.init():null; },
+ nb(kind){ const c=this.ctx(); this._nb=this._nb||{}; if(this._nb[kind]) return this._nb[kind]; const n=c.sampleRate*3, b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0); let l=0;
+  for(let i=0;i<n;i++){ const w=Math.random()*2-1; if(kind==='brown'){ l=(l+.02*w)/1.02; d[i]=l*3.5; } else d[i]=w; } return this._nb[kind]=b; },
+ /* 連續的一層：濾過的噪音，可以加上慢慢起伏的 LFO */
+ noise(type,f,q,lfo,kind){ const c=this.ctx(), s=c.createBufferSource(), fl=c.createBiquadFilter(), g=c.createGain(), v=c.createGain(); s.buffer=this.nb(kind||'white'); s.loop=true; s.playbackRate.value=.9+Math.random()*.2;
+  fl.type=type; fl.frequency.value=f; fl.Q.value=q; g.gain.value=1; v.gain.value=0; s.connect(fl); fl.connect(g); g.connect(v); v.connect(this.out); s.start(); this.nodes.push(s);
+  if(lfo){ const l=c.createOscillator(), lg=c.createGain(); l.frequency.value=lfo[0]; lg.gain.value=lfo[1]; l.connect(lg); lg.connect(g.gain); l.start(); this.nodes.push(l); }
+  return v; },
+ tones(fs,type){ const c=this.ctx(), v=c.createGain(); v.gain.value=0; v.connect(this.out); fs.forEach(([f,a])=>{ const o=c.createOscillator(), g=c.createGain(); o.type=type||'sine'; o.frequency.value=f; g.gain.value=a; o.connect(g); g.connect(v); o.start(); this.nodes.push(o); }); return v; },
+ /* 蟲鳴：高頻的音，被快速的脈衝切成一段一段 */
+ crickets(){ const c=this.ctx(), v=c.createGain(); v.gain.value=0; v.connect(this.out);
+  [[4300,27,.7],[4750,31,.43],[3900,23,1.1]].forEach(([f,pr,gr])=>{ const o=c.createOscillator(), g=c.createGain(), am=c.createOscillator(), amg=c.createGain(), gate=c.createOscillator(), gg=c.createGain(), g2=c.createGain();
+   o.frequency.value=f; am.type='square'; am.frequency.value=pr; amg.gain.value=.5; g.gain.value=.5; am.connect(amg); amg.connect(g.gain); gate.type='square'; gate.frequency.value=gr; gg.gain.value=.5; g2.gain.value=.5; gate.connect(gg); gg.connect(g2.gain);
+   o.connect(g); g.connect(g2); g2.connect(v); [o,am,gate].forEach(n=>{ n.start(); this.nodes.push(n); }); }); return v; },
+ set(v,x,k){ if(!v) return; const c=this.ctx(); if(!c) return; v.gain.setTargetAtTime(Math.max(0,x),c.currentTime,k||.4); },
+ /* ---------- 單發的聲音 ---------- */
+ env(g,t,a,peak,d){ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(.0001,t+a+d); },
+ osc(f0,f1,t,dur,peak,type,dst,a){ const c=this.ctx(), o=c.createOscillator(), g=c.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f0,t); if(f1!==f0) o.frequency.exponentialRampToValueAtTime(f1,t+dur); this.env(g,t,a||.01,peak,dur); o.connect(g); g.connect(dst||this.evo); o.start(t); o.stop(t+dur+.1); return o; },
+ burst(type,f0,f1,q,t,dur,peak,dst,a){ const c=this.ctx(), s=c.createBufferSource(), fl=c.createBiquadFilter(), g=c.createGain(); s.buffer=this.nb('white'); fl.type=type; fl.Q.value=q; fl.frequency.setValueAtTime(f0,t); if(f1!==f0) fl.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  this.env(g,t,a||.005,peak,dur); s.connect(fl); fl.connect(g); g.connect(dst||this.evo); s.start(t,Math.random()*2); s.stop(t+dur+.1); },
+ bird(v){ const c=this.ctx(), t=c.currentTime+.05, k=Math.random(), pan=c.createStereoPanner?c.createStereoPanner():null, dst=pan||this.evo; if(pan){ pan.pan.value=Math.random()*1.6-.8; pan.connect(this.evo); }
+  if(k<.35){ const n=2+Math.floor(Math.random()*4), f=2600+Math.random()*1500; for(let i=0;i<n;i++) this.osc(f,f*1.5,t+i*.13,.07,.05*v,'sine',dst); }   /* 啾啾啾 */
+  else if(k<.65){ const f=3000+Math.random()*900; for(let i=0;i<7;i++) this.osc(f*(1+.18*Math.sin(i*1.9)),f*(1.15+.2*Math.cos(i)),t+i*.075,.06,.04*v,'sine',dst); }   /* 婉轉的一串 */
+  else { const f=2200+Math.random()*700; this.osc(f*1.3,f,t,.22,.05*v,'sine',dst,.03); this.osc(f*1.1,f*.8,t+.3,.28,.045*v,'sine',dst,.03); } },   /* 兩聲的呼喚 */
+ woodpecker(v){ const c=this.ctx(), t=c.currentTime+.05, n=10+Math.floor(Math.random()*8); for(let i=0;i<n;i++) this.burst('bandpass',1400,1400,6,t+i*.055,.018,.07*v); },
+ owl(v){ const c=this.ctx(), t=c.currentTime+.05, lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=900; lp.connect(this.evo);
+  const hoo=(tt,d)=>{ this.osc(395,355,tt,d,.06*v,'sine',lp,.07); this.osc(790,710,tt,d,.008*v,'sine',lp,.07); }; hoo(t,.42); if(Math.random()<.7){ hoo(t+.75,.18); hoo(t+1.0,.5); } },
+ bell(f,v,dst){ const c=this.ctx(), t=c.currentTime+.03; [[1,1],[2.76,.45],[5.4,.22],[8.9,.1]].forEach(([m,a])=>this.osc(f*m,f*m,t,2.6/(m*.5+.5),.05*a*v,'sine',dst,.004)); },
+ chimes(v,base){ const P=[0,2,4,7,9,12,14,16], n=2+Math.floor(Math.random()*4), c=this.ctx(); for(let i=0;i<n;i++) setTimeout(()=>{ if(this.loc) this.bell((base||1046.5)*Math.pow(2,P[Math.floor(Math.random()*P.length)]/12),v*(.6+Math.random()*.4)); },i*(120+Math.random()*260)); },
+ wave(v,dst){ const c=this.ctx(), t=c.currentTime+.05, d=2.2+Math.random()*1.5; this.burst('lowpass',2400,380,.4,t,d,.09*v,dst,.5); this.burst('bandpass',3200,1600,.6,t+.1,d*.7,.03*v,dst,.3); },
+ swellRev(v){ const c=this.ctx(), t=c.currentTime+.05, s=c.createBufferSource(), fl=c.createBiquadFilter(), g=c.createGain(), d=1.4+Math.random(); s.buffer=this.nb('white'); fl.type='bandpass'; fl.Q.value=.8; fl.frequency.setValueAtTime(500,t); fl.frequency.exponentialRampToValueAtTime(2600,t+d);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.06*v,t+d); g.gain.linearRampToValueAtTime(0,t+d+.06); s.connect(fl); fl.connect(g); g.connect(this.evo); s.start(t,Math.random()*2); s.stop(t+d+.2); },   /* 倒著播的浪：慢慢湧起、突然收掉 */
+ dripUp(v){ const c=this.ctx(), t=c.currentTime+.02, f=900+Math.random()*900; this.osc(f,f*2.4,t,.06,.035*v,'sine'); },
+ step(v){ const c=this.ctx(), t=c.currentTime+.05, n=3+Math.floor(Math.random()*4), sp=.5+Math.random()*.15; for(let i=0;i<n;i++){ this.burst('lowpass',700,300,.7,t+i*sp,.09,.09*v*(i%2?.8:1)); this.burst('bandpass',2400,2000,3,t+i*sp,.02,.02*v); } },
+ paper(v){ const c=this.ctx(), t=c.currentTime+.05; this.burst('bandpass',4200,2600,.9,t,.35,.025*v,null,.08); this.burst('bandpass',2400,1800,.7,t+.2,.25,.018*v,null,.05); },
+ tick(v){ const c=this.ctx(), t=c.currentTime+.01; this.osc(2600,2600,t,.012,.05*v,'square'); this.burst('bandpass',4000,4000,4,t,.01,.04*v); },
+ gull(v){ const c=this.ctx(), t=c.currentTime+.05, n=2+Math.floor(Math.random()*3), f=1700+Math.random()*500, pan=c.createStereoPanner?c.createStereoPanner():null, dst=pan||this.evo; if(pan){ pan.pan.value=Math.random()*1.4-.7; pan.connect(this.evo); }
+  for(let i=0;i<n;i++){ const tt=t+i*.42, o=this.osc(f*1.15,f*.78,tt,.32,.035*v,'sawtooth',dst,.04); const vb=c.createOscillator(), vg=c.createGain(); vb.frequency.value=22; vg.gain.value=40; vb.connect(vg); vg.connect(o.frequency); vb.start(tt); vb.stop(tt+.45); } },
+ bubbles(v){ const c=this.ctx(), t=c.currentTime+.02, n=3+Math.floor(Math.random()*8); for(let i=0;i<n;i++){ const f=280+Math.random()*500; this.osc(f,f*2.8,t+i*(.04+Math.random()*.09),.07,.05*v,'sine'); } },
+ whale(v){ const c=this.ctx(), t=c.currentTime+.05, lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=700; lp.connect(this.evo); const o=c.createOscillator(), o2=c.createOscillator(), g=c.createGain(), d=3+Math.random()*2, f=120+Math.random()*60;
+  o.frequency.setValueAtTime(f,t); o.frequency.linearRampToValueAtTime(f*2.1,t+d*.45); o.frequency.linearRampToValueAtTime(f*1.4,t+d); o2.frequency.setValueAtTime(f*2,t); o2.frequency.linearRampToValueAtTime(f*4.1,t+d*.45); o2.frequency.linearRampToValueAtTime(f*2.9,t+d);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.07*v,t+d*.3); g.gain.linearRampToValueAtTime(.05*v,t+d*.7); g.gain.linearRampToValueAtTime(0,t+d); const g2=c.createGain(); g2.gain.value=.3; o.connect(g); o2.connect(g2); g2.connect(g); g.connect(lp); [o,o2].forEach(n=>{ n.start(t); n.stop(t+d+.1); }); },   /* 遠方的鯨歌 */
+ meteor(v){ const c=this.ctx(), t=c.currentTime+.05; this.burst('bandpass',6000,800,1.2,t,2.2,.02*v,null,.6); },
+ /* 迴廊的回音：自己做一個衰減很長的殘響 */
+ reverb(sec){ const c=this.ctx(), n=Math.floor(c.sampleRate*sec), b=c.createBuffer(2,n,c.sampleRate); for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2); } const cv=c.createConvolver(); cv.buffer=b; return cv; },
+ /* ---------- 開始／停止 ---------- */
+ start(loc){ if(this.loc===loc) return; this.stop(); const c=this.ctx(); if(!c||!this.DEF[loc]) return; this.loc=loc; this.info={}; this.ev={};
+  const m=c.createGain(); m.gain.setValueAtTime(0,c.currentTime); m.gain.linearRampToValueAtTime(SCAPE.VOL,c.currentTime+2.2); const lp=c.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=18000; lp.Q.value=.5;
+  m.connect(lp); lp.connect(SFX.bus()); this.master=m; this.lp=lp; this.out=c.createGain(); this.out.gain.value=.9; this.out.connect(m); this.evo=c.createGain(); this.evo.gain.value=1; this.evo.connect(m);
+  if(loc==='boundlessCorridor'){ const rv=this.reverb(3.4), wet=c.createGain(); wet.gain.value=.55; this.evo.connect(rv); this.out.connect(rv); rv.connect(wet); wet.connect(m); this.rv=rv; }
+  const L=this.L={};
+  if(loc==='dawnForest'){ L.wind=this.noise('bandpass',2400,.6,[.07,.5]); L.leaves=this.noise('bandpass',5200,.9,[.23,.6]); L.stream=this.noise('bandpass',950,.55,[.9,.25]); L.stream2=this.noise('bandpass',2300,1.2,[1.7,.4]); L.cr=this.crickets(); }
+  if(loc==='starIslands'){ L.drone=this.tones([[55,.5],[55.4,.4],[82.6,.25],[110.2,.12]]); L.cos=this.noise('lowpass',170,.7,[.03,.5],'brown'); L.shim=this.noise('highpass',7200,.5,[.11,.6]); L.pad=this.tones([[330,.3],[495.6,.2],[660.5,.12]]); }
+  if(loc==='reverseRealm'){ L.rain=this.noise('highpass',4200,.5,[.3,.3]); L.rain2=this.noise('bandpass',1700,.6,[.17,.4]); L.wind=this.noise('bandpass',1500,.5,[.05,.6]); L.falls=this.noise('lowpass',650,.4,[.4,.15],'brown'); L.falls2=this.noise('bandpass',1800,.5,[.9,.2]); L.pad=this.tones([[659.3,.3],[987.8,.2],[1318.5,.1]]); }
+  if(loc==='boundlessCorridor'){ L.air=this.noise('lowpass',280,.6,[.05,.4],'brown'); L.hiss=this.noise('bandpass',3000,.4,[.08,.4]); L.hum=this.tones([[49,.5],[98.2,.2]]); }
+  if(loc==='timeriftSea'){ L.waves=this.noise('lowpass',520,.3,[.11,.7],'brown'); L.surf=this.noise('bandpass',2400,.5,[.11,.7]); L.wind=this.noise('bandpass',850,.5,[.05,.5]); L.lh=this.tones([[58,.6],[116.5,.25]]); L.deep=this.noise('lowpass',140,.6,[.06,.4],'brown'); L.uwhiss=this.noise('lowpass',420,.5,[.2,.3]); }
+  this.apply(0); },
+ stop(){ const c=SFX.ctx; this.loc=null; if(!c||!this.master){ this.nodes=[]; return; } const t=c.currentTime, m=this.master, ns=this.nodes; m.gain.cancelScheduledValues(t); m.gain.setValueAtTime(m.gain.value,t); m.gain.linearRampToValueAtTime(0,t+1.2);
+  setTimeout(()=>{ ns.forEach(n=>{ try{ n.stop(); }catch(e){} }); try{ m.disconnect(); }catch(e){} },1400); this.nodes=[]; this.master=null; this.L={}; },
+ /* 每一幀：場景傳來日月界和距離，調整各層的音量、決定要不要發出單發的聲音 */
+ tick(info){ const now=performance.now(), dt=Math.min(.25,this._lt?(now-this._lt)/1000:0); this._lt=now; if(!this.loc||!this.master) return; this.info=Object.assign(this.info,info||{}); this.t+=dt; this.live+=dt; if(this.live>.25){ this.apply(this.live); this.live=0; } },
+ every(key,lo,hi,dt,fn){ const e=this.ev; if(e[key]==null) e[key]=lo+Math.random()*(hi-lo); e[key]-=dt; if(e[key]<=0){ e[key]=lo+Math.random()*(hi-lo); fn(); } },
+ apply(dt){ const I=this.info, L=this.L, mo=I.moon||0, dy=1-mo, cl=(x,a,b)=>Math.max(a,Math.min(b,x)), near=(d,r)=>d==null?.35:cl(1-d/r,0,1), loc=this.loc;
+  if(loc==='dawnForest'){ const riv=near(I.river,70);
+   this.set(L.wind,.010*(1-.4*mo)); this.set(L.leaves,.0045*(1-.5*mo)); this.set(L.stream,.004+.05*riv*riv); this.set(L.stream2,.001+.014*riv*riv); this.set(L.cr,.0032*mo);
+   this.every('bird',1.2,4.5,dt,()=>{ if(Math.random()<dy*.95) this.bird(.8+Math.random()*.6); }); this.every('wp',14,32,dt,()=>{ if(dy>.5) this.woodpecker(.7); });
+   this.every('owl',7,16,dt,()=>{ if(mo>.5) this.owl(.9); }); }
+  if(loc==='starIslands'){ const cry=near(I.crystal,140);
+   this.set(L.drone,.007); this.set(L.cos,.012+.006*mo); this.set(L.shim,.0016+.002*mo); this.set(L.pad,.0026*mo);
+   this.every('cry',2.2,6,dt,()=>{ const v=.25+.9*cry; if(Math.random()<.85) this.chimes(v*.7,1318.5); }); this.every('met',18,40,dt,()=>this.meteor(1)); }
+  if(loc==='reverseRealm'){ const fa=near(I.falls,220);
+   this.set(L.rain,.011); this.set(L.rain2,.007); this.set(L.wind,.009*(1-.3*mo)); this.set(L.falls,.004+.07*fa*fa); this.set(L.falls2,.001+.016*fa*fa); this.set(L.pad,.0024*mo);
+   this.every('sw',6,13,dt,()=>this.swellRev(.8+.6*fa)); this.every('ch',3,8,dt,()=>this.chimes(.55,1046.5)); this.every('drip',.6,1.8,dt,()=>this.dripUp(.7)); this.every('bird',4,9,dt,()=>{ if(Math.random()<dy*.8) this.bird(.6); }); }
+  if(loc==='boundlessCorridor'){ const dk=I.dark?1:0, desk=near(I.desk,90), door=near(I.door,260);
+   this.master&&this.set(this.master,(dk?.16:1)*SCAPE.VOL,.8);   /* 暗廊：一下子安靜下來 */
+   this.set(L.air,.03); this.set(L.hiss,.0015); this.set(L.hum,.004+.003*mo);
+   this.every('st',6,14,dt,()=>this.step(.6+Math.random()*.5)); this.every('pa',8,18,dt,()=>this.paper(.8+desk)); this.every('tk',1,1,dt,()=>{ if(desk>.02) this.tick(.15+1.6*desk*desk); });
+   this.every('tide',4.5,7.5,dt,()=>{ if(mo>.5) this.wave(.2+1.0*door*door); }); }   /* 月界：長廊盡頭的潮聲 */
+  if(loc==='timeriftSea'){ const uw=cl(I.uw||0,0,1), sf=1-uw, lh=near(I.lh,240);
+   if(this.lp){ const c=this.ctx(); this.lp.frequency.setTargetAtTime(18000-17550*uw,c.currentTime,.25); }   /* 在水裡：聲音變得悶悶的 */
+   this.set(L.waves,.032*sf+.008); this.set(L.surf,.012*sf); this.set(L.wind,.006*sf); this.set(L.lh,.006*lh*sf); this.set(L.deep,.05*uw); this.set(L.uwhiss,.012*uw);
+   this.every('wv',3.5,8,dt,()=>{ if(sf>.4) this.wave(.7); }); this.every('gull',6,14,dt,()=>{ if(sf>.5&&dy>.5) this.gull(.8); });
+   this.every('bub',.5,1.8,dt,()=>{ if(uw>.5) this.bubbles(1); }); this.every('wh',14,30,dt,()=>{ if(uw>.5||mo>.5) this.whale(uw>.5?1:.4); }); } }
+};
+/* 下車進到有環境音的場景：換成場景的聲音、停掉背景音樂；回到列車：恢復車廂的聲音和背景音樂 */
+{ const _amb=SFX.ambient;
+  SFX.ambient=function(key){ const loc=key&&key.startsWith('out:')?key.slice(4):null;
+   if(loc&&SCAPE.DEF[loc]){ if(this.ambKey===key&&SCAPE.loc===loc) return; this.ambKey=key; this.stopAmb(); SCAPE.start(loc); try{ BGM.stop(1600); }catch(e){} return; }
+   if(SCAPE.loc) SCAPE.stop(); _amb.call(this,key); if(key&&this.on()&&typeof RUNNING!=='undefined'&&RUNNING&&state&&state.currentPhase!=='outside'&&!BGM.on) BGM.start(); }; }
+
 
 /* ---------- 主畫面：整列列車 + 火車頭「上班」 ---------- */
 /* 主畫面火車：使用提供的影片（已去除浮水印、首尾交疊成無縫循環）；舊的 SVG 列車 ART.trainExterior 保留未刪 */
@@ -10424,7 +10519,8 @@ const SI3D=(()=>{
   C.forEach(c=>c.d=Math.hypot(c.x-P.x,c.y-P.y,c.z-P.z)); C.sort((a,b)=>a.d-b.d);
   PL.forEach((l,i)=>{ const c=C[i]; if(!c){ l.intensity=0; return; } l.position.set(c.x,c.y,c.z); l.color.setRGB(...c.c); l.intensity=140*c.p*(1-.8*U.sun.value); }); }
  const GLOW3=[[.35,.95,1],[.75,.55,1],[1,.5,.8],[.55,1,.75]];
- function frame(){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+ function frame(){ if(typeof SCAPE!=="undefined"&&SCAPE.loc==='starIslands'){ let cd=1e9; for(const c of CRYL) cd=Math.min(cd,Math.hypot(c.x-P.x,c.y-P.y,c.z-P.z)); SCAPE.tick({moon:1-U.sun.value,crystal:cd}); }   /* 場景環境音 */
+   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20);
@@ -11077,7 +11173,8 @@ const RR3D=(()=>{
    const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.75,.85),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); spr.add(halo); halo.scale.set(1.4,2.5,1); }
  }
  let SKY=null, RRWU=null; const VEIL={t:U.t,pp:{value:{x:0,y:0,z:0}}};
- function frame(){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+ function frame(){ if(typeof SCAPE!=="undefined"&&SCAPE.loc==='reverseRealm'){ let fd=1e9; for(const f of L.falls) fd=Math.min(fd,Math.hypot(f[0]-P.x,(f[1]+f[3])/2-P.y,(f[2]+f[4])/2-P.z)); SCAPE.tick({moon:U.moon.value,falls:fd}); }   /* 場景環境音 */
+   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20);
@@ -12014,7 +12111,8 @@ const TRS3D=(()=>{
    c.g.position.set(c.x,floorH(c.x,c.z)+Math.abs(Math.sin(T*10))*.05,c.z); }
   for(const f of FLYF){ f.t+=dt; const u=f.t%f.per; if(u<f.dur){ let s=u/f.dur; if(f.rev) s=1-s; const dx=Math.sin(f.dir), dz=Math.cos(f.dir), x=f.x+dx*f.len*s, z=f.z+dz*f.len*s;
     f.g.visible=true; f.g.position.set(x,seaH(x,z)-1+4*f.hgt*s*(1-s),z); f.g.rotation.set(-(.5-s)*.9*(f.rev?-1:1),f.dir+(f.rev?Math.PI:0),0); } else f.g.visible=false; } }
- function frame(dt){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+ function frame(dt){ if(typeof SCAPE!=="undefined"&&SCAPE.loc==='timeriftSea') SCAPE.tick({moon:1-U.day.value,uw:U.uw.value,lh:Math.hypot(P.x-LH.x,P.z-LH.z)});   /* 場景環境音 */
+   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); { const fy=floorH(cam.position.x,cam.position.z)+1.5; if(cam.position.y<fy) cam.position.y=fy; }
@@ -12376,7 +12474,8 @@ const BC3D=(()=>{
   const o=new T3.Object3D(); PAPERS.forEach((p,i)=>{ const t=T*p.sp+p.ph; o.position.set(p.x+Math.sin(t)*6,p.y+Math.sin(t*.7)*3,p.z+Math.cos(t*.8)*6); o.rotation.set(t*1.3,t*.9,t*.5); o.updateMatrix(); PAPER.setMatrixAt(i,o.matrix); }); PAPER.instanceMatrix.needsUpdate=true;
   PULSE.forEach(p=>{ const u=.5-.5*Math.cos((T*p.sp+p.ph)*6.283); p.s.position.set(p.a[0]+(p.b[0]-p.a[0])*u,p.a[1]+(p.b[1]-p.a[1])*u,p.a[2]+(p.b[2]-p.a[2])*u); p.s.material.opacity=.55+.4*Math.sin(T*5+p.ph*20); });
   PORTAL.forEach((g,i)=>{ g.children[g.children.length-1].material.opacity=.22+.1*Math.sin(T*1.5+i*2); }); }
- function frame(dt){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+ function frame(dt){ if(typeof SCAPE!=="undefined"&&SCAPE.loc==='boundlessCorridor') SCAPE.tick({moon:DIM?DIM.U.moon.value:0,dark:inDark,desk:Math.hypot(P.x-DESK_C[0],P.y-DESK_C[1],P.z-DESK_C[2]),door:Math.max(0,P.z-CZ1)});   /* 場景環境音 */
+   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=(inDark?6.5:9)*(1+.3*P.bst), CH=inDark?1.8:2.4;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD);
@@ -13169,7 +13268,8 @@ const DF3D=(()=>{
   SHAFTS.forEach(s=>{ if(!MOONT) s.m.opacity=.09+.04*Math.sin(T*.4+s.ph); }); if(DIM.spark) DIM.spark.material.opacity=(MOONT?1:.75)*(.7+.3*Math.sin(T*3.1));
   MISTS.forEach(s=>{ s.sp.position.x=s.x+Math.sin(T*.05+s.ph)*14; const w=s.sp.scale.x, dd=cam.position.distanceTo(s.sp.position); s.sp.material.opacity=s.o*(.75+.25*Math.sin(T*.2+s.ph))*clamp((dd-w*.35)/(w*.55),0,1); });   /* 靠近的霧淡掉（不然霧片會在地上切出一條直線） */
   DIM.moss.emissiveIntensity=(MOONT?1.2:.1)*(.8+.2*Math.sin(T*1.3)); }
- function frame(dt){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+ function frame(dt){ if(typeof SCAPE!=="undefined"&&SCAPE.loc==='dawnForest') SCAPE.tick({moon:DIM?DIM.U.moon.value:0,river:Math.abs(P.z-zs(P.x))});   /* 場景環境音 */
+   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); if(COMP){ COMP.setPixelRatio(DPR); COMP.setSize(W,H); } }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.6;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); const g=gy(cam.position.x,cam.position.z)+1; if(cam.position.y<g) cam.position.y=g;
