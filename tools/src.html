@@ -12415,7 +12415,7 @@ const DF3D=(()=>{
   let h=far*(9*Math.sin(x*.009+.7)*Math.cos(z*.008)+6*Math.sin(x*.004-z*.006)+4)+1.4*Math.sin(x*.05)*Math.cos(z*.043);
   const dt=Math.hypot(x-TREE[0],z-TREE[2]); h+=13*Math.exp(-((dt/(42*TS))**2));   /* 古樹的根丘 */
   const ds=Math.abs(z-zs(x)); if(ds<20) h=h*(ds/20)**1.4-2.2*(1-ds/20);   /* 溪床 */
-  const dp=pathD(x,z); if(dp<14) h=h+(.35-h)*clamp(1.4-dp/10,0,1);   /* 石板路 */
+  const dp=pathD(x,z); if(dp<14) h=h+(.35-h)*clamp(1.4-dp/10,0,1);   /* 石子路 */
   if(Math.abs(x-TRAIN_X)<16&&z>TRAIN_Z[0]-20&&z<TRAIN_Z[1]+20) h=h*.2;
   return h; }
  const gy=(x,z)=>Math.max(hgt(x,z),-.45);
@@ -12691,15 +12691,26 @@ const DF3D=(()=>{
    g.setAttribute('color',new T.BufferAttribute(col,3)); g.computeVertexNormals();
    const mt=mossTex(); mt.repeat.set(110,95); const nt=normTex(256,2.2,4); nt.wrapS=nt.wrapT=T.RepeatWrapping; nt.repeat.set(160,140);
    const gm=new T.Mesh(g,new T.MeshStandardMaterial({name:'Ground',vertexColors:true,map:mt,normalMap:nt,normalScale:new T.Vector2(1.6,1.6),roughness:.97})); gm.receiveShadow=true; scene.add(gm); }
-  /* 白色石板路：濕濕亮亮的，倒映著晨光 */
-  { const pts=new T.CatmullRomCurve3(PATH.map(p=>new T.Vector3(p[0],0,p[1]))), n=90, pos=[], uv=[], idx=[]; let acc=0, prev=null;
+  /* 石子路：踩實的土＋細碎的砂礫，上面鋪滿一顆顆圓圓扁扁的石子；邊緣不整齊，慢慢散進苔地裡 */
+  { const pts=new T.CatmullRomCurve3(PATH.map(p=>new T.Vector3(p[0],0,p[1]))), n=120, pos=[], uv=[], idx=[]; let acc=0, prev=null;
    for(let i=0;i<=n;i++){ const t=i/n, p=pts.getPointAt(t), tg=pts.getTangentAt(t), nx=-tg.z, nz=tg.x; if(prev) acc+=p.distanceTo(prev); prev=p.clone();
-    for(const sd of [-1,1]){ const x=p.x+nx*sd*6.6, z=p.z+nz*sd*6.6; pos.push(x,gy(x,z)+.22,z); uv.push(sd<0?0:1,acc/13.2); } if(i){ const k=(i-1)*2; idx.push(k,k+1,k+2, k+1,k+3,k+2); } }
+    for(const sd of [-1,1]){ const w=6.4+1.4*Math.sin(i*1.7+sd)+.9*Math.sin(i*.53+sd*2), x=p.x+nx*sd*w, z=p.z+nz*sd*w; pos.push(x,gy(x,z)+.08,z); uv.push(sd<0?0:1,acc/13.2); } if(i){ const k=(i-1)*2; idx.push(k,k+1,k+2, k+1,k+3,k+2); } }
    const pg=new T.BufferGeometry(); pg.setAttribute('position',new T.Float32BufferAttribute(pos,3)); pg.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); pg.setIndex(idx); pg.computeVertexNormals();
-   const pm=new T.MeshStandardMaterial({name:'MarblePath',map:marbleTex(),roughness:.12,metalness:.05,envMapIntensity:1.4}); scene.add(new T.Mesh(pg,pm)); }
-  /* 石板路的邊（低低的石條） */
-  { const m=new T.MeshStandardMaterial({name:'PathCurb',color:new T.Color(.88,.84,.92),roughness:.5}); for(let i=0;i<PATH.length-1;i++){ const a=PATH[i], b=PATH[i+1], dx=b[0]-a[0], dz=b[1]-a[1], L=Math.hypot(dx,dz), nx=-dz/L, nz=dx/L, yaw=Math.atan2(dx,dz);
-    for(const sd of [-1,1]){ const e=new T.Mesh(new T.BoxGeometry(.9,.7,L+1),m); e.position.set((a[0]+b[0])/2+nx*sd*7.5,.6,(a[1]+b[1])/2+nz*sd*7.5); e.rotation.y=yaw; scene.add(e); } } }
+   const gt=canvasTex(512,512,(x,w,h)=>{ x.fillStyle='#6e6455'; x.fillRect(0,0,w,h);   /* 砂礫：土色的底＋上千顆小石粒 */
+     for(let i=0;i<9000;i++){ const r=.8+PR()*2.6, v=90+PR()*110|0, wa=PR()<.5?8:-6; x.fillStyle=`rgba(${v+wa},${v+wa*.4},${v-wa},${.55+PR()*.4})`; x.beginPath(); x.ellipse(PR()*w,PR()*h,r,r*(.6+PR()*.4),PR()*3,0,6.283); x.fill(); }
+     for(let i=0;i<400;i++){ x.fillStyle=`rgba(40,34,26,${.2+PR()*.25})`; x.beginPath(); x.ellipse(PR()*w,PR()*h,3+PR()*8,2+PR()*5,PR()*3,0,6.283); x.fill(); } });
+   gt.wrapS=gt.wrapT=T.RepeatWrapping; gt.repeat.set(1.6,1);
+   const pm=new T.MeshStandardMaterial({name:'GravelPath',map:gt,bumpMap:gt,bumpScale:1.5,roughness:.96,transparent:false}); const pmesh=new T.Mesh(pg,pm); pmesh.receiveShadow=true; scene.add(pmesh);
+   /* 一顆顆石子：大小、形狀、顏色都不一樣（灰、米、褐、帶點青苔），中間密、邊緣稀 */
+   const sg=new T.IcosahedronGeometry(1,2), sa=sg.attributes.position; for(let i=0;i<sa.count;i++){ const x=sa.getX(i), y=sa.getY(i), z=sa.getZ(i), f=1+.12*Math.sin(x*4.1+z*2.3)+.07*Math.sin(y*6+x*3); sa.setXYZ(i,x*f,y*f,z*f); } sg.computeVertexNormals();
+   const st=canvasTex(256,256,(x,w,h)=>{ x.fillStyle='#bdb6aa'; x.fillRect(0,0,w,h); for(let i=0;i<2200;i++){ const v=140+PR()*90|0; x.fillStyle=`rgba(${v},${v-4},${v-10},.35)`; x.fillRect(PR()*w,PR()*h,1.5,1.5); } for(let i=0;i<30;i++){ x.strokeStyle=`rgba(90,84,76,${.2+PR()*.2})`; x.lineWidth=.8; x.beginPath(); x.moveTo(PR()*w,PR()*h); x.lineTo(PR()*w,PR()*h); x.stroke(); } });
+   const smat=new T.MeshStandardMaterial({name:'PathPebble',map:st,roughness:.82,color:new T.Color(1,1,1)});
+   const NS=5200, im=new T.InstancedMesh(sg,smat,NS), o=new T.Object3D(), cc=new T.Color(); let k=0, tries=0;
+   while(k<NS&&tries<NS*4){ tries++; const t=PR(), p=pts.getPointAt(t), tg=pts.getTangentAt(t), off=(PR()*2-1), w=7.2, x=p.x-tg.z*off*w+(PR()-.5)*1.2, z=p.z+tg.x*off*w+(PR()-.5)*1.2;
+    if(Math.abs(off)>.7&&PR()<(Math.abs(off)-.7)/.3*1.3) continue;   /* 邊緣越來越稀 */
+    const big=PR()<.08, sz=big?.9+PR()*.9:.22+Math.pow(PR(),1.6)*.6; o.position.set(x,gy(x,z)+.08+sz*.18,z); o.rotation.set((PR()-.5)*.3,PR()*6.283,(PR()-.5)*.3); o.scale.set(sz*(1+PR()*.5),sz*(.35+PR()*.25),sz*(.8+PR()*.4)); o.updateMatrix(); im.setMatrixAt(k,o.matrix);
+    const q=PR(), v=.75+PR()*.35; if(q<.45) cc.setRGB(.62*v,.6*v,.57*v); else if(q<.75) cc.setRGB(.74*v,.68*v,.58*v); else if(q<.92) cc.setRGB(.52*v,.44*v,.36*v); else cc.setRGB(.46*v,.52*v,.4*v); im.setColorAt(k++,cc); }
+   im.count=k; im.receiveShadow=true; im.castShadow=true; im.frustumCulled=false; scene.add(im); }
   /* ---------- 小溪：淡紫藍、亮亮的 ---------- */
   { const xs=[]; for(let x=-640;x<=640;x+=8) xs.push(x); const pos=[], uv=[], idx=[];
    xs.forEach((x,i)=>{ const z=zs(x), w=13+3*Math.sin(x*.02); pos.push(x,-.45,z-w, x,-.45,z+w); uv.push(x/40,0, x/40,1); if(i){ const k=(i-1)*2; idx.push(k,k+1,k+2, k+1,k+3,k+2); } });
@@ -13001,7 +13012,7 @@ const DF3D=(()=>{
      A.x+=A.vx*dt; A.z+=A.vz*dt; if(Math.hypot(A.x-A.home[0],A.z-A.home[1])>150||!okSpot(A.x,A.z,-4)){ A.vx*=-1; A.vz*=-1; }
      const pu=Math.sin(t*1.8+A.ph); A.dome.scale.set(1+pu*.12,1-pu*.15,1+pu*.12); A.g.position.set(A.x,gy(A.x,A.z)+A.y0+Math.sin(t*.9+A.ph)*.8+pu*.15,A.z); continue; }
     if(A.owl){ if(!nightOn) continue; A.tm-=dt; if(A.tm<=0){ A.tt=(PR()-.5)*2.4; A.tm=2+PR()*4; } A.turn+=(A.tt-A.turn)*Math.min(1,dt*5); A.hd.rotation.y=A.turn; continue; } } };
-  { const CAST=new Set(['LeafCard','Bark','BarkLimb','ForestTrunk','MossRock','StreamStone','Fern','Crystal','TrainBody','PathCurb','LightMoss','RingGold']);
+  { const CAST=new Set(['PathPebble','LeafCard','Bark','BarkLimb','ForestTrunk','MossRock','StreamStone','Fern','Crystal','TrainBody','PathCurb','LightMoss','RingGold']);
    scene.traverse(o=>{ if(!o.isMesh||!o.material||o.material.isShaderMaterial) return; const n=o.material.name||''; if(n!=='Grass') o.receiveShadow=true; if(CAST.has(n)||(o.parent&&o.parent.isGroup&&!n&&!o.material.transparent)) o.castShadow=true; }); }
   /* 樹冠的影子：看不見、只投影的一團團小球（葉子之間有縫，影子才會斑駁） */
   { const pm=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}), sh=[]; scene.traverse(o=>{ if(o.isInstancedMesh&&o.material&&o.material.isShaderMaterial&&(o.material.name==='Leaf'||o.material.name==='Billboard')){ const m=new T.Matrix4(), v=new T.Vector3(); for(let i=0;i<o.count;i++){ o.getMatrixAt(i,m); v.setFromMatrixPosition(m); const sc=new T.Vector3().setFromMatrixScale(m).x; if(PR()<.55&&(Math.hypot(v.x-TREE[0],v.z-TREE[2])<135||v.y<42)) sh.push([v.x,v.y,v.z,sc*.28]);   /* 只有古樹和紫藤投影；遠處高高的林子不投（不然晨光被整片擋掉） */ } } });
