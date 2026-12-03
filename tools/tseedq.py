@@ -26,7 +26,7 @@ with sync_playwright() as p:
     ok('A1b inscription read', ev("sq('a')")==1 and '倒著流的光' in ev("document.querySelector('#layer .ov').innerText")); clean(); talk()
     ev("state.currentCarriage='cab';render()"); W(800); talk(); clean()
     ok('A2 at 逆生之境: the cab window shows the waterfall', 'sq-win-a' in hs(), hs())
-    ev("hsClick('sq-win-a',document.querySelector('[data-hs=sq-win-a]'))"); W(400); talk(); ok('A2b the window only points outside: fly to the top of the waterfall', ev("sq('a')")==1 and '瀑布最上面' in ev("goalNow().t"), ev("JSON.stringify(goalNow())"))
+    ev("hsClick('sq-win-a',document.querySelector('[data-hs=sq-win-a]'))"); W(400); talk(); ok('A2b the window only points outside: catch the rising light along the waterfall', ev("sq('a')")==1 and '接住倒流的光' in ev("goalNow().t"), ev("JSON.stringify(goalNow())"))
     ev("closeAll();state.currentPhase='outside';render()"); W(800); talk(); clean()
     ok('A2c outside: the light at the top of the waterfall is there', 'out-sqa-rr' in hs(), hs())
     ev("hsClick('out-sqa-rr',document.querySelector('[data-hs=out-sqa-rr]'))"); W(400); talk(); ok('A2d seeing the backward-flowing light wakes the seed a little', ev("sq('a')")==2 and 'out-sqa-rr' not in hs())

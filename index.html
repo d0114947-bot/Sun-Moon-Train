@@ -11177,7 +11177,23 @@ const RR3D=(()=>{
    const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.75,.85),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.35})); spr.add(halo); halo.scale.set(1.4,2.5,1); }
  }
  let SKY=null, RRWU=null; const VEIL={t:U.t,pp:{value:{x:0,y:0,z:0}}};
- function frame(){ if(typeof SCAPE!=="undefined"&&SCAPE.loc==='reverseRealm'){ let fd=1e9; for(const f of L.falls) fd=Math.min(fd,Math.hypot(f[0]-P.x,(f[1]+f[3])/2-P.y,(f[2]+f[4])/2-P.z)); SCAPE.tick({moon:U.moon.value,falls:fd}); }   /* 場景環境音 */
+ /* 封存古種・甲「等倒著流的光」：最高那道瀑布上，有小小的光點一直往上漂。沿著瀑布飛上去接住七道，頂端的光才會回應 */
+ let SQA=null;
+ function sqaTick(){ const need=typeof sq==='function'&&sq('a')===1&&!seedOpen('seed_ancient_a'), got=(state.storyFlags&&state.storyFlags.sqaMotes)||0;
+  if(!ready||!need||got>=SQA_N){ if(SQA) SQA.g.visible=false; return; }
+  if(!SQA){ const f=L.falls.reduce((a,b)=>b[3]>a[3]?b:a), g=new T3.Group(); scene.add(g); const ms=[];
+   for(let i=0;i<9;i++){ const sp=new T3.Sprite(new T3.SpriteMaterial({map:glowTex(),color:new T3.Color(1,.88,.55),blending:T3.AdditiveBlending,depthWrite:false,transparent:true})); g.add(sp);
+    const core=new T3.Sprite(new T3.SpriteMaterial({map:glowTex(),color:new T3.Color(1,1,.92),blending:T3.AdditiveBlending,depthWrite:false,transparent:true})); g.add(core); ms.push({sp,core,u:i/9,a:i*2.39,taken:0}); }
+   SQA={g,ms,f,t:performance.now()}; }
+  const now=performance.now(), dt=Math.min(.1,(now-SQA.t)/1000), f=SQA.f; SQA.t=now; SQA.g.visible=true;
+  for(const m of SQA.ms){ m.u+=dt*.03; if(m.u>1){ m.u-=1; m.taken=0; }
+   const u=m.u, x=f[0]+Math.sin(m.a+u*9)*4, y=f[1]+(f[3]-f[1])*u, z=f[2]+(f[4]-f[2])*u+Math.cos(m.a+u*7)*3, pul=.75+.25*Math.sin(T*5+m.a);
+   m.sp.position.set(x,y,z); m.core.position.set(x,y,z); m.sp.material.opacity=m.taken?0:.7*pul; m.core.material.opacity=m.taken?0:pul; m.sp.scale.setScalar(m.taken?.01:10+3*pul); m.core.scale.setScalar(m.taken?.01:2.6);
+   if(!m.taken&&Math.hypot(P.x-x,P.y-y,P.z-z)<7){ m.taken=1; const n=((state.storyFlags.sqaMotes||0)+1); state.storyFlags.sqaMotes=n; save();
+    try{ SFX.tone(587*Math.pow(2,(n-1)*2/12),0,.7,'sine',.045); SFX.tone(587*Math.pow(2,(n+3)/12),.08,.6,'sine',.025); }catch(e){}
+    toast(n>=SQA_N?'倒流的光聚齊了。瀑布頂端的那道光，亮了起來。':`接住了往上流的光（${n}／${SQA_N}）`);
+    if(n>=SQA_N){ logJ('在逆生之境，沿著瀑布接住了七道往上流的光。','find'); try{ SFX.chime(); }catch(e){} render(); } } } }
+ function frame(){ try{ sqaTick(); }catch(e){} if(typeof SCAPE!=="undefined"&&SCAPE.loc==='reverseRealm'){ let fd=1e9; for(const f of L.falls) fd=Math.min(fd,Math.hypot(f[0]-P.x,(f[1]+f[3])/2-P.y,(f[2]+f[4])/2-P.z)); SCAPE.tick({moon:U.moon.value,falls:fd}); }   /* 場景環境音 */
    const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
@@ -15044,7 +15060,7 @@ const heroNumOf=id=>{ const m=/^out-hero(\d)-/.exec(id); return m?+m[1]:0; };
    有「帶我去某個地方」的請求時，牠會走在前面帶路，到了之後自己做那件事、說出想說的話 ---------- */
 const COMP_FLY=new Set(['sola','felinia','leviathaurora','sirenora','windkoi','skywhale','moonwyrm','skyfox','dawnsail','tidemane','pulsewyrm','bloomeel','jadewing','voidroot','mnemo','yixi','scythe']);
 const COMP_H={titan:5.4,pyro:4.4,skywhale:9,leviathaurora:7,moonwyrm:5.5,sandwyrm:3.6,rivertrunk:4,silvereye:4.2,sola:1.9,cabbfrog:.9,treeling:2.3,jadewing:1.2,skyfox:1.7,grinfox:1.6,felinia:1.7,windkoi:2,bloomeel:2.3,aelis:1.6,mnemo:2.1,yixi:1.9,lynx:1.8,frost:2.6,strider:1.7,porcel:2.2,husk:2.4,witherwalk:2.7,scythe:2.8,vandora:2.4,cinder:2.8,dawnsail:3.2,tidemane:2.6,pulsewyrm:3.4,voidroot:3,sirenora:3.2};
-const COMPV={done:{},busy:null};
+const COMPV={done:{},busy:null}, SQA_N=7;
 const COMP_IMG={sola:'assets/sola.webp',felinia:'assets/felinia.webp',leviathaurora:'assets/leviathaurora.webp',cinder:'assets/cinder.webp',aelis:'assets/aelis.webp',pyro:'assets/pyro.webp',vandora:'assets/vandora.webp',frost:'assets/frost.webp',sirenora:'assets/sirenora.webp',titan:'assets/titan.webp',lynx:'assets/lynx.webp',strider:'assets/strider.webp',windkoi:'assets/windkoi.webp',mnemo:'assets/mnemo.webp',yixi:'assets/yixi.webp',cabbfrog:'assets/cabbfrog.webp',skywhale:'assets/skywhale.webp',treeling:'assets/treeling.webp',sandwyrm:'assets/sandwyrm.webp',moonwyrm:'assets/moonwyrm.webp',skyfox:'assets/skyfox.webp',grinfox:'assets/grinfox.webp',dawnsail:'assets/dawnsail.webp',scythe:'assets/scythe.webp',porcel:'assets/porcel.webp',tidemane:'assets/tidemane.webp',pulsewyrm:'assets/pulsewyrm.webp',rivertrunk:'assets/rivertrunk.webp',bloomeel:'assets/bloomeel.webp',voidroot:'assets/voidroot.webp',husk:'assets/husk.webp',jadewing:'assets/jadewing.webp',witherwalk:'assets/witherwalk.webp',silvereye:'assets/silvereye.webp'};   /* 每位乘客的去背圖（建置時要看得到完整檔名） */
 const compImg=id=>{ const p=PASSENGERS[id]; return p?(p.image||COMP_IMG[id]||null):null; };
 function compVis(T,id,glow){ const H=COMP_H[id]||2.4, g=new T.Group(), tex=new T.TextureLoader().load(compImg(id),tx=>{
@@ -15156,8 +15172,8 @@ function heroVis(T,id,glow){
    ・丙（時隙之海）：跟著燈塔的光飛（深海的黑影，TRS_Q 完成時就會推進到這一步）
    ・駕駛室的窗只給提示；乙（無界迴廊，沒有車外）維持原本從窗戶聽
    ===================================================================== */
-SEEDQ.a.goal[1]='前往逆生之境，下車飛到往上流的瀑布最上面'; SEEDQ.a.sub[1]='倒著流的光，在瀑布的頂端';
-SEEDQ.b.goal[1]='前往無界迴廊，下車沿著沒有盡頭的長廊，飛到盡頭'; SEEDQ.b.sub[1]='航程中會經過暗影航段：切到月界，安靜地通過；到了之後，潮聲在長廊的盡頭';
+SEEDQ.a.goal[1]='前往逆生之境，沿著往上流的瀑布，接住倒流的光'; SEEDQ.a.sub[1]='最高那道瀑布上有光點一直往上漂：接住七道，再飛到頂端';
+SEEDQ.b.goal[1]='前往無界迴廊，在月光裡，推開長廊盡頭的門'; SEEDQ.b.sub[1]='潮水只回應月光：下車後在左下角切到月界（M），跟著潮聲飛到長廊的盡頭';
 SEEDQ.c.goal[1]='前往時隙之海，下車跟著燈塔的光飛'; SEEDQ.c.sub[1]='待在燈塔的光裡，海會裂開，深處有東西在等';
 [['b',[['self','迴廊的盡頭……有潮聲。明明沒有海。'],['self','……下車，沿著長廊一直往前飛，去盡頭聽聽看吧。']]],
  ['a',[['self','窗外的瀑布……水是往上流的。'],['self','瀑布的最上面，好像有一道光。……下車，飛上去看看吧。']]],
@@ -15166,11 +15182,14 @@ SEEDQ.c.goal[1]='前往時隙之海，下車跟著燈塔的光飛'; SEEDQ.c.sub[
 HSDEF.push({id:'out-sqb-bc',scene:'out:boundlessCorridor',name:'長廊盡頭的門',at:{x:52,y:30},layer:2,track:false,imp:()=>true,
  show:()=>state.currentLocation==='boundlessCorridor'&&sq('b')===1&&!seedOpen('seed_ancient_b'),
  act:()=>{ if(!(sq('b')===1&&!seedOpen('seed_ancient_b'))) return;
+  { const moon=(typeof BC3D!=='undefined'&&BC3D.on()&&BC3D.ready&&BC3D.dim)?BC3D.dim.target===1:!!(state.world&&state.world.dimension==='moon');
+   if(!moon) return dialogueScript([['self','（長廊的盡頭，是一扇門。）'],['self','門是冷的，摸上去像石頭。耳朵貼上去……什麼聲音都沒有。'],['self','「潮水，只回應月光。」……現在照著這裡的，是日界的光。換成月光，再來推一次吧。']],()=>render()); }   /* 只有在月界的光裡，門的另一邊才有潮聲 */
   dialogueScript([['self','（長廊的盡頭，是一扇門。門縫裡，有潮聲。）'],['self','推開門——門的後面，是一片海。夜裡的海，月亮掛得很低，浪一下一下地拍過來。'],['self','可是這裡明明是迴廊。……門的另一邊，是另一個地方的夜。'],['self','種子典藏櫃的方向，傳來很輕的一聲「叮」。那枚封存種子，跟著潮聲一下一下地亮。'],['self','「潮水，只回應月光。」……回到列車，切到月界，打開溫室的天窗，讓月光灌進來吧。']],
    ()=>{ sqSet('b',2); logJ('在無界迴廊的長廊盡頭，推開門，聽見了月光下的潮聲。封存的古種有了反應。','find'); SFX.chime&&SFX.chime(); render(); }); }});
 HSDEF.push({id:'out-sqa-rr',scene:'out:reverseRealm',name:'瀑布頂端的光',at:{x:56,y:28},layer:2,track:false,imp:()=>true,
  show:()=>state.currentLocation==='reverseRealm'&&sq('a')===1&&!seedOpen('seed_ancient_a'),
  act:()=>{ if(!(sq('a')===1&&!seedOpen('seed_ancient_a'))) return;
+  { const n=(state.storyFlags&&state.storyFlags.sqaMotes)||0; if(typeof RR3D!=='undefined'&&RR3D.on()&&RR3D.ready&&n<SQA_N) return dialogueScript([['self','（瀑布的最上面，有一道很淡的光。）'],['self','它好像還在等什麼。……沿著瀑布往上漂的那些小光點，要先把它們接住吧。'],['self',`（倒流的光：${n}／${SQA_N}）`]],()=>render()); }   /* 3D：先接住倒流的光 */
   dialogueScript([['self','（飛到瀑布的最上面。）'],['self','水爬到這裡，沒有停——它變成一道細細的光，往天空流回去。'],['self','……倒著流的光。'],['self','種子典藏櫃的方向，傳來很輕的一聲「叮」。那枚封存種子在發熱。'],['self','「倒著流的光」……是晨光嗎？回到列車，讓它在日界的晨光下，照一照吧。']],
    ()=>{ sqSet('a',2); logJ('在逆生之境的瀑布頂端，看見了倒著流的光。封存的古種有了反應。','find'); SFX.chime&&SFX.chime(); render(); }); }});
 const CHAP_MEET={
