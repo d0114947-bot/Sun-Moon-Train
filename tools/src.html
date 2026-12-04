@@ -2367,6 +2367,7 @@ img.memimg.vis{object-fit:contain!important;background:none!important;filter:dro
 .si3d .si-stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(220,210,255,.45)}
 .si3d .si-u,.si3d .si-d{position:absolute;right:28px;width:58px;height:58px;border-radius:50%;border:1px solid rgba(220,210,255,.4);background:rgba(20,16,50,.45);color:#e6e0ff;font-size:18px;display:none}
 .si3d .si-u{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)} .si3d .si-d{bottom:calc(env(safe-area-inset-bottom,0px) + 80px)}
+.si3d .si-dim.trm{left:auto!important;bottom:auto!important;padding:0;border-radius:50%;width:46px;height:46px;font-size:0;background:rgba(10,12,34,.6);backdrop-filter:none;-webkit-backdrop-filter:none} .si3d.touch .si-dim.trm{width:52px;height:52px} .si3d.touch .si-dim.trm .kv{display:none}
 .si3d .si-dim{position:absolute;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);padding:6px 8px;border-radius:999px;border:1px solid rgba(220,200,255,.45);background:rgba(16,12,40,.7);color:#d8d0f0;font:13px var(--f-display);letter-spacing:.08em;cursor:pointer;display:flex;gap:4px}
 .si3d .si-dim b{font-weight:normal;padding:2px 9px;border-radius:999px;opacity:.55} .si3d .si-dim b.on{opacity:1;background:rgba(255,230,180,.22);color:#fff2d0}
 .si3d.touch .si-dim{bottom:calc(env(safe-area-inset-bottom,0px) + 246px)}
@@ -3938,29 +3939,29 @@ const REQ={
   done:[['felinia','……你看，它們一整群一起落下來。'],['felinia','跟我們滑翔的時候一模一樣。我好像聽到山谷的風了。'],['self','（羽貓獸把翅膀張開了一點點，像在跟著流星一起飛。）']]},
  leviathaurora:{kind:'sky',sky:'tide',goal:'星河潮汐的時候，邀牠到展望台一起看',ask:['我住的地方很深，很暗，沒有潮汐。','可是我聽說，星河會漲潮。光會一波一波湧過來。','如果遇到星河潮汐……我想上去看看。'],
   done:[['leviathaurora','……原來，潮汐是這個樣子。'],['leviathaurora','光一直湧過來，又退回去。好像有誰在很遠的地方呼吸。'],['self','（牠身上的螢光，跟著潮水一亮一暗。）']]},
- cinder:{kind:'out',loc:'dawnForest',goal:'停靠晨曦森林時，帶牠一起下車',ask:['車廂裡的光很暖，可是我的帆想要真正的風。','晨曦森林的晨光很斜，對吧？我想在那裡，把帆完全打開一次。','下次停在晨曦森林，帶我下車好嗎？'],
+ cinder:{kind:'out',loc:'dawnForest',spot:'out-ring',goal:'停靠晨曦森林時，帶牠下車，飛到「古樹上的圓環」那麼高的地方',ask:['車廂裡的光很暖，可是我的帆想要真正的風。','晨曦森林的晨光很斜，對吧？我想在那裡，把帆完全打開一次。','下次停在晨曦森林，帶我下車好嗎？'],
   done:[['cinder','（燼風帆獸把兩片帆完全張開。晨光穿過帆面，地上落下兩片琥珀色的影子。）'],['cinder','就是這個。風從帆裡穿過去的感覺。'],['cinder','謝謝你。我會記得這個早晨。']]},
  aelis:{kind:'sky',sky:'eclipse',goal:'日月交疊的時候，邀牠到展望台一起看',ask:['我聽說，日月交疊的時候，天會暗一下。','在那一瞬間，風會停。……我想知道，風停下來的時候，會不會唱別的歌。','如果遇到日月交疊，帶我去展望台好嗎？'],
   done:[['aelis','……（艾莉絲的大耳朵慢慢轉向天空。）'],['aelis','風停了。可是我聽到了……光的聲音。很細，很細。'],['aelis','原來安靜的時候，也有歌。']]},
- pyro:{kind:'loc',loc:'dawnForest',goal:'帶牠到晨曦森林（日界）',ask:['車廂的晶石很暖，但不是真正的太陽。','日界的太陽，聽說是一切光的開始。','帶我去日界。我想曬一次真正的太陽。'],
-  done:[['pyro','（燼角巨獸走到車門邊，讓晨光照在牠的岩殼上。裂縫裡的熔岩光，慢慢變成了金色。）'],['pyro','……很暖。不是燙，是暖。'],['pyro','我會記住這個溫度。']]},
+ pyro:{kind:'out',loc:'dawnForest',spot:'out-tree',goal:'停靠晨曦森林時，帶牠下車，到「古樹」下曬太陽',ask:['車廂的晶石很暖，但不是真正的太陽。','日界的太陽，聽說是一切光的開始。','帶我去日界。我想曬一次真正的太陽。'],
+  done:[['pyro','（燼角巨獸在古樹下趴好，讓晨光照在牠的岩殼上。裂縫裡的熔岩光，慢慢變成了金色。）'],['pyro','……很暖。不是燙，是暖。'],['pyro','我會記住這個溫度。']]},
  vandora:{kind:'sky',sky:'aurora',goal:'界壁極光的時候，邀牠到展望台一起看',ask:['我只在夜裡出來。光太亮，我會躲進葉子底下。','可是界壁極光……聽說是很柔的光。柔到連我也不用躲。','如果遇到極光，我想試試看。'],
   done:[['vandora','……不刺眼。'],['vandora','（翡翠色的鱗甲映著極光，泛出一整片彩虹。）'],['vandora','我不用躲。……原來光也可以是這樣的。']]},
- frost:{kind:'out',loc:'starIslands',goal:'停靠星河浮島時，帶牠一起下車',ask:['車上很溫暖，我很感謝。可是我有點想念冷。','星河浮島的邊緣，聽說很冷，冷得像我的冰原。','下次停在星河浮島，可以帶我下車走走嗎？'],
-  done:[['frost','（霜脊冰原獸在浮島邊緣趴下，背上的冰甲結起一層新的霜。）'],['frost','……像家。'],['frost','走吧。我已經記住這種冷了，回到車上也不會忘。']]},
+ frost:{kind:'out',loc:'starIslands',spot:'out-spore',goal:'停靠星河浮島時，帶牠下車，到冷冷的「晶體縫隙」',ask:['車上很溫暖，我很感謝。可是我有點想念冷。','星河浮島的邊緣，聽說很冷，冷得像我的冰原。','下次停在星河浮島，可以帶我下車走走嗎？'],
+  done:[['frost','（霜脊冰原獸在晶體縫隙旁趴下，背上的冰甲結起一層新的霜。）'],['frost','……像家。'],['frost','走吧。我已經記住這種冷了，回到車上也不會忘。']]},
  sirenora:{kind:'sky',sky:'tide',goal:'星河潮汐的時候，邀牠到展望台一起看',ask:['霧會唱歌。只是大部分的時候，沒有人聽得到。','星河漲潮的時候，霧會被光推起來，那時候的歌最清楚。','如果遇到星河潮汐……陪我一起聽，好嗎？'],
   done:[['sirenora','……你聽到了嗎？'],['sirenora','（霧羽海葵龍的扇翼輕輕擺盪，空氣裡有很細的嗡鳴，像很遠的合唱。）'],['self','（聽到了。很輕，很溫柔。）']]},
  titan:{kind:'out',loc:'dawnForest',goal:'停靠晨曦森林時，帶牠一起下車',ask:['……車在搖。……我喜歡。','可是……我想念泥土。……真正的、濕的泥土。','……晨曦森林。……帶我下去。……一下下就好。'],
   done:[['titan','（苔淵巨靈把手掌按進泥土裡。肩上的蕨葉，慢慢舒展開來。）'],['titan','……地脈。……還在。'],['titan','……好。……可以回去了。']]},
  lynx:{kind:'sky',sky:'aurora',goal:'界壁極光的時候，邀牠到展望台一起看',ask:['……極光。','我出生的那天，天上有極光。之後就再也沒看過。','……如果遇到，叫我。'],
   done:[['lynx','……（霜晶冰原獸一動也不動地看著天空，很久很久。）'],['lynx','跟那天一樣。'],['lynx','……謝謝。']]},
- strider:{kind:'loc',loc:'starIslands',goal:'帶牠到星河浮島',ask:['風從四面八方吹來，我都聽得出是從哪裡來的。','可是聽說，星河浮島的風，是從下面往上吹的。','我想去聽聽看。帶我去星河浮島好嗎？'],
-  done:[['strider','（灰角靈犬站在車門口，長角對著浮島下方。）'],['strider','……真的是從下面來的。帶著星河的味道。'],['strider','這個方向的風，我記住了。']]},
+ strider:{kind:'out',loc:'starIslands',spot:'out-river',goal:'停靠星河浮島時，帶牠下車，飛到浮島下面的「星河」聽風',ask:['風從四面八方吹來，我都聽得出是從哪裡來的。','可是聽說，星河浮島的風，是從下面往上吹的。','我想去聽聽看。帶我去星河浮島好嗎？'],
+  done:[['strider','（灰角靈犬站在星河邊，長角對著浮島下方。）'],['strider','……真的是從下面來的。帶著星河的味道。'],['strider','這個方向的風，我記住了。']]},
  windkoi:{kind:'sky',sky:'meteor',goal:'流星雨的時候，邀牠到展望台一起看',ask:['……山上的人說，流星是天空掉下來的東西。','跟我們一樣。','如果遇到流星雨，叫我。我想看看，牠們往哪裡游。'],
   done:[['windkoi','（金羽御風鯉貼在展望台的欄杆邊，眼睛跟著每一道流星轉。）'],['windkoi','……牠們都往下掉。只有我們，往上游。'],['windkoi','謝謝你。我會記得，往上。']]},
  mnemo:{kind:'sky',sky:'tide',goal:'星潮的時候，邀牠到展望台一起看',ask:['……聽說星潮的時候，很多記憶碎片會被潮水推上來。','我想去接住它們。','如果遇到星潮，帶我去展望台。'],
   done:[['mnemo','（霜憶晶絡的光泡一顆接一顆亮起，像在接住潮水裡漂來的光。）'],['mnemo','……好多。有歌聲，有雨，有一個人在等誰回家。'],['mnemo','謝謝你。我收好了。']]},
- cabbfrog:{kind:'out',loc:'dawnForest',goal:'停靠晨曦森林時，帶牠一起下車',ask:['……呱。車上的葉子很好，可是我想念真的泥土。','晨曦森林的早上，露水最多。','下次停在晨曦森林，可以帶我下車喝一口露水嗎？'],
+ cabbfrog:{kind:'out',loc:'dawnForest',spot:'out-moss',goal:'停靠晨曦森林時，帶牠下車，到露水最多的「林間光苔」',ask:['……呱。車上的葉子很好，可是我想念真的泥土。','晨曦森林的早上，露水最多。','下次停在晨曦森林，可以帶我下車喝一口露水嗎？'],
   done:[['cabbfrog','（翠苞蛙跳進草叢裡，把整個身體埋進沾滿露水的葉子中間。）'],['cabbfrog','……呱。就是這個味道。'],['cabbfrog','（頭頂的花苞，慢慢地開了。）好了。我們回去吧。']]},
  skywhale:{kind:'loc',loc:'dawnForest',goal:'帶牠到晨曦森林（日界）',ask:['……聽說，日界的雲，是從森林裡長出來的。','早上，樹會呼吸，霧就飄上去，變成雲。','……我想，看看雲出生的地方。帶我去晨曦森林，好嗎？'],
   done:[['skywhale','（雲海巨鯨龍浮在車頂，看著森林上方的晨霧一縷一縷升起來。）'],['skywhale','……真的。雲，是從這裡，出生的。'],['skywhale','我記住了。……以後下雨的時候，我會，把雨還給它們。']]},
@@ -3970,11 +3971,11 @@ const REQ={
  tidemane:{kind:'sky',sky:'tide',goal:'星潮的時候，邀牠到展望台一起看',ask:['……聽說星河也會漲潮。','漲潮的時候，光會一波一波湧過來，又退回去。跟我的海很像。','如果遇到星潮，可以帶我去展望台嗎？我想對著它，唱一次歌。'],done:[['tidemane','（霧鬃潮靈浮在展望台的欄杆上，對著湧過來的星潮，低低地唱。）'],['tidemane','……你聽。它安靜下來了。'],['tidemane','原來，不是只有我的海會聽歌。']]},
  pulsewyrm:{kind:'sky',sky:'aurora',goal:'極光出現的時候，邀牠到展望台一起看',ask:['……聽說，天上有一種光，會像觸鬚一樣，在空中擺動。','叫做極光。','如果極光出來了，可以帶我去看嗎？我想知道，它有沒有在傳什麼話。'],done:[['pulsewyrm','（脈光遊脊把所有的觸鬚都伸向天空。極光擺動的時候，牠背上的光點，一節一節地跟著亮。）'],['pulsewyrm','……它在說話。說，「還亮著」。'],['pulsewyrm','我也回答了。……我也，還亮著。']]},
  rivertrunk:{kind:'sky',sky:'meteor',goal:'流星雨的時候，邀牠到展望台一起看',ask:['……我聽說，天上有一種雨，會往下掉。','叫做流星雨。','我從來沒有看過往下掉的雨。如果有流星雨，可以帶我去看嗎？'],done:[['rivertrunk','（溯泉長吻獸把長鼻子和四根觸角，全部舉向天空。流星一顆一顆往下掉。）'],['rivertrunk','……往下掉。真的往下掉了。'],['rivertrunk','我嚐到了。……是很遠很遠的地方的味道。好甜。']]},
- bloomeel:{kind:'loc',loc:'dawnForest',goal:'帶牠到晨曦森林（日界），看看往外開的花',ask:['……我聽說，日界的花，是往外開的。','開了以後，就一直開著。不會縮回去。','帶我去晨曦森林。我想看看，大家都往外開的樣子。'],done:[['bloomeel','（逆綻花鰻趴在車窗上，看著月台邊一整片開著的花。）'],['bloomeel','……都開著。全部，都往外開。'],['bloomeel','原來，我不是奇怪的那一朵。……我只是，生錯了地方。']]},
+ bloomeel:{kind:'out',loc:'dawnForest',spot:'out-moss',goal:'停靠晨曦森林時，帶牠下車，到「林間光苔」看往外開的花',ask:['……我聽說，日界的花，是往外開的。','開了以後，就一直開著。不會縮回去。','帶我去晨曦森林。我想看看，大家都往外開的樣子。'],done:[['bloomeel','（逆綻花鰻趴在光苔旁邊，看著林子裡一整片開著的花。）'],['bloomeel','……都開著。全部，都往外開。'],['bloomeel','原來，我不是奇怪的那一朵。……我只是，生錯了地方。']]},
  voidroot:{kind:'sky',sky:'eclipse',goal:'日月交會的時候，邀牠到展望台一起看',ask:['……我的根，記得很多形狀。','可是有一個形狀，我從來沒有碰過：日和月，疊在一起的形狀。','如果遇到日月交會，可以帶我去看嗎？'],done:[['voidroot','（寂絡垂靈把所有的根，都伸向天空。日月疊在一起的那一刻，牠的根，慢慢圍成了一個圓。）'],['voidroot','……碰到了。我碰到了，光的形狀。'],['voidroot','是圓的。……很暖。']]},
  husk:{kind:'sky',sky:'meteor',goal:'流星雨的時候，邀牠到展望台一起看',ask:['……我在燈塔岩上，看過很多夜。','可是我從來沒有，只是為了好看，而看天空。','如果有流星雨……可以，陪我看嗎？不是守夜。只是看。'],done:[['husk','（殼瞳守夜者站在展望台上，兩隻眼睛，第一次一起看著同一個方向。）'],['husk','……不用擋。不用看危險。只是看。'],['husk','（牠在欄杆邊，坐了下來。）……原來，夜可以是這樣的。']]},
  jadewing:{kind:'sky',sky:'aurora',goal:'極光出現的時候，邀牠到展望台一起看',ask:['我聽說！天上有一種光，會像翅膀一樣飄！','叫做極光！','如果極光出來了，一定要叫我！我要跟它比賽誰飛得比較好看！'],done:[['jadewing','（翠翅逆蜓在展望台上飛來飛去，跟著極光一起擺動翅膀。）'],['jadewing','哈啾！……我、我輸了。它好漂亮。'],['jadewing','可是我記住了！這是一個開頭。極光比賽的開頭！']]},
- witherwalk:{kind:'loc',loc:'dawnForest',goal:'帶牠到晨曦森林（日界），看看活著的森林',ask:['……我聽說，日界有一片森林。','樹都站著。都有葉子。','帶我去，好嗎？我想再看一次，森林的樣子。'],done:[['witherwalk','（枯枝踽行者站在車窗前，看著晨曦森林。牠的根，在地板上輕輕地抖。）'],['witherwalk','……都站著。都有葉子。'],['witherwalk','我的森林，以前，也是這個樣子。……我想起來了。我要回去，讓它再變成這樣。']]},
+ witherwalk:{kind:'out',loc:'dawnForest',spot:'out-tree',goal:'停靠晨曦森林時，帶牠下車，到「古樹」下看看活著的森林',ask:['……我聽說，日界有一片森林。','樹都站著。都有葉子。','帶我去，好嗎？我想再看一次，森林的樣子。'],done:[['witherwalk','（枯枝踽行者站在古樹下，看著整片晨曦森林。牠的根，在地板上輕輕地抖。）'],['witherwalk','……都站著。都有葉子。'],['witherwalk','我的森林，以前，也是這個樣子。……我想起來了。我要回去，讓它再變成這樣。']]},
  silvereye:{kind:'sky',sky:'tide',goal:'星潮的時候，邀牠到展望台一起看',ask:['……我家的海，不會漲潮。裂縫裡的時間，不會動。','聽說星河，會漲潮。光會，一波一波湧過來。','如果遇到星潮，可以帶我去看嗎？我想看，會動的光。'],done:[['silvereye','（銀瞳長肢獸貼在展望台的欄杆上，銀色的眼睛裡，映著一波一波湧過來的星光。）'],['silvereye','……在動。一直在動。'],['silvereye','我要把它，存在眼睛裡。……一個會動的倒影。']]},
  dawnsail:{kind:'sky',sky:'meteor',goal:'流星雨的時候，邀牠到展望台一起看',ask:['……流星雨的時候，天空會一直亮。','亮的時候，也許，我看得見另一端的伴侶。','如果遇到流星雨，帶我去展望台。我想試試看。'],
   done:[['dawnsail','（霞帆翼龍站在展望台上，看著流星一道一道劃過天空的另一端。）'],['dawnsail','……看見了。那道粉色的光。是牠。'],['dawnsail','（牠背後的光環亮得像日出一樣。）……謝謝你。']]},
@@ -3984,7 +3985,7 @@ const REQ={
   done:[['skyfox','（藍羽雲狐站在欄杆上，尾巴的藍光和天上的極光連成一片。）'],['skyfox','……哇。好漂亮。'],['skyfox','……好啦，極光贏了。不過只贏一點點！']]},
  moonwyrm:{kind:'sky',sky:'eclipse',goal:'日月交疊的時候，邀牠到展望台一起看',ask:['……日月交疊的時候，太陽和月亮會在天上碰面。','以前，那是月界的龍和日界的龍見面的時候。','如果遇到日月交疊……帶我去展望台。我想再看一次。'],
   done:[['moonwyrm','（月珀白龍站在展望台上，看著太陽和月亮慢慢交疊。牠的鱗片亮了起來。）'],['moonwyrm','……就是這個。白天和夜晚，碰在一起的那一瞬間。'],['moonwyrm','謝謝你，孩子。……我覺得，我又能多醒一會兒了。']]},
- sandwyrm:{kind:'out',loc:'starIslands',goal:'停靠星河浮島時，帶牠一起下車',ask:['……星河浮島的邊緣，有一片星砂。','我想鑽進去看看。星星做的沙，是什麼味道。','下次停在星河浮島，帶我下車，好嗎？'],
+ sandwyrm:{kind:'out',loc:'starIslands',spot:'out-river',goal:'停靠星河浮島時，帶牠下車，飛到「星河」邊的星砂',ask:['……星河浮島的邊緣，有一片星砂。','我想鑽進去看看。星星做的沙，是什麼味道。','下次停在星河浮島，帶我下車，好嗎？'],
   done:[['sandwyrm','（砂海鳴蠕整個鑽進星砂裡，只露出一點點頭。星砂在牠身邊閃閃發亮。）'],['sandwyrm','……軟軟的，涼涼的。有一點點甜。'],['sandwyrm','（地底下傳來一陣很輕的、像在笑的嗡聲。）謝謝你。']]},
  treeling:{kind:'out',loc:'dawnForest',goal:'停靠晨曦森林時，帶牠一起下車',ask:['車上的土很好。可是……我想念真正的森林。','晨曦森林的老樹們，應該在等我打招呼。','下次停在晨曦森林，帶我下車，好嗎？'],
   done:[['self','（護樹靈精走到森林邊，把手掌貼在一棵老樹的樹幹上。）'],['self','（整片樹林沙沙地響了起來，像是在回答它。）'],['self','……它們說，歡迎回來。']]},
@@ -5800,7 +5801,7 @@ function boarding(id,line,next){
 }
 function talk(id,next){
  const p=PASSENGERS[id], s=state.passengers[id]; if(giftClickTry(id)) return; if(byeOn(id)) return byeTalk(id,next);
- if(REQ[id]&&!reqOf(id)&&s.talks>=2&&reqGateOk()&&state.currentCarriage==='habitat'&&state.currentPhase!=='outside') return reqAsk(id,next);
+ if(REQ[id]&&!reqOf(id)&&!(typeof chapOn==='function'&&chapOn()&&typeof HERO_IDS==='function'&&HERO_IDS().includes(id))&&s.talks>=2&&reqGateOk()&&state.currentCarriage==='habitat'&&state.currentPhase!=='outside') return reqAsk(id,next);
  if(HOME_C[id]&&constDone('h_'+id)&&!s.homeTold) return homeStory(id,next);
  const idx=Math.min(s.talks,p.talks.length-1), node=p.talks[idx], fresh=s.talks<p.talks.length;
  const lines=fresh?node.lines:['（'+p.name+'安靜地待在'+ZONES[p.zone].name+'。）', idleLine(id)];
@@ -6794,7 +6795,7 @@ function exitChooser(go){ const ids=Object.keys(PASSENGERS).filter(id=>aboard(id
   <div class="zask">${ids.map(id=>{ const k=skillOf(id); return `<button class="btn ghost" data-comp="${id}">和${PASSENGERS[id].name}一起${k?`<small class="sk">・${FORAGE_SKILL[k].name}</small>`:''}${(PLACES[id]&&PLACES[id].loc===state.currentLocation)||reqHere(id)||hidFor(id,state.currentLocation)?' ✦':''}</button>`; }).join('')}<button class="btn" data-comp="">自己下車</button></div>`,'care');
  ov.querySelectorAll('[data-comp]').forEach(b=>b.onclick=()=>{ state.companion=b.dataset.comp||null; if(state.companion&&atDeck(state.companion)) state.passengers[state.companion].place=undefined; closeAll(); go(); }); }
 function compTalk(){ const id=state.companion, p=PASSENGERS[id], s=state.passengers[id], loc=state.currentLocation, key='out_'+loc;
- if(reqHere(id)) return dialogueScript(REQ[id].done,()=>{ reqDone(id); render(); });
+ if(reqHere(id)&&!REQ[id].spot) return dialogueScript(REQ[id].done,()=>{ reqDone(id); render(); });
  dialogue(id,[COMP_LINE[id][loc]],null,()=>{ s.outings=s.outings||[]; if(!s.outings.includes(loc)){ s.outings.push(loc); s.records.push({j:state.journeyCount,t:`陪你走了一趟${LOCATIONS[loc].name}。`}); logJ(`和${p.name}一起走了一趟${LOCATIONS[loc].name}。`,'life'); save(); } render(); }); }
 function placeVisit(id){ const P=PLACES[id], first=!(state.places||[]).includes(id);
  panel(`<div class="eyebrow">${LOCATIONS[P.loc].name}・和${PASSENGERS[id].name}一起</div><h2>${P.name}</h2><p>${P.text}</p>${first?`<p class="pur-done">${COLLECTIBLES[P.give]?`取得：${COLLECTIBLES[P.give].name}。`:`取得：${MATS[P.give].name} ×2。`}這一幕凝結成了回憶水晶。</p>`:''}`,'care');
@@ -10072,6 +10073,9 @@ function LSKIT(P){
  K.done=(k,log,msg)=>{ const f=state.storyFlags||(state.storyFlags={}); if(f[k]) return false; f[k]=1; logJ(log); save(); toast(msg); try{ SFX.chime(); }catch(e){} return true; };
  K.enter=(k,on,fn)=>{ if(on&&!K.was[k]) try{ fn(); }catch(e){} K.was[k]=on; };
  return K; }
+/* 3D 場景的日界／月界：跟列車、沉睡之地一樣，右上角的日月圖示（V 鍵；M 也可以） */
+function smSet(b,moon){ if(!b) return; if(!document.getElementById('a2css')&&typeof ACT2!=='undefined'){ const st=document.createElement('style'); st.id='a2css'; st.textContent=ACT2.css; document.head.appendChild(st); }
+ moon=!!moon; if(b.dataset.init&&b.classList.contains('moon')!==moon){ b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); } b.dataset.init=1; b.classList.toggle('moon',moon); }
 const SI3D=(()=>{
  const LOC='starIslands', L=SI3D_LAYOUT;
  /* 邊界：包住所有浮島再多一點；下方到星河上空為止，上方 650m。BD：[x0,x1,y0,y1,z0,z1] */
@@ -10090,7 +10094,7 @@ const SI3D=(()=>{
  function sync(){ if(here()&&want()) open(); else close(); }
  function open(){ if(el) return; el=document.createElement('div'); el.className='si3d'+(touchUI?' touch':'');
   el.innerHTML=`<div class="si-load">星河浮島……</div><div class="si-lbs"></div><button class="si-pr" hidden></button>
-   <button class="si-back" title="回到列車（R）">↩ 回列車</button><button class="si-dim" title="切換日界／月界（M）"></button>
+   <button class="si-back" title="回到列車（R）">↩ 回列車</button><button class="si-dim a2-moon trm show" title="V" aria-label="切換日界／月界（V）">${ACT2.moonSvg}<span class="kv">V</span></button>
    <div class="si-help">W A S D 移動・按住拖曳轉向・Shift 加速・Space／C 上升下降・E 互動</div>
    <div class="si-stick"><i></i></div><button class="si-u" aria-label="上升">▲</button><button class="si-d" aria-label="下降">▼</button>`;
   document.body.appendChild(el); bind(); reset();
@@ -10104,7 +10108,7 @@ const SI3D=(()=>{
  /* ---------- 輸入 ---------- */
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()){ return; }
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if(e.code==='KeyM'&&!e.repeat) dimToggle(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -10757,7 +10761,7 @@ const SI3D=(()=>{
   if(LT2){ LT2.color.setRGB(lp(.9,.5),lp(.72,.55),lp(1,.75)); LT2.intensity=lp(1.3,.25); }
   if(LTH){ LTH.color.setRGB(lp(.42,1),lp(.32,1),lp(.62,1)); LTH.groundColor.setRGB(lp(.3,.2),lp(.18,.2),lp(.42,.26)); LTH.intensity=lp(.5,.32); }   /* 太空沒有天光：日界的補光很弱，暗面是真的暗 */
   scene.environmentIntensity=lp(.55,.12); }
- function dimLabel(){ const b=el&&el.querySelector('.si-dim'); if(b) b.innerHTML=`<b class="${SUNT?'on':''}">☀ 日界</b><b class="${SUNT?'':'on'}">☾ 月界</b>`; }
+ function dimLabel(){ smSet(el&&el.querySelector('.si-dim'),!SUNT); }
  function dimToggle(){ if(blocked()) return; SUNT=SUNT?0:1; dimLabel(); toast(SUNT?'白色的日光漫過浮島……星河變得好安靜。':'月光回來了，星星一顆一顆亮起來。'); } const VEIL={t:U.t,pp:{value:{x:0,y:0,z:0}}};
  /* 植物的燈：挑離精靈最近的幾群，讓它們真的照亮周圍的島 */
  function lights(){ const C=[]; ISL.forEach(I=>I.cl&&I.cl.forEach(c=>C.push({x:I.x+c.x,y:I.y+I.bob+topH(I,c.x,c.z)+6,z:I.z+c.z,c:GLOW3[c.type],p:c.s}))); CRYL.forEach(c=>C.push(c));
@@ -10828,7 +10832,7 @@ const RR3D=(()=>{
   if(LTS){ LTS.color.setRGB(lp(1,.62),lp(.9,.5),lp(.72,1)); LTS.intensity=lp(3.2,1.1); }
   if(LTH){ LTH.color.setRGB(lp(.7,.55),lp(.85,.35),lp(.95,.95)); LTH.groundColor.setRGB(lp(.25,.18),lp(.3,.05),lp(.15,.3)); LTH.intensity=lp(.55,.9); }
   scene.environmentIntensity=lp(.35,.25); R.toneMappingExposure=lp(.86,.95); if(RRWU) RRWU.fogD.value=scene.fog.density; if(DAYG){ DAYG.visible=mo<.5; MOONG.visible=mo>=.5; } }
- function dimLabel(){ const b=el&&el.querySelector('.si-dim'); if(b) b.innerHTML=`<b class="${MOONT?'':'on'}">☀ 日界</b><b class="${MOONT?'on':''}">☾ 月界</b>`; }
+ function dimLabel(){ smSet(el&&el.querySelector('.si-dim'),MOONT); }
  function dimToggle(){ if(blocked()) return; MOONT=MOONT?0:1; dimLabel(); toast(MOONT?'月光漫過來……逆生之境的另一面醒了。':'晨光回來了。'); }
  /* ---------- 動物的動作 ---------- */
  function updZoo(dt,mo){ const ang=(g,dx,dz,k)=>{ if(Math.abs(dx)+Math.abs(dz)<1e-4) return; let da=Math.atan2(dx,dz)-g.rotation.y; da=Math.atan2(Math.sin(da),Math.cos(da)); g.rotation.y+=da*Math.min(1,dt*k); };
@@ -10874,7 +10878,7 @@ const RR3D=(()=>{
  function sync(){ if(here()&&want()) open(); else close(); }
  function open(){ if(el) return; el=document.createElement('div'); el.className='si3d'+(touchUI?' touch':'');
   el.innerHTML=`<div class="si-load">逆生之境……</div><div class="si-lbs"></div><button class="si-pr" hidden></button>
-   <button class="si-back" title="回到列車（R）">↩ 回列車</button><button class="si-dim" title="切換日界／月界（M）"></button>
+   <button class="si-back" title="回到列車（R）">↩ 回列車</button><button class="si-dim a2-moon trm show" title="V" aria-label="切換日界／月界（V）">${ACT2.moonSvg}<span class="kv">V</span></button>
    <div class="si-help">W A S D 移動・按住拖曳轉向・Shift 加速・Space／C 上升下降・E 互動</div>
    <div class="si-stick"><i></i></div><button class="si-u" aria-label="上升">▲</button><button class="si-d" aria-label="下降">▼</button>`;
   document.body.appendChild(el); bind(); reset();
@@ -10888,7 +10892,7 @@ const RR3D=(()=>{
  /* ---------- 輸入 ---------- */
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()){ return; }
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if(e.code==='KeyM'&&!e.repeat) dimToggle(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -11786,7 +11790,7 @@ const TRS3D=(()=>{
  let PNT=undefined, T3=null, R=null, scene=null, cam=null, ready=false, failed=false, loading=null, el=null, raf=0, last=0, T=0, built=false;
  const U={t:{value:0},crack:{value:null},open:{value:0},uw:{value:0},day:{value:0}};
  let DAYT=null, dayPrev=-1, ENV=[], MOONS=[], LIG=null;   /* 日界：暖色的天空、暖暖的海 */
- function dimLabel(){ const b=el&&el.querySelector('.si-dim'); if(b) b.innerHTML=`<b class="${DAYT?'on':''}">☀ 日界</b><b class="${DAYT?'':'on'}">☾ 月界</b>`; }
+ function dimLabel(){ smSet(el&&el.querySelector('.si-dim'),!DAYT); }
  function dimToggle(){ if(blocked()) return; DAYT=DAYT?0:1; dimLabel(); toast(DAYT?'陽光灑下來……停住的浪，被照得暖暖的。':'暮色回來了。月亮慢慢升起來。'); }
  function dimApply(d){ if(!LIG) return; const L=(a,b)=>a+(b-a)*d;
   LIG.L1.color.setRGB(1,L(.72,.9),L(.5,.74)); LIG.L1.intensity=L(1.5,2.3); LIG.dir.set(L(0,300),L(120,620),-1000).normalize();
@@ -11808,7 +11812,7 @@ const TRS3D=(()=>{
  function open(){ if(el) return; el=document.createElement('div'); el.className='si3d trs3d'+(touchUI?' touch':'');
   el.innerHTML=`<div class="si-load">時隙之海……</div><div class="si-lbs"></div><button class="si-pr" hidden></button>
    <div class="trs-q" hidden><div class="trs-qt"></div><div class="trs-qs"></div><div class="trs-bar"><i></i></div></div><div class="trs-vf" hidden><i></i><i></i><i></i><i></i><b>● REC</b></div>
-   <button class="si-back" title="回到列車（R）">↩ 回列車</button><button class="si-dim" title="切換日界／月界（M）"></button>
+   <button class="si-back" title="回到列車（R）">↩ 回列車</button><button class="si-dim a2-moon trm show" title="V" aria-label="切換日界／月界（V）">${ACT2.moonSvg}<span class="kv">V</span></button>
    <div class="si-help">W A S D 移動・按住拖曳轉向・Shift 加速・Space／C 上升下降・E 互動</div>
    <div class="si-stick"><i></i></div><button class="si-u" aria-label="上升">▲</button><button class="si-d" aria-label="下降">▼</button>`;
   document.body.appendChild(el); bind(); reset(); hinted=false; hintT=0;
@@ -11822,7 +11826,7 @@ const TRS3D=(()=>{
  /* ---------- 輸入（同星河浮島） ---------- */
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if(e.code==='KeyM'&&!e.repeat) dimToggle(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -12763,7 +12767,7 @@ const BC3D=(()=>{
  function sync(){ if(here()&&want()) open(); else close(); }
  function open(){ if(el) return; el=document.createElement('div'); el.className='si3d bc3d'+(touchUI?' touch':'');
   el.innerHTML=`<div class="si-load">無界迴廊……</div><div class="si-lbs"></div><button class="si-pr" hidden></button><div class="bc-flash"></div>
-   <button class="si-back" title="回到列車（R）">↩ 回列車</button><button class="si-dim" title="切換日界／月界（M）"></button>
+   <button class="si-back" title="回到列車（R）">↩ 回列車</button><button class="si-dim a2-moon trm show" title="V" aria-label="切換日界／月界（V）">${ACT2.moonSvg}<span class="kv">V</span></button>
    <div class="si-help">W A S D 移動・按住拖曳轉向・Shift 加速・Space／C 上升下降・E 互動</div>
    <div class="si-stick"><i></i></div><button class="si-u" aria-label="上升">▲</button><button class="si-d" aria-label="下降">▼</button>`;
   document.body.appendChild(el); bind(); reset(); inDark=false;
@@ -12772,7 +12776,7 @@ const BC3D=(()=>{
   loading.then(()=>{ if(!el||!ready) return; el.insertBefore(R.domElement,el.firstChild); el.querySelector('.si-load').remove(); last=0; if(!raf) raf=requestAnimationFrame(loop); });
  }
  function close(){ if(!el) return; if(raf) cancelAnimationFrame(raf); raf=0; unbind(); el.remove(); el=null; marks.forEach(m=>{ if(m.obj&&scene) scene.remove(m.obj); }); marks=[]; near=null; }
- function dimLabel(){ const b=el&&el.querySelector('.si-dim'); if(b) b.innerHTML=`<b class="${MOONT?'':'on'}">☀ 日界</b><b class="${MOONT?'on':''}">☾ 月界</b>`; }
+ function dimLabel(){ smSet(el&&el.querySelector('.si-dim'),MOONT); }
  function dimToggle(){ if(blocked()) return; MOONT=MOONT?0:1; dimLabel(); toast(MOONT?'月光漫進迴廊……石頭變成很深的藍，門框裡亮起紫色的光。':'白色的光回來了。迴廊又變得好亮、好安靜。'); }
  /* 日界：整片白——白的天、白的石頭、白的霧；月界：很深的藍和紫，燭火、門框、光點在暗處亮起來 */
  function dimApply(m){ if(!DIM) return; const L=(a,b)=>a+(b-a)*m, D=DIM;
@@ -12785,7 +12789,7 @@ const BC3D=(()=>{
  /* ---------- 輸入（同其他 3D 場景） ---------- */
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if(e.code==='KeyM'&&!e.repeat) dimToggle(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -13233,7 +13237,7 @@ const SV3D=(()=>{
  function reset(){ P.x=TRAIN[0]+6; P.y=6; P.z=TRAIN[2]-30; P.yaw=Math.PI; P.pitch=-.03; P.vx=P.vy=P.vz=0; P.bst=0; dSide=0; }
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if(e.code==='KeyM'&&!e.repeat) dimToggle(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -13464,8 +13468,8 @@ const DF3D=(()=>{
  function sync(){ if(here()&&want()) open(); else close(); }
  function open(){ if(el) return; el=document.createElement('div'); el.className='si3d df3d'+(touchUI?' touch':'');
   el.innerHTML=`<div class="si-load">晨曦森林……</div><div class="si-lbs"></div><button class="si-pr" hidden></button>
-   <button class="si-back" title="回到列車（R）">↩ 回列車</button><button class="si-dim" title="切換日界／月界（M）"></button>
-   <div class="si-help">W A S D 移動・按住拖曳轉向・Shift 加速・Space／C 上升下降・E 互動・M 日界／月界</div>
+   <button class="si-back" title="回到列車（R）">↩ 回列車</button><button class="si-dim a2-moon trm show" title="V" aria-label="切換日界／月界（V）">${ACT2.moonSvg}<span class="kv">V</span></button>
+   <div class="si-help">W A S D 移動・按住拖曳轉向・Shift 加速・Space／C 上升下降・E 互動</div>
    <div class="si-stick"><i></i></div><button class="si-u" aria-label="上升">▲</button><button class="si-d" aria-label="下降">▼</button>`;
   document.body.appendChild(el); bind(); reset();
   if(MOONT==null) MOONT=(state.world&&state.world.dimension==='moon')?1:0; moPrev=-1; dimLabel();
@@ -13473,12 +13477,12 @@ const DF3D=(()=>{
   loading.then(()=>{ if(!el||!ready) return; el.insertBefore(R.domElement,el.firstChild); el.querySelector('.si-load').remove(); last=0; if(!raf) raf=requestAnimationFrame(loop); });
  }
  function close(){ if(!el) return; if(raf) cancelAnimationFrame(raf); raf=0; unbind(); el.remove(); el=null; marks.forEach(m=>{ if(m.obj&&scene) scene.remove(m.obj); }); marks=[]; near=null; }
- function dimLabel(){ const b=el&&el.querySelector('.si-dim'); if(b) b.innerHTML=`<b class="${MOONT?'':'on'}">☀ 日界</b><b class="${MOONT?'on':''}">☾ 月界</b>`; }
+ function dimLabel(){ smSet(el&&el.querySelector('.si-dim'),MOONT); }
  function dimToggle(){ if(blocked()) return; MOONT=MOONT?0:1; dimLabel(); toast(MOONT?'夜來了。……水晶一顆一顆亮起來，螢火蟲從草叢裡飛出來。':'晨光又斜斜地落下來了。……林子裡，到處是金色的灰塵。'); }
  function reset(){ P.x=TRAIN_X+22; P.y=gy(TRAIN_X+22,150)+7; P.z=150; P.yaw=Math.atan2(TREE[0]-P.x,TREE[2]-P.z); P.pitch=.04; P.vx=P.vy=P.vz=0; P.bst=0; }
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if(e.code==='KeyM'&&!e.repeat) dimToggle(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -15858,11 +15862,11 @@ const SEEDQ={
  b:{id:'seed_ancient_b',loc:'boundlessCorridor',ins:'刻紋寫著：「潮水，只回應月光。」',where:'無界迴廊',win:{t:'窗外：迴廊盡頭的潮聲',at:{x:52,y:28}},
   winL:[['self','迴廊的盡頭……有潮聲。明明沒有海。'],['self','種子典藏櫃裡的封存種子，跟著潮聲一下一下地亮。'],['self','潮水只回應月光……切到月界，打開溫室的天窗，讓月光灌進來吧。']],
   goal:['讀封存種子・乙封印上的刻紋（森羅溫室的種子典藏櫃）','前往無界迴廊，從駕駛室的窗聽聽窗外','在月界的列車裡，打開溫室的天窗'],
-  sub:['封印上刻著一句話','航程中會經過暗影航段：切到月界，安靜地通過','右上角的月牙（V）切換到月界']},
+  sub:['封印上刻著一句話','航程中會經過暗影航段：切到月界，安靜地通過','右上角的日月（V）切換到月界']},
  c:{id:'seed_ancient_c',loc:'timeriftSea',ins:'刻紋寫著：「暮色，是日與月交換的那一瞬間。」',where:'時隙之海',win:{t:'窗外：時隙的海岸',at:{x:44,y:36}},
   winL:[['self','海浪停在半空中，又落下來。時間在這裡，一格一格地跳。'],['self','最後一枚封存種子，也醒了一點點。'],['self','日與月交換的那一瞬間……把它放在溫室的晶石上，切換一次日界和月界。']],
   goal:['讀封存種子・丙封印上的刻紋（森羅溫室的種子典藏櫃）','前往時隙之海，從駕駛室的窗看看窗外','把種子放在溫室晶石上，切換一次日界／月界'],
-  sub:['封印上刻著一句話','前兩枚古種都醒了，航道才會打開','晶石的抽屜裡「放上晶石」，再按右上角的月牙（V）']}};
+  sub:['封印上刻著一句話','前兩枚古種都醒了，航道才會打開','晶石的抽屜裡「放上晶石」，再按右上角的日月（V）']}};
 const sq=k=>(state.seedQ||{})[k]||0;
 const sqSet=(k,v)=>{ state.seedQ=state.seedQ||{}; if((state.seedQ[k]||0)<v){ state.seedQ[k]=v; save(); } };
 const sqKey=id=>Object.keys(SEEDQ).find(k=>SEEDQ[k].id===id);
@@ -15878,7 +15882,7 @@ function sqWake(k){ const Q=SEEDQ[k]; fxBurstAt&&fxBurstAt(document.querySelecto
 function seedQCrystalItems(){ const L=[];
  if(sq('a')>=2&&!seedOpen('seed_ancient_a')){ const ok=!state.trainMoon&&(state.storyFlags.natureLight||'dawn')==='dawn';
   L.push({t:'把封存種子・甲放在晨光下',s:ok?'它在等倒著流的光':state.trainMoon?'月界的列車照不到晨光，先切回日界':'先把光切成晨光',off:!ok,cls:ok?'on':'',on:()=>{ if(!ok) return; document.querySelectorAll('.hdw').forEach(d=>drawerClose(d)); sqWake('a'); }}); }
- if(sq('c')>=2&&!seedOpen('seed_ancient_c')) L.push(state.seedQ.cOn?{t:'封存種子・丙在晶石上',s:'按右上角的月牙（V），切換一次日界／月界',off:true}:{t:'把封存種子・丙放在晶石上',s:'日與月交換的一瞬間',on:()=>{ state.seedQ.cOn=1; save(); SFX.glass(); document.querySelectorAll('.hdw').forEach(d=>drawerClose(d)); sense('（種子靜靜地躺在晶石上。現在……切換一次日界和月界。）'); }});
+ if(sq('c')>=2&&!seedOpen('seed_ancient_c')) L.push(state.seedQ.cOn?{t:'封存種子・丙在晶石上',s:'按右上角的日月（V），切換一次日界／月界',off:true}:{t:'把封存種子・丙放在晶石上',s:'日與月交換的一瞬間',on:()=>{ state.seedQ.cOn=1; save(); SFX.glass(); document.querySelectorAll('.hdw').forEach(d=>drawerClose(d)); sense('（種子靜靜地躺在晶石上。現在……切換一次日界和月界。）'); }});
  return L; }
 { const sk=skylight; skylight=function(){ if(sq('b')>=2&&!seedOpen('seed_ancient_b')&&state.currentCarriage==='nature'){ if(!state.trainMoon) return dialogueScript([['self','（拉開天窗的遮光簾。）'],['self','日界的光很亮……潮種一點反應也沒有。它在等的是月光。']],()=>render());
   return dialogueScript([['self','（拉開天窗的遮光簾。）'],['self','月光像潮水一樣灌了進來，漫過種子典藏櫃——'],['self','那枚封存種子，跟著潮水一起呼吸。']],()=>sqWake('b')); }
@@ -16060,7 +16064,7 @@ function compStep(m,C){ const cv=m.cv, id=state.companion; if(!cv||!id||cv.id!==
  if(!cv.scene&&m.obj.parent){ cv.scene=m.obj.parent; cv.tr.forEach(t=>cv.scene.add(t.s)); }
  const side=C.beside;   /* 原本「跟在旁邊」的位置 */
  let tx=side[0], tz=side[2], lead=false, at=null;
- const sp=(typeof req2Here==='function'&&req2Here(id)&&!COMPV.done[id])?REQ2[id].spot:null, sm=sp&&C.marks.find(x=>x.id===sp);
+ const sp=COMPV.done[id]?null:(typeof req2Here==='function'&&req2Here(id))?REQ2[id].spot:(reqHere(id)&&REQ[id].spot)||null, sm=sp&&C.marks.find(x=>x.id===sp);
  if(sm){ const dP=Math.hypot(P.x-sm.p[0],P.z-sm.p[2]);
   if(dP<48){ const dx=P.x-sm.p[0], dz=P.z-sm.p[2], dl=Math.max(1,Math.hypot(dx,dz)); tx=sm.p[0]+dx/dl*Math.min(5,dl*.4); tz=sm.p[2]+dz/dl*Math.min(5,dl*.4); at=sm; }   /* 到了：走到那個地方旁邊 */
   else { const dx=sm.p[0]-P.x, dz=sm.p[2]-P.z, dl=Math.max(1,Math.hypot(dx,dz)); tx=P.x+dx/dl*(7+cv.H)+(-dz/dl)*2; tz=P.z+dz/dl*(7+cv.H)+(dx/dl)*2; lead=true; } }   /* 還很遠：走在你前面帶路 */
@@ -16087,8 +16091,9 @@ function compStep(m,C){ const cv=m.cv, id=state.companion; if(!cv||!id||cv.id!==
  /* 走到請求的地方了：開心地跳一跳，然後說出牠的話（不用再找那個點按） */
  if(at&&!COMPV.busy&&!COMPV.done[id]&&Math.hypot(cv.pos[0]-tx,cv.pos[2]-tz)<2.2&&Math.hypot(P.x-at.p[0],P.z-at.p[2])<48&&!document.querySelector('#layer .dlg,#layer .cine,#layer .ov')){
   COMPV.busy=id; cv.joy=1.6; try{ SFX.chime(); }catch(e){}
-  setTimeout(()=>{ const go=()=>{ if(document.querySelector('#layer .dlg,#layer .cine')) return setTimeout(go,400); if(!req2Here(id)){ COMPV.busy=null; return; }
-   dialogueScript(REQ2[id].done,()=>{ COMPV.done[id]=1; COMPV.busy=null; req2Done(id); render(); }); }; go(); },1300); } }
+  setTimeout(()=>{ const go=()=>{ if(document.querySelector('#layer .dlg,#layer .cine')) return setTimeout(go,400); if(req2Here(id)) return dialogueScript(REQ2[id].done,()=>{ COMPV.done[id]=1; COMPV.busy=null; req2Done(id); render(); });
+   if(reqHere(id)&&REQ[id].spot) return dialogueScript(REQ[id].done,()=>{ COMPV.done[id]=1; COMPV.busy=null; reqDone(id); render(); });
+   COMPV.busy=null; }; go(); },1300); } }
 
 function heroVis(T,id,glow){
  if(id==='out-sqa-rr'){ const g=new T.Group(), col=new T.Sprite(new T.SpriteMaterial({map:glow,color:new T.Color(1,.88,.6),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.7})); col.scale.set(10,120,1); col.position.y=60; g.add(col);
@@ -16152,7 +16157,7 @@ function heroVis(T,id,glow){
    ・駕駛室的窗只給提示；乙（無界迴廊，沒有車外）維持原本從窗戶聽
    ===================================================================== */
 SEEDQ.a.goal[1]='前往逆生之境，沿著往上流的瀑布，接住倒流的光'; SEEDQ.a.sub[1]='最高那道瀑布上有光點一直往上漂：接住七道，再飛到頂端';
-SEEDQ.b.goal[1]='前往無界迴廊，在月光裡，推開長廊盡頭的門'; SEEDQ.b.sub[1]='潮水只回應月光：下車後在左下角切到月界（M），跟著潮聲飛到長廊的盡頭';
+SEEDQ.b.goal[1]='前往無界迴廊，在月光裡，推開長廊盡頭的門'; SEEDQ.b.sub[1]='潮水只回應月光：下車後按右上角的日月（V）切到月界，跟著潮聲飛到長廊的盡頭';
 SEEDQ.c.goal[1]='前往時隙之海，下車跟著燈塔的光飛'; SEEDQ.c.sub[1]='待在燈塔的光裡，海會裂開，深處有東西在等';
 [['b',[['self','迴廊的盡頭……有潮聲。明明沒有海。'],['self','……下車，沿著長廊一直往前飛，去盡頭聽聽看吧。']]],
  ['a',[['self','窗外的瀑布……水是往上流的。'],['self','瀑布的最上面，好像有一道光。……下車，飛上去看看吧。']]],
@@ -16330,7 +16335,7 @@ chapSteps=function(n){ const C=CHAP[n-1], S=state.chap||{said:{},arr:{},heart:{}
   if(n===4) out.push({k:'bloom',t:'讓一株晨光的植物開花（晨曦蕨也可以）',sub:'溫室的培養艙；晨光植物要在日界照晨光',done:dawnBloom()});
   if(n===6){ out.push({k:'engr',loc:'timeriftSea',t:'在火車尾展望台，拓下時隙之海的刻紋',sub:here==='timeriftSea'?'展望台地板上的刻紋':'停在時隙之海的時候，到展望台的地板',done:ENGR_OK('timeriftSea')}); out.push({k:'rub',t:'到刻紋拓本，把兩半的刻紋放在一起',sub:'記憶典藏車廂・刻紋拓本',done:!!S.rub6}); }
  }
- if(C.seed){ const k=C.seed, st=Math.min(Math.max(sq(k),1),2), cw=k==='c'&&state.seedQ&&state.seedQ.cOn; out.push({k:'seed',t:cw?'等日月交疊的那一刻，切換一次日月':SEEDQ[k].goal[st],sub:cw?'航行中會出現日月交疊；按右上角的月牙（V）':SEEDQ[k].sub[st],done:seedOpen(SEEDQ[k].id)}); }
+ if(C.seed){ const k=C.seed, st=Math.min(Math.max(sq(k),1),2), cw=k==='c'&&state.seedQ&&state.seedQ.cOn; out.push({k:'seed',t:cw?'等日月交疊的那一刻，切換一次日月':SEEDQ[k].goal[st],sub:cw?'航行中會出現日月交疊；按右上角的日月（V）':SEEDQ[k].sub[st],done:seedOpen(SEEDQ[k].id)}); }
  out.push({k:'heart',t:`收下${P.name}的心意`,sub:'完成牠拜託的事',done:!!(S.heart||{})[n]});
  return out; };
 /* 目標列要亮的熱點 */
@@ -16519,7 +16524,7 @@ const QS_REQ=['main','daily'];
    主角的第三段深層故事，要先畫過一張牠的速寫
    ================================================================ */
 function sketchBond(id){ const s=state.passengers[id]; if(!s) return; if((s.stage||0)<2){ s.stage=(s.stage||0)+1; s.records=s.records||[]; s.records.push({j:state.journeyCount,t:'畫速寫的時候，牠一直看著你。關係：'+STAGE_NAMES[s.stage]}); save(); setTimeout(()=>toast(`${PASSENGERS[id].name}・${STAGE_NAMES[s.stage]}`),900); } }
-const deepSketchGate=id=>DEEP[id]&&deepAt(id)===2&&DEEP[id].length>2&&!sketchesOf(id).length;
+const deepSketchGate=id=>false;   /* 2026-12-05：不再要求先畫速寫 */
 const deepSketchWait=()=>typeof chapOn==='function'&&chapOn()&&state.chap?HERO_IDS().filter(id=>aboard(id)&&deepSketchGate(id)&&state.chap.ended.includes(heroCh(id))):[];
 { const dw=deepWait; deepWait=function(id){ if(deepSketchGate(id)) return false; return dw.apply(this,arguments); }; }
 { const t3=talk; talk=function(id,next){ const r=t3.apply(this,arguments);
@@ -17095,7 +17100,7 @@ const qsSplit=t=>{ const m=/^(.*?)（([^（）]*)）$/.exec(t); return m?[m[1],m
 { const qc=questCats; questCats=function(){ const C=qc.apply(this,arguments);
   /* 乘客的請求：做得到的可以直接前往 */
   const rc=C.find(c=>c.k==='req'); if(rc){ const ids=Object.keys(REQ).filter(id=>reqOf(id)); rc.L.forEach((x,i)=>{ const id=ids[i]; if(!id) return; x.id=id; const r=reqOf(id), Q=REQ[id];
-   x.sub=r.st==='done'?'已經完成了。':r.st==='miss'?'這一次沒能做到。':Q.kind==='sky'?`等${SKY[Q.sky]?SKY[Q.sky].name:'那個星象'}出現的時候（星月望遠鏡會預報），帶牠到火車尾展望台。`:Q.kind==='out'?`列車停在${LOCATIONS[Q.loc].name}的時候，下車時邀牠同行。`:`列車開到${LOCATIONS[Q.loc].name}，就會完成。`;
+   x.sub=r.st==='done'?'已經完成了。':r.st==='miss'?'這一次沒能做到。':Q.kind==='sky'?`等${SKY[Q.sky]?SKY[Q.sky].name:'那個星象'}出現的時候（星月望遠鏡會預報），帶牠到火車尾展望台。`:Q.kind==='out'?(Q.spot?`列車停在${LOCATIONS[Q.loc].name}的時候，下車時邀牠同行，帶牠到「${hsName(HSDEF.find(h=>h.id===Q.spot))}」。`:`列車停在${LOCATIONS[Q.loc].name}的時候，下車時邀牠同行。`):`列車開到${LOCATIONS[Q.loc].name}，就會完成。`;
    if(reqCan(id)){ x.can=1; x.go=()=>reqGo(id); x.goT=reqCan(id)==='sky'?'帶牠去展望台':'帶牠一起下車'; } }); }
   const dp=C.find(c=>c.k==='deep'); if(dp) dp.L.forEach(x=>{ const id=Object.keys(PASSENGERS).find(k=>x.t.startsWith(PASSENGERS[k].name)); if(id&&paxSpot(id)){ x.go=()=>{ closeAll(); sketchPicker(); }; x.goT='去畫速寫'; } });
   /* 正在發生的事：原本右上角的「去○○看看」 */
@@ -17395,6 +17400,8 @@ function req2Done(id){ const r=req2Of(id); if(!r||r.st!=='on') return; r.st='don
 { const h0=hsClick; hsClick=function(id,el){ const t=HSC.lastT; const r=h0.apply(this,arguments); const c=state.companion;
   if(HSC.lastT!==t&&HSC.last===id&&c&&req2Here(c)&&REQ2[c].spot===id&&state.currentPhase==='outside'&&!(typeof COMPV!=='undefined'&&(COMPV.busy||COMPV.done[c]))){
    const go=()=>{ if(document.querySelector('#layer .dlg,#layer .cine')) return setTimeout(go,400); dialogueScript(REQ2[c].done,()=>{ req2Done(c); render(); }); }; setTimeout(go,900); }
+  else if(HSC.lastT!==t&&HSC.last===id&&c&&reqHere(c)&&REQ[c].spot===id&&state.currentPhase==='outside'&&!(typeof COMPV!=='undefined'&&(COMPV.busy||COMPV.done[c]))){
+   const go=()=>{ if(document.querySelector('#layer .dlg,#layer .cine')) return setTimeout(go,400); if(reqHere(c)) dialogueScript(REQ[c].done,()=>{ reqDone(c); render(); }); }; setTimeout(go,900); }
   return r; }; }
 /* 下車時：做得到的請求旁邊有 ✦；任務頁可以直接「帶牠一起下車」 */
 { const rc0=reqCan; reqCan=function(id){ const m=rc0.apply(this,arguments); if(m) return m; if(req2On(id)&&aboard(id)&&state.currentPhase==='docked'&&state.currentLocation===REQ2[id].loc) return 'out'; return null; }; }
@@ -17483,6 +17490,34 @@ const blockedAny=()=>!!document.querySelector('#layer .dlg,#layer .cine,#layer .
   if(m){ G3D.boost=G3D.T+6; toast(`跟著光飛：${m.name}`); return; }
   if(G&&goalTargets().length) return toast(`目標：${G.t}${G.sub?'・'+G.sub:''}（先回到列車上）`);
   toast(G?`目標：${G.t}${G.sub?'・'+G.sub:''}`:'現在沒有特別要做的事。自由地飛吧。'); }; }
+
+/* =====================================================================
+   任務重新梳理（2026-12-05）
+   ・併入主線：上一章主角想起的「那位渡守」（深層故事第一段），變成下一章的一步；
+     終章要帶的紀念品與心意，放進主線（原本在栽培與收集）
+   ・拿掉：章節模式的「旅途的小目標」（都和章節重複）、「月界的事」（說明，不是任務）、
+     「拾光的記憶」（跟著章節自己前進；記憶車廂「列車的變化」照樣看得到）、
+     「想聽完的故事」（不再要求先畫速寫）、「種子典藏櫃裡有幾種種子可以種」
+   ===================================================================== */
+const DEEP_IN={2:['treeling'],3:['skywhale'],4:['sirenora'],6:['titan','grinfox'],7:['mnemo']};
+{ const cs=chapSteps; chapSteps=function(n){ const out=cs.apply(this,arguments); if(!chapOn()||!state.chap) return out;
+  (DEEP_IN[n]||[]).slice().reverse().forEach(id=>{ if(!DEEP[id]||!(state.discoveredLifeforms||[]).includes(id)) return;
+   const st={k:'deep',id,t:`到棲息車廂，聽${PASSENGERS[id].name}說說那位渡守`,sub:'牠想起了很久以前，列車上的那個人',done:deepAt(id)>=1||!aboard(id)};
+   if(n===7){ const i=out.findIndex(x=>x.k==='end'); out.splice(i<0?out.length:i,0,st); } else out.unshift(st); });
+  return out; }; }
+{ const gh=goalHsIds; goalHsIds=function(){ const c=chapCur(); if(c){ const st=chapGoalStep(c); if(st&&st.k==='deep') return ['hab-p-'+st.id,'rm-p-'+st.id]; } return gh.apply(this,arguments); }; }
+{ const qz=questCats; questCats=function(){ let C=qz.apply(this,arguments); if(proOn()) return C; const ch=typeof chapOn==='function'&&chapOn();
+  C=C.filter(c=>!['moon','shimem','deep'].includes(c.k)&&!(ch&&c.k==='side'));
+  const g=C.find(c=>c.k==='grow'); if(g){ g.L=g.L.filter(x=>!/^種子典藏櫃裡有/.test(x.t)); const i=g.L.findIndex(x=>/^(收到的紀念品和心意|乘客的紀念品)/.test(x.t)); if(i>=0&&ch) g.L.splice(i,1); if(!g.L.length) C=C.filter(c=>c!==g); }
+  const m=C.find(c=>c.k==='main');
+  if(ch&&m){ const cur=chapCur(), li=(t,st)=>({t,st:st||'on'}), L=[];   /* 同時開著兩章（第四、五章）：只展開現在這一章 */
+   for(let n=1;n<=7;n++){ const H=CHAP[n-1], nm=`${chapLabel(n)}　${H.title}`;
+    if(chapDone(n)) L.push(li(nm,'done'));
+    else if(chapReached(n)){ if(n===cur){ L.push(li(nm)); chapSteps(n).forEach(x=>L.push(li('　・'+x.t,x.done?'done':'on'))); } else L.push(li(`${nm}（也可以先做：往${LOCATIONS[H.to].name}）`)); }
+    else L.push(li(`${chapLabel(n)}　……`,'lock')); }
+   m.L=L; }
+  if(ch&&m&&chapCur()!==7&&state.prologueDone) m.L.push({t:`終章要帶的紀念品與心意：${Math.min(endHave(),endNeed())}／${endNeed()}（主角的心意＋下車乘客留下的紀念品）`,st:endHave()>=endNeed()?'done':'on'});
+  return C; }; }
 
 function boot(){ try{ new Image().src=INTRO_BG; }catch(e){} try{ normalizeState(); }catch(e){ gameErr(e); } try{ render(); }catch(e){ gameErr(e); } try{ showMain(); }catch(e){ gameErr(e); } }
 boot();

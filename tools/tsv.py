@@ -37,7 +37,7 @@ with sync_playwright() as p:
     put(f"{{x:{D['x']+40},y:{D['y']},z:{D['z']+8}}}"); frames(3); put(f"{{x:{D['x']+40},y:{D['y']},z:{D['z']-8}}}"); frames(3); W(1800)
     ok('C2 going around the door does not end',ev("window._pf")==0 and not ev("SV3D.gone"))
     # 亮度：前四界解開越多越亮
-    l0=ev("SV3D.lit"); print('dbg',ev('svLight()'),ev('SV3D.on()')); ev(";".join(f"state.storyFlags.{k}=1" for k in LSF)); W(2500); l1=ev("SV3D.lit"); print('dbg2',ev('svLight()'),ev('SV3D.T'))
+    l0=ev("SV3D.lit"); print('dbg',ev('svLight()'),ev('SV3D.on()')); ev(";".join(f"state.storyFlags.{k}=1" for k in LSF)); pg.wait_for_function("SV3D.lit===1",timeout=30000) if True else 0; l1=ev("SV3D.lit"); print('dbg2',ev('svLight()'),ev('SV3D.T'))
     ok('C3 fragments brighten with landscape stages',l0==0 and l1==1,(l0,l1))
     if SHOTS:
         shots=[]

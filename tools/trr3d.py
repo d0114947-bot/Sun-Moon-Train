@@ -55,7 +55,7 @@ with sync_playwright() as p:
     except Exception: pass
     z=ev("RR3D.zoo")
     ok('M1 M switches to the moon side: colours blend over and space creatures appear',z['target']==1 and z['moon']>.95 and z['moonVis'] and not z['dayVis'] and z['jelly']>=10 and z['whale']>=2 and z['manta']>=6 and z['school']>=4,z)
-    ok('M2 the switch button shows 月界 as active',ev("document.querySelector('.si-dim b.on').textContent").find('月界')>=0)
+    ok('M2 the top-right sun/moon icon shows the moon side',ev("document.querySelector('.si-dim').classList.contains('moon')"))
     ev("Object.assign(RR3D.P,{x:RR3D_LAYOUT.start[0],y:RR3D_LAYOUT.start[1]+6,z:RR3D_LAYOUT.start[2]-20,yaw:0,pitch:.12,vx:0,vy:0,vz:0})"); W(1500); pg.screenshot(path='rr_moon_a.png')
     ev("Object.assign(RR3D.P,{x:RR3D_LAYOUT.start[0]+40,y:RR3D_LAYOUT.start[1]+90,z:RR3D_LAYOUT.start[2]+200,yaw:.3,pitch:.05,vx:0,vy:0,vz:0})"); W(1500); pg.screenshot(path='rr_moon_b.png')
     j=ev("(()=>{ const z=RR3D.zoo; return null })()")

@@ -58,7 +58,7 @@ with sync_playwright() as p:
     ok('C11 chapter end card, then chapter two card', any('第一章・完' in x for x in seen) and any('渡守的圓環' in x for x in seen), seen)
     ok('C12 the end of chapter one: ancient stage 2', ev("trainStage('ancient')")>=2)
     ok('C13 the next story opens', ev("loreNext()&&loreNext().id")=='dl_ferry')
-    ok('C14 notebook lists the chapters', ev("(()=>{const m=questCats().find(x=>x.k==='main');return m.L[0].st==='done'&&m.L[0].t.includes('第一章')&&m.L.some(x=>x.t.includes('第二章'))&&m.L[m.L.length-1].st==='lock';})()"))
+    ok('C14 notebook lists the chapters', ev("(()=>{const m=questCats().find(x=>x.k==='main');return m.L[0].st==='done'&&m.L[0].t.includes('第一章')&&m.L.some(x=>x.t.includes('第二章'))&&m.L.filter(x=>!x.t.includes('紀念品與心意')).pop().st==='lock'&&m.L.some(x=>x.t.includes('紀念品與心意'));})()"))
     # 舊存檔
     ev(BASE+"state.currentLocation='dawnForest';state.currentCarriage='cab';state.storyFlags.dragonLore=['dl_wall','dl_ferry','dl_dimming','dl_name'];state.clues=['clue_dragon'];state.unlockedLocations.push('reverseRealm','boundlessCorridor');delete state.chap;save();render()"); W(1500)
     ok('C15 old save: chapters 1–3 already done, no end cards', ev("JSON.stringify(state.chap.ended)")=='[1,2,3]' and '第三章・完' not in cinetext(), ev("JSON.stringify(state.chap)"))

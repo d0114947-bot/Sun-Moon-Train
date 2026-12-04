@@ -11,7 +11,7 @@ with sync_playwright() as p:
         pg.add_init_script(f"window.{flag}=true;window.LOCK_TEST=1"); pg.goto('http://127.0.0.1:8766/'); W(1000)
         ev(BASE(loc,'moon')); W(500); clean(ev); ev("render()")
         pg.wait_for_function(f"{mod}.ready||{mod}.failed",timeout=150000); W(3000); clean(ev)
-        ok(f'M1 {loc}: there is a ☀日界／☾月界 button in 3D',ev("!!document.querySelector('.si3d .si-dim b.on')"))
+        ok(f'M1 {loc}: there is the top-right sun/moon icon in 3D',ev("!!document.querySelector('.si3d .si-dim.trm .sm-sun')"))
         d=ev(f"{mod}.dim"); exp_moon=1 if key=='moon' else 0
         ok(f'M2 {loc}: starts in the realm the train is in (moon)',(d['target']==exp_moon),d)
         ev(f"Object.assign({mod}.P,{pos},{{vx:0,vy:0,vz:0}})"); W(5000); pg.screenshot(path=f'dim_{loc}_moon.png')
