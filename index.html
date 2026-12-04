@@ -8286,7 +8286,7 @@ const HSDEF=[
  {id:'out-back-df',scene:'out:dawnForest',name:'返回列車',shape:'back',at:{x:13,y:58},act:'back:'},
  {id:'out-crystal',scene:'out:starIslands',name:'漂浮晶體',at:{x:31,y:50},layer:2,act:'out:crystal',imp:()=>!state.collectibles.includes('crystal_echo')},
  {id:'out-spore',scene:'out:starIslands',name:'晶體縫隙',at:{x:42,y:78},layer:2,act:'out:spore',imp:()=>!state.collectibles.includes('seed_starspore')},
- {id:'out-river',scene:'out:starIslands',name:'星河',at:{x:66,y:42},layer:1,hint:'不是水，是大量緩慢移動的光。浮島在上面漂流，偶爾有一座島被潮汐帶離河道。'},
+ {id:'out-river',scene:'out:starIslands',name:'星河',at:{x:66,y:42},layer:1,hint:()=>'不是水，是大量緩慢移動的光。浮島在上面漂流，偶爾有一座島被潮汐帶離河道。'+((typeof SI3D!=='undefined'&&SI3D.on())?'':'星河上漂著一副很大的鯨魚骨架，跟巨鯨一個形狀；更遠的地方，有一顆剖開的隕石，裡面在發光。')},
  {id:'out-sola',scene:'out:starIslands',name:'會講冷笑話的光',shape:'npc',cls:'idle-drift',color:()=>PASSENGERS.sola.color,at:{x:70,y:72},layer:4,track:false,imp:()=>true,
   show:()=>{ const s=state.passengers.sola; return !!(s&&!s.aboard&&s.left&&!done('reunion_sola_'+state.journeyCount)); },act:()=>reunion('sola')},
  {id:'out-hid-si',scene:'out:starIslands',get name(){ const h=hiddenNow(); return h?h.name:''; },get at(){ const h=hiddenNow(); return h?h.at:{x:-50,y:-50}; },layer:3,track:false,show:()=>!!hiddenNow(),imp:()=>true,act:()=>hiddenOpen()},
@@ -8298,7 +8298,7 @@ const HSDEF=[
  {id:'out-drift',scene:'out:starIslands',name:'浮島漂走的痕跡',at:{x:80,y:30},layer:3,track:false,show:()=>state.companion==='sola',imp:()=>!(state.places||[]).includes('sola'),act:()=>placeVisit('sola')},
  {id:'out-back-si',scene:'out:starIslands',name:'返回列車',shape:'back',at:{x:7,y:44},act:'back:'},
  {id:'out-falls-rr',scene:'out:reverseRealm',name:'往上流的瀑布',at:{x:54,y:60},layer:1,hint:'水從斷崖底下往上爬，爬到上一層，再往上。整條河都在往山頂走——它要回到源頭去。'},
- {id:'out-inv-rr',scene:'out:reverseRealm',name:'倒懸的森林',at:{x:62,y:16},layer:1,hint:'天上漂著一片倒過來的森林。樹根伸向天空，樹冠往下垂。葉子落下的時候，是往上飄的。'},
+ {id:'out-inv-rr',scene:'out:reverseRealm',name:'倒懸的森林',at:{x:62,y:16},layer:1,hint:()=>'天上漂著一片倒過來的森林。樹根伸向天空，樹冠往下垂。葉子落下的時候，是往上飄的。'+((typeof RR3D!=='undefined'&&RR3D.on())?'':'遠處有一座山尖朝下的山，山裡長滿往上的樹根；河上的拱橋底下，水往天上流。')},
  {id:'out-lily-rr',scene:'out:reverseRealm',name:'正在合起來的花',at:{x:14,y:80},layer:2,hint:'一朵比你還大的百合，正在很慢很慢地合起來，變回花苞。花瓣的邊緣，還留著一點盛開時的光。'},
  {id:'out-rain-rr',scene:'out:reverseRealm',name:'往上落的雨',at:{x:80,y:36},layer:1,hint:'雨滴從草葉上升起，一顆一顆往天空落。伸手去接，接到的是還沒落下的雨。'},
  {id:'out-hid-rr',scene:'out:reverseRealm',get name(){ const h=hiddenNow(); return h?h.name:''; },get at(){ const h=hiddenNow(); return h?h.at:{x:-50,y:-50}; },layer:3,track:false,show:()=>!!hiddenNow(),imp:()=>true,act:()=>hiddenOpen()},
@@ -11770,7 +11770,7 @@ HSDEF.push(...[0,1,2].map(i=>({id:`out-wild${i}-bc`,scene:'out:boundlessCorridor
 const BC_TWIN={ go2D(){ const first=!state.storyFlags.bcTwin; state.storyFlags.bcTwin=1; save();
   dialogueScript([['self','（走進浮在半空的那扇門。）'],['self','一陣很輕的風——門的另一邊，是另一扇門。'],['self','回頭看，剛剛進來的那扇門，在很遠很遠的地方，在一道倒過來的樓梯下面。'],['self','……同一扇門，在兩個地方同時打開。']].concat(first?[['self','（迴廊裡，有很多這樣的門。從哪裡進去，就從另一個地方出來。）']]:[]),()=>render()); } };
 HSDEF.push(
- {id:'out-hall-bc',scene:'out:boundlessCorridor',name:'沒有盡頭的長廊',at:{x:24,y:44},layer:1,hint:'一排拱門一直延伸到霧裡。回頭看，來時的門也還在。……走廊的盡頭，好像有很遠很遠的潮聲。'},
+ {id:'out-hall-bc',scene:'out:boundlessCorridor',name:'沒有盡頭的長廊',at:{x:24,y:44},layer:1,hint:()=>'一排拱門一直延伸到霧裡。回頭看，來時的門也還在。……走廊的盡頭，好像有很遠很遠的潮聲。'+((typeof BC3D!=='undefined'&&BC3D.on())?'':'旁邊還有一串越來越小的拱門，最小的那一道後面，好像擺著一張很小的書桌。')},
  {id:'out-twin-bc',scene:'out:boundlessCorridor',name:'同一扇門',at:{x:66,y:38},layer:2,imp:()=>!state.storyFlags.bcTwin,
   act:el=>{ if(typeof BC3D!=='undefined'&&BC3D.on()) return whisper(el,'一扇浮在半空的門。門後面的光，跟這邊不一樣。……飛過去試試看。'); BC_TWIN.go2D(); }},
  {id:'out-stair-bc',scene:'out:boundlessCorridor',name:'往四個方向走的樓梯',at:{x:58,y:56},layer:1,hint:'一道樓梯往上，一道往下，一道貼著牆往旁邊走，還有一道倒掛在天花板上。四道樓梯，在同一個平台上相遇。'},
