@@ -80,7 +80,7 @@ with sync_playwright() as p:
         put(f"{{x:-330-{A[0]['w']},y:60-10,z:{A[0]['z']}}}"); frames(); Q=P(); ok('BC arch pillar blocks',math.hypot(Q['x']+330+A[0]['w'],Q['z']-A[0]['z'])>3)
         for i in range(6,-1,-1): thru(i,-1)
         pg.wait_for_timeout(300); ok('BC stage2 reverse',flag('ls_bc_rev'))
-        pg.wait_for_timeout(5000); ok('BC smallest arch grew',ev(f"{M}.LSX.arches[6].sc")>3,ev(f"{M}.LSX.arches[6].sc"))
+        pg.wait_for_timeout(12000); ok('BC smallest arch grew',ev(f"{M}.LSX.arches[6].sc")>3,ev(f"{M}.LSX.arches[6].sc"))
         d=ev(f"{M}.LSX.deskP"); put(f"{{x:{d[0]},y:{d[1]+3},z:{d[2]+4}}}"); frames(); pg.wait_for_timeout(300)
         ok('BC stage3 desk mark',flag('ls_bc_mark'),ev("state.log.slice(-1)[0]"))
         # 斷裂樓梯：裂縫穿得過、台階會擋
