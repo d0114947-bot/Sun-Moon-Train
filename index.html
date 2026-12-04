@@ -9323,7 +9323,7 @@ document.addEventListener('keydown',e=>{ if(/INPUT|TEXTAREA|SELECT/.test(e.targe
   if(cn){ e.preventDefault(); cn.click(); return; } if(sb){ e.preventDefault(); sb.click(); } return; }
  if(!RUNNING||!'wasd'.includes(k)||k.length!==1||document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing):not(.drawer),#layer .board,#mainscreen')||TRANS.busy) return;
  const c=state.currentCarriage, C=CARRIAGES[c];
- if(state.currentPhase==='outside'){ if(SI3D.on()||RR3D.on()||TRS3D.on()||BC3D.on()||DF3D.on()) return;   /* 星河浮島、逆生之境 3D：WASD 是飛行 */
+ if(state.currentPhase==='outside'){ if(SI3D.on()||RR3D.on()||TRS3D.on()||BC3D.on()||DF3D.on()||SV3D.on()) return;   /* 星河浮島、逆生之境 3D：WASD 是飛行 */
   if(k==='s'||k==='w'){ const b=document.querySelector('#scene [data-hs^="out-back"],#scene [data-hs^="out-board"]'); if(b){ e.preventDefault(); b.click(); } } return; }
  if(k==='a'||k==='d'){ e.preventDefault();
   if(c==='observatory'&&document.getElementById('osky')){ OSKY.f+=k==='a'?-.12:.12; oskyPut(); return; }
@@ -13192,6 +13192,246 @@ const BC3D=(()=>{
   try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updLife(dt); { const tg=MOONT||0; DIM.U.moon.value+=(tg-DIM.U.moon.value)*Math.min(1,dt*2); if(Math.abs(tg-DIM.U.moon.value)<.002) DIM.U.moon.value=tg; if(Math.abs(DIM.U.moon.value-moPrev)>1e-4){ moPrev=DIM.U.moon.value; dimApply(moPrev); } } frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
  return { get act(){ return C5; }, get LSK(){ return LSK; }, get LSX(){ return LSX; }, sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC, dimToggle:()=>dimToggle(), get dim(){ return {moon:DIM?DIM.U.moon.value:0,target:MOONT}; },
   get T(){ return T; }, get inDark(){ return inDark; }, TW, CZ1, DARK, STAIR_C, DESK_C, get boxes(){ return BOX.length; } };
+})();
+/* =====================================================================
+   寂滅虛空 3D（SV3D）：結局之前，可以短暫走走的空白
+   ・什麼都沒有的黑；四個月界褪了色的殘片漂在遠遠近近的地方，慢慢散成光點、往門那邊漂
+   ・遠處孤零零立著一道門框——飛過那道門，才進入結局（結局本身不變）
+   ・前四界解開的地景段數越多，殘片越亮
+   ・three.js 載入失敗、或 2D 畫面：門是一個熱點，點了就進結局
+   ===================================================================== */
+/* 穿過最後一道門：回到車上，播放結局（結局已經看過了，就不再重播） */
+function svFinale(){ if(svFinale.busy) return; if(state.ending){ toast('……門後面，是列車的燈。'); return; }
+ svFinale.busy=1; logJ('在寂滅虛空裡，穿過了那道孤零零的門。'); state.currentPhase='docked'; state.currentCarriage='cab'; state.companion=null; save(); render();
+ setTimeout(()=>{ try{ playFinale(()=>{ svFinale.busy=0; render(); }); }catch(e){ svFinale.busy=0; console.warn(e); } },500); }
+/* 前四界解開了幾段地景（0～12） */
+const svLight=()=>{ const f=state.storyFlags||{}; return ['ls_trs_tree','ls_trs_rings','ls_trs_skull','ls_rr_root','ls_rr_bloom','ls_rr_again','ls_bc_loop','ls_bc_rev','ls_bc_mark','ls_si_bones','ls_si_motes','ls_si_crystal'].filter(k=>f[k]).length; };
+EVENTS.finale.trigger='door';   /* 結局不再在抵達時自動開始，要穿過那道門 */
+EVENTS.void_door={trigger:'arrive',loc:'silentVoid',need:()=>!state.ending,run:n=>cine(['列車停了下來。窗外什麼都沒有，連黑都不像黑。','只有很遠很遠的地方，立著一道門。……門裡有一點很暗的光，好像在等。','……要走到那道門前面，得先下車。'],n)};
+HSDEF.push(
+ {id:'out-door-sv',scene:'out:silentVoid',name:'最後的門',at:{x:52,y:44},layer:2,imp:()=>!state.ending,
+  act:el=>{ if(typeof SV3D!=='undefined'&&SV3D.on()) return whisper(el,'一道門，立在什麼都沒有的地方。門裡有光。……飛過去，穿過它。'); svFinale(); }},
+ {id:'out-frag-sv',scene:'out:silentVoid',name:'漂著的殘片',at:{x:26,y:58},layer:1,hint:'一片褪了色的樹皮、半道拱門、幾根骨頭、一小塊晶體……都是去過的地方。它們慢慢散成光，往門那邊漂過去。'},
+ {id:'out-back-sv',scene:'out:silentVoid',name:'返回列車',shape:'back',at:{x:9,y:50},act:'back:'});
+const SV3D=(()=>{
+ const LOC='silentVoid';
+ const BD=[-520,520,-160,300,-760,240], MARGIN=110, TRAIN=[0,0,150], DOOR={x:0,y:22,z:-540,w:9,h:15};
+ let PNT=undefined, T3=null, R=null, scene=null, cam=null, ready=false, failed=false, loading=null, el=null, raf=0, last=0, T=0, built=false;
+ const P={x:0,y:0,z:0,yaw:Math.PI,pitch:-.03,vx:0,vy:0,vz:0,bst:0};
+ const keys={}, tch={mx:0,mz:0,up:0,dn:0}; let drag=null, touchUI=false, marks=[], mkT=0, near=null, warnT=-99, spr=null, sheet=null, inDark=false, DIM=null, LSK=null;
+ let U=null, FR=[], DG=null, dSide=0, gone=0, LIT=-1, PATH=null;
+ const want=()=>!failed&&!!SL3D_URL&&(!navigator.webdriver||!!window.SV3D_TEST);
+ const here=()=>RUNNING&&state&&state.currentPhase==='outside'&&state.currentLocation===LOC;
+ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+ const blocked=()=>!!document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing):not(.drawer),#layer .board,#mainscreen')||(typeof TRANS!=='undefined'&&TRANS.busy);
+ function sync(){ if(here()&&want()) open(); else close(); }
+ function open(){ if(el) return; el=document.createElement('div'); el.className='si3d sv3d'+(touchUI?' touch':'');
+  el.innerHTML=`<div class="si-load">寂滅虛空……</div><div class="si-lbs"></div><button class="si-pr" hidden></button><div class="sv-flash" style="position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity 1.2s ease"></div>
+   <button class="si-back" title="回到列車（R）">↩ 回列車</button>
+   <div class="si-help">W A S D 移動・按住拖曳轉向・Shift 加速・Space／C 上升下降・E 互動</div>
+   <div class="si-stick"><i></i></div><button class="si-u" aria-label="上升">▲</button><button class="si-d" aria-label="下降">▼</button>`;
+  document.body.appendChild(el); bind(); reset(); gone=0;
+  if(!loading) loading=import(new URL(SL3D_URL,location.href).href).then(m=>{ T3=m; return PAINT3D.load(); }).then(()=>{ build(); ready=true; }).catch(e=>{ failed=true; console.warn('寂滅虛空 3D 載入失敗，改用插畫畫面',e); close(); });
+  loading.then(()=>{ if(!el||!ready) return; el.insertBefore(R.domElement,el.firstChild); el.querySelector('.si-load').remove(); last=0; if(!raf) raf=requestAnimationFrame(loop); });
+ }
+ function close(){ if(!el) return; if(raf) cancelAnimationFrame(raf); raf=0; unbind(); el.remove(); el=null; marks.forEach(m=>{ if(m.obj&&scene) scene.remove(m.obj); }); marks=[]; near=null; }
+ function dimToggle(){ toast('這裡沒有日，也沒有月。'); }
+ function reset(){ P.x=TRAIN[0]+6; P.y=6; P.z=TRAIN[2]-30; P.yaw=Math.PI; P.pitch=-.03; P.vx=P.vy=P.vz=0; P.bst=0; dSide=0; }
+ const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
+  keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if(e.code==='KeyM'&&!e.repeat) dimToggle(); };
+ const KU=e=>{ keys[e.code]=false; };
+ const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
+ function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
+  const cv=el, stick=el.querySelector('.si-stick'), knob=stick.querySelector('i');
+  const st=e=>{ const r=stick.getBoundingClientRect(), dx=(e.clientX-r.left-r.width/2)/(r.width/2), dy=(e.clientY-r.top-r.height/2)/(r.height/2), m=Math.hypot(dx,dy), k=m>1?1/m:1;
+   tch.mx=dx*k; tch.mz=-dy*k; knob.style.transform=`translate(${dx*k*34}px,${dy*k*34}px)`; };
+  stick.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); try{ stick.setPointerCapture(e.pointerId); }catch(_){} st(e); });
+  stick.addEventListener('pointermove',e=>{ if(stick.hasPointerCapture(e.pointerId)) st(e); });
+  const sr=()=>{ tch.mx=tch.mz=0; knob.style.transform=''; }; stick.addEventListener('pointerup',sr); stick.addEventListener('pointercancel',sr);
+  const hold=(b,k)=>{ b.addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); try{ b.setPointerCapture(e.pointerId); }catch(_){} tch[k]=1; });
+   const r=()=>{ tch[k]=0; }; b.addEventListener('pointerup',r); b.addEventListener('pointercancel',r); };
+  hold(el.querySelector('.si-u'),'up'); hold(el.querySelector('.si-d'),'dn');
+  el.querySelector('.si-pr').addEventListener('click',e=>{ e.stopPropagation(); if(near) fire(near); });
+  el.querySelector('.si-back').addEventListener('click',e=>{ e.stopPropagation(); back(); });
+  el.querySelector('.si-lbs').addEventListener('click',e=>{ const b=e.target.closest('[data-mk]'); if(!b) return; e.stopPropagation(); const m=marks.find(x=>x.id===b.dataset.mk); if(!m) return;
+   if(m.dist<=m.reach*1.6) fire(m); else toast('再飛近一點，才碰得到。'); });
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('pointerdown',e=>{ if(e.target.closest('button,.si-stick,[data-mk]')) return; if(e.pointerType==='touch'&&!touchUI){ touchUI=true; el.classList.add('touch'); }
+   drag={x:e.clientX,y:e.clientY,id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
+  cv.addEventListener('pointermove',e=>{ if(!drag||drag.id!==e.pointerId||blocked()) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
+   P.yaw-=dx*.005; P.pitch=clamp(P.pitch-dy*.004,-1.1,.9); });
+  const de=()=>{ drag=null; }; cv.addEventListener('pointerup',de); cv.addEventListener('pointercancel',de);
+  try{ if(matchMedia('(pointer:coarse)').matches){ touchUI=true; el.classList.add('touch'); } }catch(e){} }
+ function unbind(){ removeEventListener('keydown',KD,true); removeEventListener('keyup',KU); removeEventListener('blur',BL); BL(); }
+ function input(){ const k=keys; if(blocked()) return {f:0,s:0,v:0,b:false};
+  const f=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)+tch.mz, s=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+tch.mx,
+   v=(k.Space?1:0)-(k.KeyC||k.ControlLeft?1:0)+tch.up-tch.dn, b=!!(k.ShiftLeft||k.ShiftRight)||Math.hypot(tch.mx,tch.mz)>.92;
+  return {f:clamp(f,-1,1),s:clamp(s,-1,1),v:clamp(v,-1,1),b}; }
+ function fire(m){ if(blocked()) return; const b=document.querySelector(`#scene [data-hs="${m.id}"]`); if(b){ b.click(); SFX&&SFX.tone&&SFX.tone(1175,0,.25,'triangle',.02); } }
+ function back(){ if(blocked()) return; const b=document.querySelector('#scene [data-hs^="out-back"]'); if(b) b.click(); }
+ /* ---------- 飛行 ---------- */
+ function physics(dt){ const i=input(), MS=22, MV=11;
+  P.bst+=((i.b&&(i.f||i.s)?1:0)-P.bst)*(1-Math.exp(-dt*3));
+  const s=Math.sin(P.yaw), c=Math.cos(P.yaw), sp=MS*(1+2*P.bst), cp=Math.cos(P.pitch), spp=Math.sin(P.pitch);
+  const tx=(i.f*cp*s-i.s*c)*sp, tz=(i.f*cp*c+i.s*s)*sp; let ty=i.f*spp*sp*.8+i.v*MV;
+  if(!i.f&&!i.v) ty+=Math.sin(T*.9)*.5;
+  const k=1-Math.exp(-dt*(i.f||i.s?(P.bst>.2?3.2:2.2):1.4)), kv=1-Math.exp(-dt*(i.v||i.f?2.6:1.6));
+  P.vx+=(tx-P.vx)*k; P.vz+=(tz-P.vz)*k; P.vy+=(ty-P.vy)*kv;
+  P.x+=P.vx*dt; P.z+=P.vz*dt; P.y+=P.vy*dt;
+  if(LSK) try{ LSK.collide(1.8); }catch(e){}
+  door(); bound(dt); }
+ /* 穿過那道門：門框裡面才算（從哪一面穿都可以） */
+ function door(){ const dx=P.x-DOOR.x, dy=P.y-DOOR.y, sd=P.z>DOOR.z?1:-1, inF=Math.abs(dx)<DOOR.w-1.6&&dy>-DOOR.h+.5&&dy<DOOR.h-1.6;
+  if(dSide&&sd!==dSide&&inF&&!gone&&!blocked()){ gone=1; const fl=el&&el.querySelector('.sv-flash'); if(fl) fl.style.opacity='1';
+   try{ SFX.tone(130.8,0,4,'sine',.05); SFX.tone(196,.4,3.6,'sine',.035); SFX.tone(261.6,.9,3,'sine',.025); SFX.tone(523.3,1.4,2.4,'sine',.012); }catch(e){}
+   setTimeout(()=>{ svFinale(); },1400); }
+  dSide=Math.abs(P.z-DOOR.z)<60?sd:0; }
+ function bound(dt){ let h=null;
+  const soft=(k,v,lo,hi,dir)=>{ const a=P[k]-lo, b=hi-P[k];
+   if(a<MARGIN){ const f=1-a/MARGIN; P[v]+=f*f*50*dt; if(P[v]<0) P[v]*=1-Math.min(1,f*6*dt); if(f>.3&&!h) h=dir[0]; }
+   if(b<MARGIN){ const f=1-b/MARGIN; P[v]-=f*f*50*dt; if(P[v]>0) P[v]*=1-Math.min(1,f*6*dt); if(f>.3&&!h) h=dir[1]; } };
+  soft('x','vx',BD[0],BD[1],['side','side']); soft('z','vz',BD[4],BD[5],['side','side']); soft('y','vy',BD[2],BD[3],['side','side']);
+  if(P.x<BD[0]){ P.x=BD[0]; P.vx=Math.max(0,P.vx); } if(P.x>BD[1]){ P.x=BD[1]; P.vx=Math.min(0,P.vx); }
+  if(P.z<BD[4]){ P.z=BD[4]; P.vz=Math.max(0,P.vz); } if(P.z>BD[5]){ P.z=BD[5]; P.vz=Math.min(0,P.vz); }
+  if(P.y>BD[3]){ P.y=BD[3]; P.vy=Math.min(0,P.vy); } if(P.y<BD[2]){ P.y=BD[2]; P.vy=Math.max(0,P.vy); }
+  if(h&&T-warnT>40){ warnT=T; toast('再過去，什麼都沒有了。連「什麼都沒有」都沒有。……回到光那邊吧。'); } }
+ /* ---------- 熱點的位置 ---------- */
+ function anchor(h){ const id=h.id;
+  if(id.startsWith('out-back')) return {p:[TRAIN[0],TRAIN[1]+6,TRAIN[2]-6],reach:24};
+  if(id==='out-door-sv') return {p:[DOOR.x,DOOR.y-DOOR.h-3,DOOR.z+14],reach:30};
+  if(id==='out-frag-sv') return {p:[-150,40,-200],reach:40};
+  const a=h.at||{x:50,y:50}; return {p:[(a.x-50)*2,4,100-a.y],reach:18}; }
+ function refresh(){ if(typeof hsList!=='function') return; const list=hsList('out:'+LOC).filter(h=>!h.readout), ids=new Set(list.map(h=>h.id));
+  marks=marks.filter(m=>{ if(ids.has(m.id)) return true; if(m.obj) scene.remove(m.obj); if(m.lb) m.lb.remove(); return false; });
+  for(const h of list){ let m=marks.find(x=>x.id===h.id); const npc=(h.shape==='npc'), pid=(h.id.match(/(?:^ot-p-|-p-)(\w+)$/)||[])[1], sprUrl=h.id.startsWith('out-comp')?null:(npc&&h.sprite&&!h.id.startsWith('out-hero')||(npc&&pid&&PASSENGERS[pid]&&compImg(pid))||(h.plant&&plantImg(h.plant)));   /* 在車外的乘客：用牠自己的去背圖 */
+   if(m&&m.cv&&m.cv.id!==state.companion){ scene.remove(m.obj); m.cv.tr.forEach(t=>t.s.parent&&t.s.parent.remove(t.s)); if(m.lb) m.lb.remove(); marks.splice(marks.indexOf(m),1); m=null; }
+   if(!m){ m={id:h.id}; marks.push(m);
+    m.lb=document.createElement('button'); m.lb.className='si-lb'; m.lb.dataset.mk=h.id; el.querySelector('.si-lbs').appendChild(m.lb);
+    m.obj=new T3.Group(); scene.add(m.obj);
+    const orb=new T3.Sprite(new T3.SpriteMaterial({map:glowTex(),blending:T3.AdditiveBlending,depthWrite:false,transparent:true,color:new T3.Color(1,.9,.7)})); orb.scale.set(5,5,1); m.obj.add(orb); m.orb=orb;
+    if(h.id.startsWith('out-back')) orb.visible=false;
+    if(h.id.startsWith('out-comp')&&state.companion&&typeof compVis==='function'){ m.cv=compVis(T3,state.companion,glowTex()); m.obj.add(m.cv.g); orb.visible=false; }   /* 同行的乘客：看得到牠本人 */
+    if(h.id.startsWith('out-hero')&&typeof heroVis==='function'){ const hv=heroVis(T3,h.id,glowTex()); if(hv){ m.obj.add(hv.g); m.hv=hv; orb.visible=false; } }
+    if(sprUrl){ const tex=new T3.TextureLoader().load(sprUrl,tx=>{ const ar=tx.image.width/tx.image.height; m.sp.scale.set(3*ar,3,1); }); tex.colorSpace=T3.SRGBColorSpace;
+     m.sp=new T3.Sprite(new T3.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); m.sp.scale.set(5,4.2,1); m.sp.position.y=1.6; m.obj.add(m.sp); orb.scale.set(3,3,1); orb.position.y=-.4; } }
+   const st=hsState(h); m.st=st; m.name=hsName(h); m.npc=npc; const A=anchor(h); m.A=A; m.reach=A.reach;
+   if(!A.follow||!m.p) m.p=A.p.slice();
+   if(!m.gl&&typeof hsGlowMake==='function'){ m.gl=1; try{ hsGlowMake(T3,scene,m,h); }catch(e){ console.warn('hsGlow',e); } }
+   m.lb.textContent=m.name; m.lb.classList.toggle('imp',st==='important'); m.lb.classList.toggle('done',st==='done'); m.lb.classList.toggle('back',h.id.startsWith('out-back'));
+   m.orb.material.color.setRGB(...(st==='important'?[1,.82,.45]:st==='done'?[.45,.42,.6]:[.75,.7,1])); } }
+ function updMarks(dt){ const W=el.clientWidth, H=el.clientHeight, v=new T3.Vector3(); let best=null;
+  for(const m of marks){ if(m.cv&&typeof compStep==='function'){ const A=anchor({id:m.id}); compStep(m,{P,dt,T,beside:A.p,marks,ground:null,groundP:null,moon:(DIM?DIM.U.moon.value:0),uw:0}); } else if(m.A&&m.A.follow){ const A=anchor({id:m.id}); m.A.reach=A.reach; const kk=m.id.startsWith('out-hero')?(inDark?3.5:.6):2.5; for(let k=0;k<3;k++) m.p[k]+=(A.p[k]-m.p[k])*(1-Math.exp(-dt*kk)); }
+   const bob=m.hv?0:Math.sin(T*1.3+m.p[0])*.4; m.obj.position.set(m.p[0],m.p[1]+bob,m.p[2]); m.orb.material.opacity=.75+.25*Math.sin(T*2+m.p[2]);
+   m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
+   v.set(m.p[0],m.p[1]+(m.sp?4.6:m.hv?7.5:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);
+   m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
+   const score=m.dist+(m.A&&m.A.follow&&!m.hv?14:0); if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
+  { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }
+  const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
+  if(nm!==near){ near=nm; const pr=el.querySelector('.si-pr'); if(near){ pr.hidden=false; pr.innerHTML=`<b>${touchUI?'點一下':'E'}</b>${near.id.startsWith('out-hero')?'回頭看看':esc(near.name)}`; } else pr.hidden=true; } }
+ /* ---------- 共用 ---------- */
+ let GT=null;
+ function glowTex(){ if(GT) return GT; const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'), g=x.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.18,'rgba(255,255,255,.55)'); g.addColorStop(.5,'rgba(255,255,255,.12)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,128,128);
+  GT=new T3.CanvasTexture(c); return GT; }
+ /* ---------- 建場景 ---------- */
+ function build(){ const T=T3; if(built) return; built=true; const MK=MATKIT.use(T), V=(x,y,z)=>new T.Vector3(x,y,z);
+  let sd=5151; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+  R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.0; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFShadowMap;
+  R.domElement.className='si-cv'; scene=new T.Scene(); if(window.SV3D_TEST) window.SV3D_SCENE=scene; cam=new T.PerspectiveCamera(62,1,.4,20000);
+  U={t:{value:0}};
+  /* 什麼都沒有的黑：一點點冷色的霧，非常淡的光從門那邊來 */
+  scene.background=new T.Color(.006,.007,.011); scene.fog=new T.FogExp2(new T.Color(.012,.013,.02),.0017);
+  scene.add(new T.HemisphereLight(new T.Color(.45,.5,.65),new T.Color(.04,.04,.07),.4));
+  const L1=new T.DirectionalLight(new T.Color(.78,.82,1),.6); L1.position.set(-260,520,-900); scene.add(L1); scene.add(L1.target); L1.target.position.set(0,0,-260);
+  L1.castShadow=true; L1.shadow.mapSize.set(SHQ,SHQ); { const c=L1.shadow.camera; c.left=-300; c.right=300; c.top=300; c.bottom=-300; c.near=20; c.far=3000; } L1.shadow.bias=-.0007; L1.shadow.normalBias=.8; L1.shadow.radius=3*SHQ/2048;
+  DIM={U:{moon:{value:0}},L1};
+  LSK=LSKIT(P);
+  /* 很遠、很暗的星（幾乎看不見） */
+  { const a=[]; for(let i=0;i<900;i++){ const u=rnd()*2-1, t=rnd()*6.2832, r=7000, q=Math.sqrt(1-u*u); a.push(Math.cos(t)*q*r,u*r,Math.sin(t)*q*r); }
+   const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(a,3)); const st=new T.Points(g,new T.PointsMaterial({color:new T.Color(.5,.55,.7),size:1.4,sizeAttenuation:false,transparent:true,opacity:.5,fog:false,depthWrite:false})); st.frustumCulled=false; scene.add(st); PATH={stars:st}; }
+  /* 列車：停在虛空裡，車窗亮著暖光 */
+  { const g=new T.Group(); g.position.set(TRAIN[0],TRAIN[1],TRAIN[2]); g.rotation.y=Math.PI/2; scene.add(g);
+   const body=new T.MeshStandardMaterial({color:new T.Color(.3,.28,.3),roughness:.45,metalness:.6}), win=new T.MeshBasicMaterial({color:new T.Color(1.2,.85,.5)});
+   for(let k=0;k<3;k++){ const b=new T.Mesh(new T.BoxGeometry(30,8,8),body); b.position.set(-34+k*33,4,0); g.add(b); for(let w=0;w<5;w++) for(const sz of [-4.05,4.05]){ const p=new T.Mesh(new T.PlaneGeometry(3.2,2.4),win); p.position.set(-34+k*33-11+w*5.5,5.2,sz); p.rotation.y=sz>0?0:Math.PI; g.add(p); } }
+   LSK.boxes.push([TRAIN[0]-6,TRAIN[1],TRAIN[2]-52,TRAIN[0]+6,TRAIN[1]+9,TRAIN[2]+52]);
+   const wg=LSK.glow(T,glowTex(),[1,.75,.45],60,.25); wg.position.set(TRAIN[0],TRAIN[1]+6,TRAIN[2]); scene.add(wg); }
+  /* ===== 最後的門：一道孤零零的石門框，門裡有光 ===== */
+  { const stone=MK.tri(new T.MeshStandardMaterial({color:new T.Color(.5,.5,.56),roughness:1}),'stone',1/12,1.4), g=new T.Group(); g.position.set(DOOR.x,DOOR.y,DOOR.z); scene.add(g);
+   const W=DOOR.w, H=DOOR.h, t=2.2; for(const x of [-W,W]){ const m=new T.Mesh(new T.BoxGeometry(t,H*2+t,t*1.6),stone); m.position.x=x; g.add(m); }
+   const lin=new T.Mesh(new T.BoxGeometry(W*2+t*2.6,t*1.4,t*2.1),stone); lin.position.y=H+t*.3; g.add(lin);
+   const sill=new T.Mesh(new T.BoxGeometry(W*2+t*2,t*.8,t*2.3),stone); sill.position.y=-H-t*.3; g.add(sill);
+   LSK.segs([[DOOR.x-W,DOOR.y-H-1,DOOR.z,DOOR.x-W,DOOR.y+H+1,DOOR.z,t*.95],[DOOR.x+W,DOOR.y-H-1,DOOR.z,DOOR.x+W,DOOR.y+H+1,DOOR.z,t*.95],
+    [DOOR.x-W-1.5,DOOR.y+H+.7,DOOR.z,DOOR.x+W+1.5,DOOR.y+H+.7,DOOR.z,t*.8],[DOOR.x-W,DOOR.y-H-.7,DOOR.z,DOOR.x+W,DOOR.y-H-.7,DOOR.z,t*.55]]);
+   const lm=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{t:U.t,k:{value:1}},
+    vertexShader:`varying vec2 vU; void main(){ vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader:`varying vec2 vU; uniform float t; uniform float k; void main(){ float x=abs(vU.x*2.-1.), y=vU.y; float e=(1.-smoothstep(.55,1.,x))*smoothstep(0.,.12,y)*(1.-smoothstep(.82,1.,y));
+     float s=.75+.25*sin(y*14.-t*.8+sin(x*6.+t*.3)); gl_FragColor=vec4(vec3(1.,.9,.72)*e*s*.55*k,1.); }`});
+   const lp=new T.Mesh(new T.PlaneGeometry(W*2-.6,H*2-.6),lm); g.add(lp);
+   const gl=LSK.glow(T,glowTex(),[1,.86,.62],70,.5); g.add(gl); const g2=LSK.glow(T,glowTex(),[1,.9,.7],260,.12); g2.position.z=-6; g.add(g2);
+   const pl=new T.PointLight(new T.Color(1,.82,.6),2.2,70,0); g.add(pl); DG={g,lm,gl,g2,pl}; }
+  /* ===== 往門那邊漂過去的光點（一條很淡的路） ===== */
+  { const N=260, a=new Float32Array(N*3), ph=[]; for(let i=0;i<N;i++) ph.push({u:rnd(),ox:(rnd()-.5)*26,oy:(rnd()-.5)*14,sp:.006+rnd()*.008,w:rnd()*6.28});
+   const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(a,3)); const pm=new T.Points(g,new T.PointsMaterial({map:glowTex(),size:1.6,color:new T.Color(1,.88,.66),transparent:true,opacity:.7,blending:T.AdditiveBlending,depthWrite:false}));
+   pm.frustumCulled=false; scene.add(pm); PATH.motes={pm,ph,A:[TRAIN[0],8,TRAIN[2]-40],B:[DOOR.x,DOOR.y,DOOR.z+4]}; }
+  /* ===== 四個月界褪了色的殘片：漂著、慢慢轉、散成光點往門那邊去 ===== */
+  { const fade=c=>new T.Color(c[0]*.6+.12,c[1]*.6+.12,c[2]*.6+.14);
+   const add=(name,obj,pos,rad,hue)=>{ obj.position.set(...pos); scene.add(obj); LSK.balls.push([pos[0],pos[1],pos[2],rad]);
+    const N=70, a=new Float32Array(N*3), ps=[]; for(let i=0;i<N;i++) ps.push({t:rnd(),dx:(rnd()-.5),dy:(rnd()-.5),dz:(rnd()-.5),sp:.05+rnd()*.08});
+    const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(a,3)); const pm=new T.Points(g,new T.PointsMaterial({map:glowTex(),size:1.4,color:new T.Color(...hue),transparent:true,opacity:.6,blending:T.AdditiveBlending,depthWrite:false}));
+    pm.frustumCulled=false; scene.add(pm); const mats=[]; obj.traverse(o=>{ if(o.isMesh&&o.material&&o.material.emissive) mats.push(o.material); });
+    FR.push({name,obj,pos,rad,hue,pm,ps,mats,spin:[(rnd()-.5)*.05,(rnd()-.5)*.05,(rnd()-.5)*.03],ph:rnd()*6}); };
+   /* 時隙之海：一截空心的樹幹 */
+   { const g=new T.Group(), cg=MK.scaleUV(new T.CylinderGeometry(10,12.5,46,24,8,true),4,3), m=new T.Mesh(cg,MK.mat('bark',{color:fade([.9,.8,.72]),side:T.DoubleSide,ns:1.6,emissive:new T.Color(1,.6,.3),emissiveIntensity:0})); g.add(m); g.rotation.set(.5,.2,.9); add('樹幹',g,[-170,40,-210],16,[1,.75,.45]); }
+   /* 無界迴廊：半道拱門 */
+   { const g=new T.Group(), tg=MK.scaleUV(new T.TorusGeometry(26,3.4,12,48,Math.PI*.72),6,1), m=new T.Mesh(tg,MK.mat('stone',{color:fade([.9,.92,.98]),ns:1.3,emissive:new T.Color(.7,.8,1),emissiveIntensity:0})); g.add(m);
+    const b=new T.Mesh(MK.boxUV(new T.BoxGeometry(8,6,8),8,6,8,8),m.material); b.position.set(26,-2,0); g.add(b); g.rotation.set(.2,-.6,.4); add('拱門',g,[190,12,-300],20,[.8,.88,1]); }
+   /* 時間巨獸／星鯨：三根骨頭 */
+   { const g=new T.Group(), bm=MK.mat('bone',{color:fade([1,.97,.9]),ns:1.5,emissive:new T.Color(.9,.85,.7),emissiveIntensity:0});
+    for(let k=0;k<3;k++){ const cu=new T.CatmullRomCurve3([V(k*9,0,0),V(k*9+4,-14,8),V(k*9+2,-32,12),V(k*9-4,-46,8)]); g.add(new T.Mesh(MK.tubeUV(new T.TubeGeometry(cu,24,1.9,10,false),cu.getLength(),1.9,12),bm)); }
+    g.rotation.set(.3,.8,-.5); add('骨頭',g,[-130,-12,-430],22,[.95,.9,.8]); }
+   /* 星河浮島：一小叢晶體 */
+   { const g=new T.Group(), cm=MK.mat('crystal',{color:fade([.75,.62,1]),ns:1.2,emissive:new T.Color(.6,.4,1),emissiveIntensity:0,envMapIntensity:1.4});
+    for(let k=0;k<7;k++){ const c=new T.Mesh(new T.ConeGeometry(1.6+rnd()*1.6,8+rnd()*12,6),cm); const a=k/7*6.28; c.position.set(Math.cos(a)*3,2,Math.sin(a)*3); c.rotation.set(Math.sin(a)*.6,0,-Math.cos(a)*.6); g.add(c); }
+    const rk=new T.Mesh(MK.scaleUV(new T.IcosahedronGeometry(6,1),2,1),MK.mat('basalt',{color:fade([.7,.65,.75]),ns:1.8})); rk.scale.set(1,.6,1); g.add(rk); g.rotation.set(.4,0,.3); add('晶體',g,[150,60,-130],14,[.75,.6,1]); }
+   /* 逆生之境：一片花瓣 */
+   { const pg=new T.PlaneGeometry(14,40,6,14), p=pg.attributes.position; for(let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), q=(y+20)/40; p.setX(i,x*Math.pow(Math.sin(Math.PI*Math.min(1,.06+q*.95)),.7)); p.setZ(i,-q*q*6-x*x*.12); } pg.computeVertexNormals();
+    const m=new T.Mesh(pg,MK.mat('petal',{color:fade([1,.8,.92]),side:T.DoubleSide,ns:.8,emissive:new T.Color(1,.55,.8),emissiveIntensity:0})); const g=new T.Group(); g.add(m); g.rotation.set(.6,.3,.9); add('花瓣',g,[-60,80,-330],12,[1,.7,.88]); }
+   /* 時隙之海：一塊停住的浪 */
+   { const pg=new T.PlaneGeometry(44,22,16,8), p=pg.attributes.position; for(let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i); p.setZ(i,Math.sin(x*.12)*4+Math.pow(Math.max(0,y/11),2)*6); } pg.computeVertexNormals();
+    const m=new T.Mesh(pg,new T.MeshStandardMaterial({color:new T.Color(.5,.62,.7),roughness:.08,metalness:.1,transparent:true,opacity:.38,side:T.DoubleSide,emissive:new T.Color(.4,.7,.9),emissiveIntensity:0,depthWrite:false}));
+    const g=new T.Group(); g.add(m); g.rotation.set(-.3,.5,.1); add('浪',g,[70,-25,-390],18,[.6,.85,1]); } }
+  /* 精靈 */
+  { const tex=new T.TextureLoader().load('assets/spirit-back-sheet.webp'); tex.colorSpace=T.SRGBColorSpace; tex.repeat.set(1/8,1/7); sheet=tex;
+   spr=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); spr.scale.set(399/220*2.6,2.6,1); spr.renderOrder=5; scene.add(spr);
+   const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.8,.9),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.4})); spr.add(halo); halo.scale.set(1.4,2.5,1); }
+  scene.traverse(o=>{ if(!o.isMesh||!o.material||Array.isArray(o.material)||!o.material.isMeshStandardMaterial) return; o.receiveShadow=true; if(!o.material.transparent) o.castShadow=true; });   /* 陰影 */
+ }
+ /* 每一幀：光點往門漂、殘片慢慢轉、散成光；前四界解開得越多，殘片越亮 */
+ function updLife(dt){ if(LIT<0||Math.floor(T)!==Math.floor(T-dt)){ LIT=svLight()/12; }
+  const B=LIT;
+  { const M=PATH.motes, a=M.pm.geometry.attributes.position; M.ph.forEach((q,i)=>{ q.u=(q.u+q.sp*dt*(1+P.bst))%1; const u=q.u, nar=1-u*.85;
+    a.setXYZ(i,M.A[0]+(M.B[0]-M.A[0])*u+q.ox*nar+Math.sin(T*.4+q.w)*1.5,M.A[1]+(M.B[1]-M.A[1])*u+q.oy*nar+Math.cos(T*.3+q.w)*1.2,M.A[2]+(M.B[2]-M.A[2])*u); }); a.needsUpdate=true; M.pm.material.opacity=.45+.25*B; }
+  FR.forEach((f,i)=>{ f.obj.rotation.x+=f.spin[0]*dt; f.obj.rotation.y+=f.spin[1]*dt; f.obj.rotation.z+=f.spin[2]*dt; f.obj.position.y=f.pos[1]+Math.sin(T*.25+f.ph)*3;
+   f.mats.forEach(m=>{ m.emissiveIntensity=.03+.14*B+.03*Math.sin(T*.8+f.ph); });
+   const a=f.pm.geometry.attributes.position; f.ps.forEach((q,k)=>{ q.t=(q.t+q.sp*dt)%1; const t=q.t, r=f.rad*(.5+t*1.6), tz=t*t*40;   /* 往門那邊（-z）慢慢散開 */
+    a.setXYZ(k,f.obj.position.x+q.dx*r+(DOOR.x-f.obj.position.x)*t*.06,f.obj.position.y+q.dy*r+t*6,f.obj.position.z+q.dz*r-tz); }); a.needsUpdate=true; f.pm.material.opacity=(.25+.55*B)*(.8+.2*Math.sin(T+f.ph)); });
+  const dd=Math.hypot(P.x-DOOR.x,P.y-DOOR.y,P.z-DOOR.z), near2=1-clamp(dd/260,0,1);
+  DG.lm.uniforms.k.value=.7+.5*near2+.3*B; DG.gl.material.opacity=.4+.25*Math.sin(T*.7)+.2*near2; DG.g2.material.opacity=.1+.08*B+.06*near2; DG.pl.intensity=1.6+1.4*near2; }
+ function frame(dt){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+  if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
+  const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
+  cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20);
+  cam.fov=62+8*P.bst; cam.updateProjectionMatrix();
+  spr.position.set(P.x,P.y+Math.sin(T*2)*.15,P.z); const k=Math.floor(T*10)%52; sheet.offset.set((k%8)/8,1-(Math.floor(k/8)+1)/7);
+  spr.material.rotation+=(clamp(-(P.vx*c-P.vz*s)*-.02,-.3,.3)-spr.material.rotation)*.1;
+  U.t.value=T; if(PNT===undefined) PNT=PAINT3D.make(T3,R,scene,cam,{bloom:.45,radius:.6,th:.85,sat:.9,con:1.12,vig:.5,hi:[0,0,.02],lo:[.9,.93,1.06]},{bloom:.45,radius:.6,th:.85,sat:.9,con:1.12,vig:.5,hi:[0,0,.02],lo:[.9,.93,1.06]});
+  if(PNT){ PNT.set(0); PNT.render(W,H,DPR); } else R.render(scene,cam); }
+ function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
+  try{ if(!gone) physics(dt); else { P.z-=dt*8; } if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updLife(dt); frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
+ return { get act(){ return null; }, sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC, dimToggle:()=>dimToggle(),
+  get dim(){ return {moon:0,target:0}; }, get T(){ return T; }, DOOR, get gone(){ return gone; }, get FR(){ return FR.map(f=>({name:f.name,pos:f.pos})); }, get lit(){ return LIT; } };
 })();
 /* =====================================================================
    晨曦森林 3D（DF3D）：照插畫——一棵巨大的古樹（樹幹上發光的圓環）、淡紫的樹冠、從右上斜斜落下的晨光、
@@ -17111,7 +17351,7 @@ const LATE_PAX=['porcel','tidemane','pulsewyrm','rivertrunk','bloomeel','voidroo
    return (state.journeyCount||0)>=16&&PASSENGERS[id].home===state.currentLocation; }); }; }
 { const r0=render; render=function(){ deckTrim(); return r0.apply(this,arguments); }; }
 /* 星河浮島 3D：每次畫面更新後，檢查要不要打開／關掉 3D 飛行 */
-{ const r0=render; render=function(){ const o=r0.apply(this,arguments); try{ SI3D.sync(); }catch(e){ console.error(e); } try{ RR3D.sync(); }catch(e){ console.error(e); } try{ TRS3D.sync(); }catch(e){ console.error(e); } try{ BC3D.sync(); }catch(e){ console.error(e); } try{ DF3D.sync(); }catch(e){ console.error(e); } return o; }; }
+{ const r0=render; render=function(){ const o=r0.apply(this,arguments); try{ SI3D.sync(); }catch(e){ console.error(e); } try{ RR3D.sync(); }catch(e){ console.error(e); } try{ TRS3D.sync(); }catch(e){ console.error(e); } try{ BC3D.sync(); }catch(e){ console.error(e); } try{ SV3D.sync(); }catch(e){ console.error(e); } try{ DF3D.sync(); }catch(e){ console.error(e); } return o; }; }
 /* =====================================================================
    乘客的第二個請求：帶牠到 3D 場景裡的某個地方
    ・第一個請求完成之後（下一趟旅程起），再跟牠說話，牠會拜託你：下車時帶牠一起，飛到某個地方
@@ -17243,7 +17483,7 @@ function guide3DTick(T,scene,marks,P,dt,LOC){ G3D.T+=dt; let S=scene.userData.g3
   s.material.opacity=S.a*(.35+.65*Math.pow(w,3))*(1-k*.7); }); }
 const blockedAny=()=>!!document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing):not(.drawer),#layer .board');
 /* 3D 開著的時候，點「目標」：光痕亮起來，不用插畫的箭頭 */
-{ const gp0=goalPoint; goalPoint=function(){ const on=[typeof SI3D!=='undefined'&&SI3D,typeof RR3D!=='undefined'&&RR3D,typeof TRS3D!=='undefined'&&TRS3D,typeof BC3D!=='undefined'&&BC3D,typeof DF3D!=='undefined'&&DF3D].find(M=>M&&M.on&&M.on());
+{ const gp0=goalPoint; goalPoint=function(){ const on=[typeof SI3D!=='undefined'&&SI3D,typeof RR3D!=='undefined'&&RR3D,typeof TRS3D!=='undefined'&&TRS3D,typeof BC3D!=='undefined'&&BC3D,typeof DF3D!=='undefined'&&DF3D,typeof SV3D!=='undefined'&&SV3D].find(M=>M&&M.on&&M.on());
   if(!on) return gp0.apply(this,arguments);
   garrClear(); SFX.tap&&SFX.tap(); const G=goalNow(), m=guide3DTarget(on.marks,on.LOC);
   if(m){ G3D.boost=G3D.T+6; toast(`跟著光飛：${m.name}`); return; }
