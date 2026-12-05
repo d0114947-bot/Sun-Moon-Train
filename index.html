@@ -13835,12 +13835,13 @@ const DF3D=(()=>{
   F(64,64,'#f6f4ff','#f2c460',8,54); F(192,64,'#a9b9ff','#f2d474',8,52); F(64,192,'#b89ef2','#ffe2a4',6,48);
   for(let i=0;i<9;i++){ x.fillStyle=i%2?'#d4bcff':'#c3a8fa'; x.beginPath(); x.ellipse(170+(i%3)*18,170+Math.floor(i/3)*18,9,7,0,0,6.283); x.fill(); } }); }
  /* ---------- 面向鏡頭的葉片（billboard）：插畫裡的葉子是一片一片的，逆光時會透出金色 ---------- */
- const BBV=`attribute vec3 aCol; attribute float aRnd; uniform vec3 sunDir; uniform float lockY; uniform float atlas; uniform float t;
+ const BBV=`attribute vec3 aCol; attribute float aRnd; uniform vec3 sunDir; uniform float lockY; uniform float atlas; uniform float t; uniform vec4 gust;
   varying vec2 vUv; varying vec3 vCol; varying float vBack; varying float vDist;
   void main(){ vec3 c=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz; float sx=length(instanceMatrix[0].xyz), sy=length(instanceMatrix[1].xyz);
    vec3 cr=normalize(vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0])); vec3 cu=lockY>.5?vec3(0.,1.,0.):normalize(vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]));
    float a=lockY>.5?0.:aRnd*6.283; vec2 p=position.xy; p=vec2(p.x*cos(a)-p.y*sin(a),p.x*sin(a)+p.y*cos(a));
    float sw=sin(t*1.1+c.x*.05+c.z*.04+aRnd*6.)*.05;
+   float gf=gust.w*exp(-pow((dot(c.xz,gust.xy)-gust.z)/45.,2.)); sw+=gf*(.22+.08*sin(t*6.+aRnd*9.));
    vec3 w=c+cr*(p.x*sx+sw*sy*(lockY>.5?-p.y:p.y+.5))+cu*p.y*sy; vec4 mv=viewMatrix*vec4(w,1.); gl_Position=projectionMatrix*mv;
    vUv=uv; if(atlas>1.5){ float k=floor(aRnd*3.999); vUv=(uv+vec2(mod(k,2.),floor(k/2.)))*.5; } vCol=aCol; vDist=-mv.z;
    vBack=pow(max(dot(normalize(w-cameraPosition),sunDir),0.),6.); }`;
@@ -13859,8 +13860,8 @@ const DF3D=(()=>{
   return dataTex(N,N,(x,w,h)=>{ const im=x.createImageData(w,h); for(let y=0;y<h;y++) for(let xx=0;xx<w;xx++){ const L=H[y*w+(xx+w-1)%w], Rr=H[y*w+(xx+1)%w], D=H[((y+h-1)%h)*w+xx], U2=H[((y+1)%h)*w+xx];
     let nx=(L-Rr)*amp, ny=(D-U2)*amp, nz=1; const l=Math.hypot(nx,ny,nz); nx/=l; ny/=l; nz/=l; const k=(y*w+xx)*4; im.data[k]=(nx*.5+.5)*255; im.data[k+1]=(ny*.5+.5)*255; im.data[k+2]=(nz*.5+.5)*255; im.data[k+3]=255; } x.putImageData(im,0,0); }); }
  const BBM=[];
- function bbMat(U,map,o){ o=o||{}; const m=new T3.ShaderMaterial({uniforms:{map:{value:map},sunDir:{value:new T3.Vector3(...SUN).normalize()},lockY:{value:o.lockY?1:0},atlas:{value:o.atlas||1},t:U.t,
-   fogC:{value:new T3.Color(.72,.6,.78)},fogD:{value:.0016},ambC:{value:new T3.Color(.4,.36,.5)},litC:{value:new T3.Color(.66,.52,.4)},mode:{value:o.mode||0},moon:U.moon},vertexShader:BBV,fragmentShader:BBF,side:T3.DoubleSide});
+ function bbMat(U,map,o){ o=o||{}; if(!DFG.u.value) DFG.u.value=new T3.Vector4(1,0,-1e4,0); const m=new T3.ShaderMaterial({uniforms:{map:{value:map},sunDir:{value:new T3.Vector3(...SUN).normalize()},lockY:{value:o.lockY?1:0},atlas:{value:o.atlas||1},t:U.t,
+   fogC:{value:new T3.Color(.72,.6,.78)},fogD:{value:.0016},ambC:{value:new T3.Color(.4,.36,.5)},litC:{value:new T3.Color(.66,.52,.4)},mode:{value:o.mode||0},moon:U.moon,gust:DFG.u},vertexShader:BBV,fragmentShader:BBF,side:T3.DoubleSide});
   m.name=o.name||'Billboard'; BBM.push(m); return m; }
  function bb(list,mat){ const g=new T3.PlaneGeometry(1,1); if(mat.uniforms.lockY.value) g.translate(0,-.5,0); const n=list.length, im=new T3.InstancedMesh(g,mat,n), col=new Float32Array(n*3), rr=new Float32Array(n), o=new T3.Object3D();
   list.forEach((q,i)=>{ o.position.set(q.p[0],q.p[1],q.p[2]); o.rotation.set(0,0,0); o.scale.set(q.s,q.sy||q.s,1); o.updateMatrix(); im.setMatrixAt(i,o.matrix); col.set(q.c,i*3); rr[i]=q.r; });
@@ -14184,7 +14185,7 @@ const DF3D=(()=>{
    for(let i=0;i<22;i++){ const m=new T.MeshBasicMaterial({map:tx,color:new T.Color(1,.84,.58),transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.18,side:T.DoubleSide,fog:false});
     m.onBeforeCompile=sh=>{ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vWY;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWY=(modelMatrix*vec4(transformed,1.)).y;'); sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vWY;').replace('#include <opaque_fragment>','diffuseColor.a*=smoothstep(4.,34.,vWY);\n#include <opaque_fragment>'); };   /* 光束靠近地面就淡掉（不然會在地上切出一塊直直的亮區） */
     const g=new T.Group(), w=6+rnd()*14, L=220; for(let j=0;j<2;j++){ const p=new T.Mesh(new T.PlaneGeometry(w,L),m); p.rotation.y=j*Math.PI/2; g.add(p); }
-    const x=TREE[0]+(rnd()-.4)*300, z=TREE[2]+(rnd()-.3)*240; g.position.set(x+sv.x*L*.42,gy(x,z)+sv.y*L*.42,z+sv.z*L*.42); g.quaternion.copy(q); scene.add(g); SHAFTS.push({m,ph:rnd()*6}); }
+    const x=TREE[0]+(rnd()-.4)*300, z=TREE[2]+(rnd()-.3)*240; g.position.set(x+sv.x*L*.42,gy(x,z)+sv.y*L*.42,z+sv.z*L*.42); g.quaternion.copy(q); scene.add(g); SHAFTS.push({m,ph:rnd()*6,g,x0:g.position.x,z0:g.position.z,gx:x,gz:z}); }
    const sg=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.78,.48),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.42,fog:false})); sg.position.set(TREE[0]+sv.x*420,sv.y*420+40,TREE[2]+sv.z*420); sg.scale.set(300,300,1); scene.add(sg); DIM.sunGlow=sg; }   /* 古樹後面的太陽：葉縫裡透出來的光 */
   { const tx=canvasTex(128,128,(x,w,h)=>{ const g=x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,'rgba(255,255,255,.75)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,w,h); });
    for(let i=0;i<110;i++){ const near3=i<10, low=i>=46, x=near3?HERO3[0]+(rnd()-.5)*60:(rnd()-.5)*700, z=near3?HERO3[2]+(rnd()-.5)*60:-140+(rnd()-.5)*500, s=near3?26+rnd()*20:50+rnd()*90;
@@ -14335,6 +14336,7 @@ const DF3D=(()=>{
      void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb; float l=dot(c,vec3(.299,.587,.114));
       c=mix(vec3(l),c,mix(1.24,1.1,moon)); c=mix(c,c*vec3(.92,.88,1.04),(1.-smoothstep(.1,.45,l))*.4); c+=vec3(.025,.012,-.01)*smoothstep(.6,1.,l)*(1.-moon); c*=mix(vec3(1.05,1.,.9),vec3(1.),moon);   /* 日界：整體暖一點 */
       c=(c-.45)*1.12+.45; c=c/(1.+max(c-.92,0.)*1.6); float v=distance(vUv,vec2(.5)); c*=1.-.32*smoothstep(.4,.85,v); gl_FragColor=vec4(clamp(c,0.,1.),1.); }`}); COMP.addPass(GRADE); }   /* 逆光、光束、圓環、水晶：亮的地方暈開 */
+  try{ dfDyn(T); }catch(e){ console.warn('晨曦森林動態',e); }
   U.moon.value=MOONT||0; build.U=U; }
  /* ---------- 日界／月界 ---------- */
  function dimApply(m){ if(!DIM) return; const L=(a,b)=>a+(b-a)*m, D=DIM; D.U.moon.value=m; if(D.fauna){ D.fauna.day.visible=m<.5; D.fauna.night.visible=m>=.5; }
@@ -14355,7 +14357,48 @@ const DF3D=(()=>{
   if(D.grass&&D.grassN) D.grass.count=m<.5?Math.floor(D.grassN*.12):D.grassN; if(D.carpet) D.carpet.visible=m<.5;    /* 日界：落葉鋪滿，幾乎看不到草皮 */   /* 月界：秋天的顏色被月光染成藍紫，風格不變 */
   if(D.mushM) D.mushM.emissive.setRGB(L(0,.25),L(0,.75),L(0,.7)); if(D.spikeM) D.spikeM.emissive.setRGB(L(0,.35),L(0,.2),L(0,.6));
   PETAL.material.color.setRGB(L(1,.5),L(.62,.42),L(.3,.75));   /* 日界：飄落的是金黃、橘紅的落葉 */ R.toneMappingExposure=L(.85,1.0); }
- function updLife(dt){ if(DIM.fauna) DIM.fauna.update(dt);
+ /* ---------- 晨曦森林的動態（2026-12-05）：一陣風、雲影讓光束移動、鳥群驚飛 ---------- */
+ const DFG={u:{value:null},on:null,next:14,leaves:null,L:[],cloud:null,cnext:22,flock:null,fnext:30,fon:null};
+ function dfDyn(T){ DFG.u.value=DFG.u.value||new T.Vector4(1,0,-1e4,0);
+  /* 被風捲起的落葉 */
+  const n=90, lm=new T.MeshStandardMaterial({color:0xffffff,roughness:.8,side:T.DoubleSide}), im=new T.InstancedMesh(new T.PlaneGeometry(.9,.6),lm,n), c=new T.Color();
+  for(let i=0;i<n;i++){ const q=Math.random(); c.setRGB(...(q<.35?[.95,.55,.18]:q<.65?[.85,.28,.15]:q<.85?[.95,.78,.25]:[.65,.42,.22])); im.setColorAt(i,c); DFG.L.push({a:Math.random(),l:(Math.random()*2-1),h:Math.random(),ph:Math.random()*6.28,sp:.6+Math.random()*.8}); }
+  im.instanceColor.needsUpdate=true; im.frustumCulled=false; im.visible=false; scene.add(im); DFG.leaves=im;
+  /* 鳥群：身體＋兩片翅膀（都用 instanced，一群只有三次繪製） */
+  const N=36, bm=new T.MeshStandardMaterial({color:new T.Color(.3,.25,.24),roughness:.8}), bg=new T.SphereGeometry(.3,8,6); bg.scale(1,.55,.5);
+  const wg=new T.BufferGeometry(); wg.setAttribute('position',new T.Float32BufferAttribute([0,0,0, .25,0,.05, -.08,0,.75, 0,0,0, -.08,0,.75, -.24,0,.25],3)); wg.computeVertexNormals();
+  const wm=new T.MeshStandardMaterial({color:new T.Color(.28,.23,.22),side:T.DoubleSide,roughness:.85});
+  const B=new T.InstancedMesh(bg,bm,N), WL=new T.InstancedMesh(wg,wm,N), WR=new T.InstancedMesh(wg,wm,N); [B,WL,WR].forEach(m=>{ m.frustumCulled=false; m.visible=false; scene.add(m); });
+  DFG.flock={B,WL,WR,N,b:Array.from({length:N},()=>({a:Math.random()*6.28,r:.3+Math.random()*.7,h:Math.random(),ph:Math.random()*6.28,d:Math.random()*.25}))}; }
+ function dfTick(dt){ const G=DFG, sm=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+  /* 一陣風：從林子的一邊一波一波吹過來，樹冠跟著搖，一團落葉從身邊飛過 */
+  if(!G.on&&T>G.next){ const a=-.6+Math.random()*1.2, d=[Math.cos(a),Math.sin(a)], s0=P.x*d[0]+P.z*d[1];
+   G.on={d,f:s0-300,end:s0+320,lat:-P.x*d[1]+P.z*d[0]}; G.next=T+38+Math.random()*30; try{ SFX.noise&&SFX.noise(7,700,180,.012); }catch(e){} }
+  const O=G.on; if(O){ O.f+=dt*52; const k=1-sm(O.end-80,O.end,O.f); G.u.value.set(O.d[0],O.d[1],O.f,k*(1-MOONT*.4));
+   const im=G.leaves, o=new T3.Object3D(); im.visible=true; G.L.forEach((L,i)=>{ const along=O.f-24-L.a*70, lat=O.lat+L.l*34+Math.sin(T*1.7+L.ph)*4;
+    const x=along*O.d[0]-lat*O.d[1], z=along*O.d[1]+lat*O.d[0], y=gy(x,z)+2+L.h*14+Math.sin(T*2.3*L.sp+L.ph)*3+Math.max(0,(O.f-along-24))*.02;
+    o.position.set(x,y,z); o.rotation.set(T*3*L.sp+L.ph,T*2.1*L.sp,T*1.3+L.ph); o.scale.setScalar(k*(1-MOONT*.3)); o.updateMatrix(); im.setMatrixAt(i,o.matrix); }); im.instanceMatrix.needsUpdate=true;
+   if(O.f>O.end){ G.on=null; im.visible=false; G.u.value.w=0; } }
+  /* 雲影：一片雲慢慢飄過，光束變淡、變細，雲過了再亮起來；光束本身也慢慢挪動 */
+  if(!G.cloud&&T>G.cnext){ const a=Math.random()*6.28, d=[Math.cos(a),Math.sin(a)], s0=P.x*d[0]+P.z*d[1]; G.cloud={d,f:s0-380,end:s0+380,w:110}; G.cnext=T+45+Math.random()*30; }
+  const C=G.cloud; let lightK=1;
+  SHAFTS.forEach(sh=>{ if(!sh.g) return; let cov=0; if(C){ const pr=sh.gx*C.d[0]+sh.gz*C.d[1]; cov=Math.exp(-Math.pow((pr-C.f)/C.w,2)); }
+   const drift=Math.sin(T*.025+sh.ph)*14; sh.g.position.x=sh.x0+drift; sh.g.position.z=sh.z0+Math.cos(T*.021+sh.ph)*10; sh.g.scale.x=sh.g.scale.z=1-.55*cov+.15*Math.sin(T*.07+sh.ph);
+   if(!MOONT) sh.m.opacity=(.09+.04*Math.sin(T*.4+sh.ph))*(1-.8*cov)*(1+.6*(1-cov)*(C?sm(0,1,1-Math.abs((sh.gx*C.d[0]+sh.gz*C.d[1]-C.f)/C.w)):0)); });
+  if(C){ C.f+=dt*24; const pr=P.x*C.d[0]+P.z*C.d[1]; lightK=1-.32*Math.exp(-Math.pow((pr-C.f)/C.w,2)); if(C.f>C.end) G.cloud=null; }
+  if(DIM&&DIM.L1){ if(DIM.L1.userData.i0==null) DIM.L1.userData.i0=DIM.L1.intensity; DIM.L1.intensity+=((MOONT?DIM.L1.intensity:DIM.L1.userData.i0*lightK)-DIM.L1.intensity)*Math.min(1,dt*2); }
+  /* 鳥群驚飛：林子裡一大群鳥忽然一起飛起來，繞一圈再落回去（夜裡是蝙蝠） */
+  const F=G.flock; if(F){ if(!G.fon&&T>G.fnext){ const ya=P.yaw+(Math.random()-.5)*1.2, dd=140+Math.random()*120, x=P.x+Math.sin(ya)*dd, z=P.z+Math.cos(ya)*dd; G.fon={x,z,y0:gy(x,z)+26,t:0}; G.fnext=T+50+Math.random()*30;
+    if(Math.hypot(x-P.x,z-P.z)<320){ try{ SFX.noise&&SFX.noise(1.4,3200,900,.008); for(let i=0;i<5;i++) SFX.tone(2400+Math.random()*1400,.1+i*.12,.12,'sine',.006); }catch(e){} } }
+   const Q=G.fon; if(Q){ Q.t+=dt; const D=14, o=new T3.Object3D(), v=new T3.Object3D(); [F.B,F.WL,F.WR].forEach(m=>m.visible=true); const night=MOONT>.5;
+    F.B.material.color.setRGB(night?.12:.3,night?.11:.25,night?.15:.24);
+    F.b.forEach((b,i)=>{ const tt=clamp((Q.t-b.d)/D,0,1), up=Math.sin(Math.PI*Math.min(1,tt*1.15)), ang=b.a+tt*6.28*(.9+b.r*.3), R=(8+60*b.r)*Math.sin(Math.PI*Math.min(1,tt*1.1));
+     const x=Q.x+Math.cos(ang)*R, z=Q.z+Math.sin(ang)*R, y=Q.y0+up*(40+b.h*30)+Math.sin(T*3+b.ph)*.8, vx=-Math.sin(ang), vz=Math.cos(ang), yaw=Math.atan2(vx,vz), fl=Math.sin(T*(night?16:22)+b.ph)*.9;
+     o.position.set(x,y,z); o.rotation.set(0,yaw+Math.PI/2,0); o.scale.setScalar(tt>0&&tt<1?1.6:0); o.updateMatrix(); F.B.setMatrixAt(i,o.matrix);
+     v.position.copy(o.position); v.scale.copy(o.scale); v.rotation.set(0,yaw+Math.PI/2,0); v.rotateX(fl); v.updateMatrix(); F.WR.setMatrixAt(i,v.matrix);
+     v.rotation.set(0,yaw+Math.PI/2,0); v.rotateY(Math.PI); v.rotateX(fl); v.updateMatrix(); F.WL.setMatrixAt(i,v.matrix); });
+    [F.B,F.WL,F.WR].forEach(m=>m.instanceMatrix.needsUpdate=true); if(Q.t>D+1){ G.fon=null; [F.B,F.WL,F.WR].forEach(m=>m.visible=false); } } } }
+ function updLife(dt){ if(DIM.fauna) DIM.fauna.update(dt); try{ dfTick(dt); }catch(e){}
   if(DIM.floatL){ const o=new T3.Object3D(), im=DIM.floatL; FLOATL.forEach((f,i)=>{ const w=13+3*Math.sin(f.x*.02), lat=f.off+Math.sin(T*.3+f.ph)*f.wob*.3; f.x+=f.sp*dt*(1-.6*Math.abs(lat)); f.rot+=f.spin*dt; if(f.x>420){ f.x=-420; f.off=(Math.random()*2-1)*.8; }   /* 岸邊水流慢、中間快 */
     o.position.set(f.x,-.3+Math.sin(T*1.6+f.ph)*.03,zs(f.x)+lat*w*.85); o.rotation.set(Math.sin(T*1.2+f.ph)*.08,f.rot,Math.cos(T*1.1+f.ph)*.08); o.scale.setScalar(f.s); o.updateMatrix(); im.setMatrixAt(i,o.matrix); }); im.instanceMatrix.needsUpdate=true; } const cx=cam.position.x, cy=cam.position.y, cz=cam.position.z;
   DUST.position.set(Math.round(cx/90)*90,Math.round(cy/45)*45,Math.round(cz/90)*90); DUST.rotation.y=T*.006;
@@ -14446,7 +14489,7 @@ const DF3D=(()=>{
    { const tg=MOONT||0; DIM.U.moon.value+=(tg-DIM.U.moon.value)*Math.min(1,dt*2); if(Math.abs(tg-DIM.U.moon.value)<.002) DIM.U.moon.value=tg; if(Math.abs(DIM.U.moon.value-moPrev)>1e-4){ moPrev=DIM.U.moon.value; dimApply(moPrev); } }
    frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
  return { sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC,
-  dimToggle:()=>dimToggle(), get dim(){ return {moon:DIM?DIM.U.moon.value:0,target:MOONT}; }, get T(){ return T; }, TREE, HERO1, HERO3, MOSS, gy, get fauna(){ return DIM&&DIM.fauna; }, get c1(){ return C1; }, get c3(){ return C3; } };
+  dimToggle:()=>dimToggle(), get dim(){ return {moon:DIM?DIM.U.moon.value:0,target:MOONT}; }, get T(){ return T; }, TREE, HERO1, HERO3, MOSS, gy, DFG, dynNow:k=>{ if(k==='gust') DFG.next=0; if(k==='cloud') DFG.cnext=0; if(k==='flock') DFG.fnext=0; }, get fauna(){ return DIM&&DIM.fauna; }, get c1(){ return C1; }, get c3(){ return C3; } };
 })();
 
 
