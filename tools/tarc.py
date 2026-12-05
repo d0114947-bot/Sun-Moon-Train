@@ -35,7 +35,7 @@ with sync_playwright() as p:
     ev("state.chap.ended=[1,2];save()")
     ok('A7 ready after chapter 2', ev("arcWait('aelis')"))
     ok('A8 can leave mid-story (normal stay)', ev("PASSENGERS.aelis.stay")!=9999)
-    ok('A9 notebook lists it as a collection item', '好像有話想說' in ev("questSection()") and '乘客的小故事' in ev("questSection()"))
+    ok('A9 notebook lists it as a collection item', '好像有話想說' in ev("QS.later=true,questSection()") and '乘客的小故事' in ev("QS.later=true,questSection()"))
     ok('A10 life book: journey story', '拓刻紋' in ev("journeyStory('aelis')"))
     # 灰角靈犬：認出荒原的草，留下種子
     ev("state.chap.arc.strider={b:1,j:2};save()"); n0=ev("seedTotal()")

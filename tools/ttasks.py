@@ -59,7 +59,7 @@ with sync_playwright() as p:
     ev("state.chap.ended=[1,2,3];state.chap.deep={sirenora:2};"+board(['sirenora'],2,6)+"state.sketches={};"); ok('B8 third deep story no longer needs a sketch',ev("deepWait('sirenora')"))
     # 筆記本
     ev("state.chap.ended=[1,2,3];state.chap.deep={treeling:3,skywhale:3,sirenora:3};state.journeyCount=8;"+board(['felinia','cinder'])+"state.req={felinia:{st:'on',j:7}};state.pods=[{p:'dewmoss',st:2,j:6},null,null,null];state.seedBag={bell:2};TAINT.add(22);")
-    C=ev("questCats().map(c=>c.k)"); ok('B9 removed: travel side goals, moon notes, train memory, sketch-wait',not any(k in C for k in ['side','moon','shimem','deep']),C)
+    C=ev("questCats().filter(c=>!c.coll).map(c=>c.k)"); CC=ev("questCats().filter(c=>c.coll).map(c=>c.k)"); ok('B9 task list: no travel side goals / sketch-wait; moon notes & train memory moved to the 收藏 page',not any(k in C for k in ['side','moon','shimem','deep']) and 'moon' in CC and 'shimem' in CC,(C,CC))
     M=ev("questCats().find(c=>c.k==='main').L.map(x=>x.t)")
     ok('B10 keepsakes & hearts moved into the main line',any('終章要帶的紀念品與心意' in x for x in M),M[-2:])
     ok('B11 chapters 4 and 5 both open: only the current one is expanded',sum(1 for x in M if x.startswith('　・'))<=7 and any('也可以先做' in x for x in M),M)

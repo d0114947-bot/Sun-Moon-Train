@@ -13,13 +13,13 @@ with sync_playwright() as p:
     ev(BASE+pax(['treeling','felinia'])+CH+"state.sketches={};state.currentCarriage='habitat';save();PANO.active=null;RUNNING=true;render()"); W(800)
     # 必做／收藏
     C=ev("questCats().map(c=>[c.k,!!c.req,!!c.col])")
-    ok('Q1 required (main) comes first, rest are collection', C[0][0]=='main' and C[0][1] and all(c[2] for c in C if c[0] not in ('main','daily')), C)
+    ok('Q1 required (main) comes first, rest are collection', C[0][0]=='main' and C[0][1] and all(c[2] for c in C if c[0] not in ('main','daily','now','ferry','moon','shimem')), C)
     ev("closeAll();notebookPanel('quest')"); W(700)
     html=ev("[...document.querySelectorAll('.ov.notebook .jr-in')].map(x=>x.innerHTML).join('')+questSection()")
     ok('Q2 notebook says collection is optional', '不用全部完成' in html)
     # 速寫的閘門
-    ok('S1 3rd deep story waits for a sketch', ev("deepWait('treeling')")==False and ev("deepSketchWait().includes('treeling')"))
-    ok('S2 collection lists the sketch hint', '先畫一張牠的速寫' in ev("questSection()"))
+    ok('S1 3rd deep story no longer waits for a sketch (2026-12-05)', ev("deepWait('treeling')")==True)
+    ok('S2 no sketch hint any more', '先畫一張牠的速寫' not in ev("QS.later=true,questSection()"))
     ev("closeAll();state.sketches={treeling:[0]};save()")
     ok('S3 after a sketch the story is ready', ev("deepWait('treeling')")==True)
     # 速寫提升相遇程度

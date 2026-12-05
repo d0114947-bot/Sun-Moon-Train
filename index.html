@@ -17513,7 +17513,7 @@ const DEEP_IN={2:['treeling'],3:['skywhale'],4:['sirenora'],6:['titan','grinfox'
   return out; }; }
 { const gh=goalHsIds; goalHsIds=function(){ const c=chapCur(); if(c){ const st=chapGoalStep(c); if(st&&st.k==='deep') return ['hab-p-'+st.id,'rm-p-'+st.id]; } return gh.apply(this,arguments); }; }
 { const qz=questCats; questCats=function(){ let C=qz.apply(this,arguments); if(proOn()) return C; const ch=typeof chapOn==='function'&&chapOn();
-  C=C.filter(c=>!['moon','shimem','deep'].includes(c.k)&&!(ch&&c.k==='side'));
+  C=C.filter(c=>c.k!=='deep'&&!(ch&&c.k==='side')); C.forEach(c=>{ if(['moon','shimem','ferry'].includes(c.k)) c.coll=1; });   /* 收藏頁：拾光的記憶、月界的事、那位渡守 */
   const g=C.find(c=>c.k==='grow'); if(g){ g.L=g.L.filter(x=>!/^種子典藏櫃裡有/.test(x.t)); const i=g.L.findIndex(x=>/^(收到的紀念品和心意|乘客的紀念品)/.test(x.t)); if(i>=0&&ch) g.L.splice(i,1); if(!g.L.length) C=C.filter(c=>c!==g); }
   const m=C.find(c=>c.k==='main');
   if(ch&&m){ const cur=chapCur(), li=(t,st)=>({t,st:st||'on'}), L=[];   /* 同時開著兩章（第四、五章）：只展開現在這一章 */
@@ -17524,6 +17524,47 @@ const DEEP_IN={2:['treeling'],3:['skywhale'],4:['sirenora'],6:['titan','grinfox'
    m.L=L; }
   if(ch&&m&&chapCur()!==7&&state.prologueDone) m.L.push({t:`終章要帶的紀念品與心意：${Math.min(endHave(),endNeed())}／${endNeed()}（主角的心意＋下車乘客留下的紀念品）`,st:endHave()>=endNeed()?'done':'on'});
   return C; }; }
+
+/* =====================================================================
+   任務頁分兩區（2026-12-05）：「現在該做的」（主線目前這一章、出發前值勤、正在發生的事）
+   ＋「有空再做的」（乘客請求、小故事、栽培、小目標；預設摺起來）。
+   「拾光的記憶」「月界的事」「那位渡守」和章節進度，放到任務後面的「收藏」頁。
+   ===================================================================== */
+QS.later=false;
+const qsGroups=()=>{ const C=questCats(); return {now:C.filter(c=>!c.col&&!c.coll),later:C.filter(c=>c.col&&!c.coll),coll:C.filter(c=>c.coll)}; };
+function qsCatHTML(c){ let h=`<h4 class="qs-cat">${c.n}</h4><ul class="nb-list qs-list">`+c.L.map((x,i)=>{ const key=c.k+':'+i;
+   if(x.st==='lock') return `<li class="qs-lock"><span>${x.t}</span></li>`;
+   let [t,sub]=qsSplit(x.t); sub=x.sub||sub; if(x.go) QS.go[key]=x.go; const open=QS.open===key;
+   if(c.coll) return `<li class="qs-cli ${x.st==='done'?'filed':''}"><span>${t}</span>${sub?`<small class="qs-csub">${sub.replace(/<br>|<\/?small>/g,' ')}</small>`:''}</li>`;
+   const stT=x.st==='done'?'完成 ✦':x.can?'現在可以做':'進行中';
+   return `<li class="qs-row ${x.st==='done'?'filed':''} ${x.can?'can':''} ${open?'open':''}" data-qd="${key}" role="button" tabindex="0" aria-expanded="${open}"><span>${t}</span><em>${stT}<i>›</i></em></li>`
+    +(open?`<li class="qs-det"><p>${sub||(x.st==='done'?'已經完成了。':'還在進行中。')}</p>${x.go&&x.st!=='done'?`<button type="button" class="qs-go" data-qgo="${key}">➜ ${x.goT||'前往'}</button>`:''}</li>`:''); }).join('')+`</ul>`; return h; }
+/* 主線只留目前這一章；做完的、還沒到的章節，放到收藏頁 */
+function qsMainNow(c){ const cur=typeof chapCur==='function'?chapCur():0, curT=cur?`${chapLabel(cur)}　${CHAP[cur-1].title}`:null;
+ const L=c.L.filter(x=>x.st!=='lock'&&!(x.st==='done'&&/^(第.章|終章)/.test(x.t))&&x.t!==curT).filter(x=>!/^終章要帶的紀念品與心意/.test(x.t));
+ return Object.assign({},c,{n:curT?`主線・${curT}`:c.n,L}); }
+function qsChapList(){ if(!(typeof chapOn==='function'&&chapOn())) return null; const li=(t,st)=>({t,st});
+ return {k:'chaps',coll:1,n:'章節',L:[1,2,3,4,5,6,7].map(n=>chapDone(n)?li(`${chapLabel(n)}　${CHAP[n-1].title}`,'done'):chapReached(n)?li(`${chapLabel(n)}　${CHAP[n-1].title}（進行中）`,'on'):li(`${chapLabel(n)}　……`,'lock'))}; }
+questSection=function(){ const G=goalNow(), g=qsGroups(); QS.go={};
+ let h=`<h3 class="jr-h">任務</h3><button type="button" class="jr-p qs-now qs-btn" data-qgoal="1"><b>現在的目標・點這裡，畫面會指出方向</b>${G?G.t:'自由地旅行吧'}${G&&G.sub?`<br><small>${G.sub}</small>`:''}</button>`;
+ const mn=g.now.find(c=>c.k==='main'), kp=mn&&mn.L.find(x=>/^終章要帶的紀念品與心意/.test(x.t)), kc=kp?qsCatHTML({k:'endprep',n:'終章的準備',L:[kp]}):'';
+ h+=`<h4 class="qs-zone">現在該做的</h4>`+g.now.map((c,i)=>(i===1?'<!--QS-P2-->'+kc:'')+qsCatHTML(c.k==='main'?qsMainNow(c):c)).join('')+(g.now.length<2?'<!--QS-P2-->'+kc:'');
+ const n=g.later.reduce((a,c)=>a+c.L.filter(x=>x.st==='on').length,0);
+ h+=`<!--QS-LATER--><button type="button" class="qs-later ${QS.later?'open':''}" data-qlater="1" aria-expanded="${QS.later}"><b>有空再做的</b><span>${n?`${n} 件・`:'現在沒有・'}都不用全部完成</span><i>${QS.later?'▾':'▸'}</i></button>`;
+ if(QS.later) h+=g.later.map(qsCatHTML).join('');
+ return h; };
+questPages=function(){ const h=questSection(), k=h.indexOf('<!--QS-P2-->')>0?h.indexOf('<!--QS-P2-->'):h.indexOf('<!--QS-LATER-->'); return k>0?[h.slice(0,k),h.slice(k)]:[h,'']; };
+function collPages(){ const g=qsGroups(), ch=qsChapList(), L=(ch?[ch]:[]).concat(g.coll);
+ const h=`<h3 class="jr-h">收藏</h3><p class="jr-sub">不是任務，是一路上慢慢拼起來的東西</p>`+(L.length?L.map(qsCatHTML).join(''):'<p class="nb-empty">還是空的。</p>');
+ const k=h.indexOf('<h4 class="qs-cat">',h.indexOf('<h4 class="qs-cat">')+1); return k>0?[h.slice(0,k),h.slice(k)]:[h,'']; }
+{ const pg=journal; journal=function(o){ if(o&&o.cls==='notebook'&&typeof o.pages==='function'&&Array.isArray(o.tabs)){ const P0=o.pages, tq=o.tabs.find(t=>t[0]==='任務');
+   if(tq&&!o.tabs.some(t=>t[0]==='收藏')){ o.pages=()=>{ const P=P0(); return P.concat(collPages()); }; o.tabs=o.tabs.concat([['收藏',tq[1]+2]]); } } return pg.apply(this,arguments); }; }
+{ const nb=notebookPanel; notebookPanel=function(go){ QS.later=false; const r=nb.apply(this,arguments); const ov=[...document.querySelectorAll('#layer .ov.jr.notebook')].pop(); if(!ov) return r;
+  ov.addEventListener('click',e=>{ const b=e.target.closest('[data-qlater]'); if(!b) return; e.stopPropagation(); QS.later=!QS.later; SFX.tap(); ov.refresh(); },true); return r; }; }
+{ const st=document.createElement('style'); st.textContent=`.ov.jr .jr-in.page .qs-zone{font-size:13px;letter-spacing:.2em;color:#8a6a40;margin:20px 0 2px;font-weight:normal}
+.ov.jr .jr-in.page .qs-later{display:flex;align-items:baseline;gap:10px;width:100%;margin:6px 0 10px;padding:10px 14px;border:1px dashed rgba(120,90,50,.45);border-radius:10px;background:rgba(255,248,230,.35);color:#5a3f22;font:inherit;cursor:pointer;text-align:left}
+.ov.jr .jr-in.page .qs-later b{font-size:18px;letter-spacing:.08em;font-weight:normal}.ov.jr .jr-in.page .qs-later span{flex:1;font-size:13px;opacity:.75}.ov.jr .jr-in.page .qs-later i{font-style:normal;opacity:.7}
+.ov.jr.notebook .jr-in.page{overflow-y:auto;scrollbar-width:thin}.ov.jr .jr-in.page .qs-cli{display:block}.ov.jr .jr-in.page .qs-cli span{display:block}.ov.jr .jr-in.page .qs-csub{display:block;font-size:12px;line-height:1.5;opacity:.7;margin:-2px 0 4px}`; document.head.appendChild(st); }
 
 function boot(){ try{ new Image().src=INTRO_BG; }catch(e){} try{ normalizeState(); }catch(e){ gameErr(e); } try{ render(); }catch(e){ gameErr(e); } try{ showMain(); }catch(e){ gameErr(e); } }
 boot();
