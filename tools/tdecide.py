@@ -17,8 +17,10 @@ with sync_playwright() as p:
     ok('P2b no separate 詢問乘客 once everyone offers ideas', 'ask' not in ev("crActList().map(a=>a.k)"))
     ok('P2 old generic header gone', '請乘客幫忙' not in ev("document.querySelector('.crov').textContent"))
     ev("document.querySelector('.crov [data-pax=\"felinia\"]').click()"); W(400)
-    ok('P3 sense solution: passenger speaks and crisis becomes clear', '風在發抖' in ev("document.querySelector('.crov .cr-msg').textContent") and ev("state.crisis.intel")==3)
-    W(2000); r0=ev("state.crisis.reduce||0")
+    ok('P3 sense solution: passenger speaks (in the dialogue box) and crisis becomes clear', '風在發抖' in ev("(document.querySelector('#layer .dlg')||{innerText:''}).innerText") and ev("state.crisis.intel")==3)
+    for _ in range(10):
+        if ev("!!document.querySelector('#layer .dlg')"): ev("document.querySelector('#layer .dlg').click()"); W(300)
+    W(1200); r0=ev("state.crisis.reduce||0")
     ev("document.querySelector('.crov [data-pax=\"leviathaurora\"]').click()"); W(400)
     ok('P4 defend solution lowers the crisis', ev("state.crisis.reduce")==r0+1)
     ev("closeAll();state.crisis=null;state.crCalm=0;"+pax(['pyro','titan'])+"state.passengers.felinia.aboard=false;state.passengers.leviathaurora.aboard=false;crStart('A01',{real:true,sev:2});state.crisis.intel=2;state.crisis.stage='W2';save()"); W(400)
