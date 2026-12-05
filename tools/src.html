@@ -13751,7 +13751,35 @@ const SV3D=(()=>{
    spr=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); spr.scale.set(399/220*2.6,2.6,1); spr.renderOrder=5; scene.add(spr);
    const halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:new T.Color(1,.8,.9),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:.4})); spr.add(halo); halo.scale.set(1.4,2.5,1); }
   scene.traverse(o=>{ if(!o.isMesh||!o.material||Array.isArray(o.material)||!o.material.isMeshStandardMaterial) return; o.receiveShadow=true; if(!o.material.transparent) o.castShadow=true; });   /* 陰影 */
+  try{ svDyn(T,rnd); }catch(e){ console.warn('寂滅虛空動態',e); }   /* 遠方熄滅的小世界 */
  }
+ /* ---------- 寂滅虛空的動態（2026-12-05）：遠方一個個小世界，偶爾有一個熄滅，散成光點；很久以後又慢慢亮回來 ---------- */
+ const SVD={W:[],next:30,on:null};
+ function svDyn(TH,rnd){ const GT2=glowTex(), HUES=[[1,.72,.42],[.6,.8,1],[.85,.6,1],[1,.6,.75],[.6,1,.85],[1,.9,.55],[.7,.7,1],[1,.55,.45],[.55,.95,1]];
+  HUES.forEach((h,i)=>{ const a=i/HUES.length*6.2832+rnd()*.5, d=1100+rnd()*1100, y=-150+rnd()*550, g=new TH.Group(); g.position.set(Math.sin(a)*d,y,-300+Math.cos(a)*d); scene.add(g);
+   const r=26+rnd()*30, c=new TH.Color(...h), ball=new TH.Mesh(new TH.SphereGeometry(r,20,14),new TH.MeshBasicMaterial({color:c.clone().multiplyScalar(.9),transparent:true,fog:false})); g.add(ball);
+   const halo=new TH.Sprite(new TH.SpriteMaterial({map:GT2,color:c,transparent:true,opacity:.55,blending:TH.AdditiveBlending,depthWrite:false,fog:false})); halo.scale.setScalar(r*5); g.add(halo);
+   let ring=null; if(i%3===0){ ring=new TH.Mesh(new TH.RingGeometry(r*1.5,r*1.9,48),new TH.MeshBasicMaterial({color:c,transparent:true,opacity:.35,side:TH.DoubleSide,blending:TH.AdditiveBlending,depthWrite:false,fog:false})); ring.rotation.set(1.2+rnd()*.4,rnd(),0); g.add(ring); }
+   const shock=new TH.Mesh(new TH.RingGeometry(.9,1,64),new TH.MeshBasicMaterial({color:c,transparent:true,opacity:0,side:TH.DoubleSide,blending:TH.AdditiveBlending,depthWrite:false,fog:false})); g.add(shock);
+   const N=60, pa=new Float32Array(N*3), pg=new TH.BufferGeometry(); pg.setAttribute('position',new TH.BufferAttribute(pa,3)); const pm=new TH.Points(pg,new TH.PointsMaterial({map:GT2,color:c,size:Math.max(6,r*.45),transparent:true,opacity:0,blending:TH.AdditiveBlending,depthWrite:false,fog:false})); pm.frustumCulled=false; g.add(pm);
+   SVD.W.push({g,ball,halo,ring,shock,pm,r,lit:1,ph:rnd()*6,D:Array.from({length:N},()=>{ const u=rnd()*2-1,t=rnd()*6.28,q=Math.sqrt(1-u*u); return [Math.cos(t)*q,u,Math.sin(t)*q,.5+rnd()]; }),back:0}); }); }
+ function svDynTick(dt){ const D=SVD; if(!D.W.length) return; const sm=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+  D.W.forEach(w=>{ if(D.on&&D.on.w===w) return; if(!w.lit&&T>w.back){ w.lit=Math.min(1,w.lit+dt*.01); } else if(w.lit>0&&w.lit<1) w.lit=Math.min(1,w.lit+dt*.01);   /* 很久以後，一點一點亮回來 */
+   const tw=.85+.15*Math.sin(T*.9+w.ph); w.ball.material.opacity=w.lit; w.halo.material.opacity=.55*w.lit*tw; if(w.ring) w.ring.material.opacity=.35*w.lit; });
+  if(!D.on&&T>D.next){ const fw=new T3.Vector3(Math.sin(P.yaw),0,Math.cos(P.yaw)); let best=null, bs=-9;   /* 挑一個在前方、亮著的 */
+   D.W.forEach(w=>{ if(w.lit<1) return; const v=w.g.position.clone().sub(new T3.Vector3(P.x,P.y,P.z)).normalize(), sc=v.dot(fw)+Math.random()*.3; if(sc>bs){ bs=sc; best=w; } });
+   D.next=T+55+Math.random()*45; if(best){ D.on={w:best,t:0}; } }
+  const O=D.on; if(O){ O.t+=dt; const w=O.w, t=O.t, r=w.r;
+   /* 0–2 秒：閃兩下；2–4 秒：一次亮起來然後縮小；4 秒起：一圈光擴散出去、碎成光點慢慢飄向門的方向 */
+   const fl=t<2?(Math.sin(t*14)>0?1:.35):1, flare=sm(2,2.6,t)*(1-sm(2.6,4,t)), shrink=1-sm(2.6,4.2,t)*.97;
+   w.ball.scale.setScalar(shrink*(1+flare*.4)); w.ball.material.opacity=fl*(t<4.2?1:Math.max(0,1-(t-4.2)));
+   w.halo.material.opacity=.55*fl*(1+flare*1.6)*(1-sm(3.6,5.5,t)); w.halo.scale.setScalar(r*5*(1+flare*1.5));
+   if(w.ring) w.ring.material.opacity=.35*(1-sm(2.6,4,t));
+   const sk=sm(3.8,9,t); w.shock.visible=t>3.8; w.shock.scale.setScalar(r*(1.5+sk*14)); w.shock.material.opacity=t>3.8?.6*(1-sk):0; w.shock.lookAt(cam.position);
+   const a=w.pm.geometry.attributes.position, e=sm(3.8,16,t); w.D.forEach((q,i)=>{ const rr=r*(.6+e*8*q[3]); a.setXYZ(i,q[0]*rr+e*e*(DOOR.x-w.g.position.x)*.05,q[1]*rr,q[2]*rr+e*e*(DOOR.z-w.g.position.z)*.05); }); a.needsUpdate=true;
+   w.pm.material.opacity=t>3.8?.9*(1-sm(10,16,t)):0;
+   if(t>3.8&&!O.s){ O.s=1; try{ SFX.tone(98,0,3.5,'sine',.03); SFX.tone(147,.2,3,'sine',.015); [784,659,523,440].forEach((f,i)=>SFX.tone(f,.6+i*.5,1.2,'sine',.008)); }catch(e){} }
+   if(t>16){ w.lit=0; w.back=T+200+Math.random()*100; w.ball.scale.setScalar(1); w.halo.scale.setScalar(r*5); w.pm.material.opacity=0; w.shock.visible=false; D.on=null; } } }
  /* 每一幀：光點往門漂、殘片慢慢轉、散成光；前四界解開得越多，殘片越亮 */
  function updLife(dt){ if(LIT<0||Math.floor(T)!==Math.floor(T-dt)){ LIT=svLight()/12; }
   const B=LIT;
@@ -13762,6 +13790,7 @@ const SV3D=(()=>{
    const a=f.pm.geometry.attributes.position; f.ps.forEach((q,k)=>{ q.t=(q.t+q.sp*dt)%1; const t=q.t, r=f.rad*(.5+t*1.6), tz=t*t*40;   /* 往門那邊（-z）慢慢散開 */
     a.setXYZ(k,f.obj.position.x+q.dx*r+(DOOR.x-f.obj.position.x)*t*.06,f.obj.position.y+q.dy*r+t*6,f.obj.position.z+q.dz*r-tz); }); a.needsUpdate=true; f.pm.material.opacity=(.25+.55*B)*(.8+.2*Math.sin(T+f.ph)); });
   const dd=Math.hypot(P.x-DOOR.x,P.y-DOOR.y,P.z-DOOR.z), near2=1-clamp(dd/260,0,1);
+  try{ svDynTick(dt); }catch(e){}
   DG.lm.uniforms.k.value=.7+.5*near2+.3*B; DG.gl.material.opacity=.4+.25*Math.sin(T*.7)+.2*near2; DG.g2.material.opacity=.1+.08*B+.06*near2; DG.pl.intensity=1.6+1.4*near2; }
  function frame(dt){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
@@ -13774,7 +13803,7 @@ const SV3D=(()=>{
   if(PNT){ PNT.set(0); PNT.render(W,H,DPR); } else R.render(scene,cam); }
  function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
   try{ if(!gone) physics(dt); else { P.z-=dt*8; } if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updLife(dt); frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
- return { get act(){ return null; }, sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC, dimToggle:()=>dimToggle(),
+ return { SVD, dynNow:()=>{ SVD.next=0; SVD.on=null; }, get act(){ return null; }, sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC, dimToggle:()=>dimToggle(),
   get dim(){ return {moon:0,target:0}; }, get T(){ return T; }, DOOR, get gone(){ return gone; }, get FR(){ return FR.map(f=>({name:f.name,pos:f.pos})); }, get lit(){ return LIT; } };
 })();
 /* =====================================================================
