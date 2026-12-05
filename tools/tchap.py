@@ -73,7 +73,7 @@ with sync_playwright() as p:
     ok('C19b the moss hill stands up and follows you back', ev("aboard('titan')"))
     ev("closeAll();state.currentPhase='docked';state.currentCarriage='habitat';render();checkCarriageEvents()"); W(800); seen=seenT+drain(45000)
     ok('C20 titan tells about the reversed light, asks to see a dawn flower', any('倒著流的光' in x for x in seen) and any('花開' in x for x in seen) and ev("state.chap.said[4]===1"), [x[:30] for x in seen])
-    ok('C21 goal now: make a dawn plant bloom', '晨光的植物' in ev("goalNow().t"), ev("JSON.stringify(goalNow())"))
+    ok('C21 goal now: make a dawn plant bloom', '晨光系的植物' in ev("goalNow().t"), ev("JSON.stringify(goalNow())"))
     ev("state.grown=(state.grown||[]).concat('sunfern');render()"); W(300)
     ev("state.seedOpen=(state.seedOpen||[]).concat('seed_ancient_a');render()"); W(1500); seen=drain()
     ok('C22 titan thanks you, then chapter four ends; nature grows', any('醒了' in x for x in seen) and any('第四章・完' in x for x in seen) and ev("trainStage('nature')")>=2 and ev("(state.seedBag||{}).mossgrass")>=1, seen[:5])
