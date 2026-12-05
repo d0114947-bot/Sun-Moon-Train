@@ -4208,7 +4208,7 @@ function act(k,v){
   case 'event': { const ev=EVENTS[v]; if(ev&&!done(v)){ complete(v); ev.run(); renderHUD(); } return; }
   case 'reunion': return reunion(v);
   case 'zone': return zoneInfo(v);
-  case 'notes': return notebookPanel();
+  case 'notes': return notebookPanel('notes');
   case 'arrprep': return prepPanel();
   case 'who': return whoPanel();
   case 'mirror': return spiritPanel();
@@ -16332,7 +16332,7 @@ chapSteps=function(n){ const C=CHAP[n-1], S=state.chap||{said:{},arr:{},heart:{}
  if(n===1) out.push({k:'crystal',t:'到記憶車廂，看看回憶水晶',sub:'索拉留下了什麼',done:!!S.crys1||ENGR_OK('dawnForest')});
  if(C.seed) out.push({k:'seal',t:SEEDQ[C.seed].goal[0],sub:SEEDQ[C.seed].sub[0],done:sq(C.seed)>=1||seedOpen(SEEDQ[C.seed].id)});
  out.push({k:'go',t:`搭列車前往${L.name}`,sub:ROUTE.includes(C.to)?'完成出發前的值勤，就會往那裡開':'在星月觀測車廂的導航裝置改航道，再出發',done:!!(S.arr||{})[n]});
- (C.lore||[]).forEach(id=>out.push({k:'lore',id,t:'聽曦淵說列車的往事',sub:'航行中，或出發前報備完之後，到駕駛室點曦淵',done:heard(id)}));
+ (C.lore||[]).forEach((id,li)=>out.push({k:'lore',id,t:C.lore.length>1?`聽曦淵說列車的往事（${'一二三四'[li]}）`:'聽曦淵說列車的往事',sub:'航行中，或出發前報備完之後，到駕駛室點曦淵',done:heard(id)}));
  out.push({k:'hero',t:aboard(C.hero)?`到棲息車廂，和${P.name}聊聊`:'認識新的乘客',sub:!aboard(C.hero)?(CHAP_MEET[C.n]?`抵達${L.name}之後下車找一找——${CHAP_MEET[C.n].hint}`:`抵達${L.name}之後，有生命會在棲息車廂等你`):(n===5&&foxHiding()?(state.trainMoon?'牠還躲著……再去找牠說說話':'牠躲著不出來；切到月界，再去找牠說說話'):'牠有話想跟你說'),done:said});
  if(said){
   if(n===1){ out.push({k:'engr',loc:'dawnForest',t:'在火車尾展望台，拓下老樹的刻紋',sub:here==='dawnForest'?'展望台地板上的刻紋':'回到晨曦森林停靠時，到展望台的地板',done:ENGR_OK('dawnForest')}); out.push({k:'rub',t:'到記憶車廂的刻紋拓本，對照牆上的字',sub:'記憶典藏車廂・刻紋拓本',done:!!S.rub1}); }
@@ -17102,7 +17102,7 @@ function reqGo(id){ const m=reqCan(id); if(!m) return; closeAll(); const s=state
 { const ec=exitChooser; exitChooser=function(go){ if(REQ_COMP&&aboard(REQ_COMP)){ const id=REQ_COMP; REQ_COMP=null; state.companion=id; if(atDeck(id)) state.passengers[id].place=undefined; return go(); } REQ_COMP=null; return ec.apply(this,arguments); }; }
 /* ---------- 任務頁：清單＋詳細 ---------- */
 const QS={open:null,go:{}};
-const qsSplit=t=>{ const m=/^(.*?)（([^（）]*)）$/.exec(t); return m?[m[1],m[2]]:[t,'']; };
+const qsSplit=t=>{ const m=/^(.*?)（([^（）]*)）$/.exec(t); return m&&!/^[一二三四]$/.test(m[2])?[m[1],m[2]]:[t,'']; };
 { const qc=questCats; questCats=function(){ const C=qc.apply(this,arguments);
   /* 乘客的請求：做得到的可以直接前往 */
   const rc=C.find(c=>c.k==='req'); if(rc){ const ids=Object.keys(REQ).filter(id=>reqOf(id)); rc.L.forEach((x,i)=>{ const id=ids[i]; if(!id) return; x.id=id; const r=reqOf(id), Q=REQ[id];
@@ -17557,14 +17557,92 @@ questPages=function(){ const h=questSection(), k=h.indexOf('<!--QS-P2-->')>0?h.i
 function collPages(){ const g=qsGroups(), ch=qsChapList(), L=(ch?[ch]:[]).concat(g.coll);
  const h=`<h3 class="jr-h">收藏</h3><p class="jr-sub">不是任務，是一路上慢慢拼起來的東西</p>`+(L.length?L.map(qsCatHTML).join(''):'<p class="nb-empty">還是空的。</p>');
  const k=h.indexOf('<h4 class="qs-cat">',h.indexOf('<h4 class="qs-cat">')+1); return k>0?[h.slice(0,k),h.slice(k)]:[h,'']; }
-{ const pg=journal; journal=function(o){ if(o&&o.cls==='notebook'&&typeof o.pages==='function'&&Array.isArray(o.tabs)){ const P0=o.pages, tq=o.tabs.find(t=>t[0]==='任務');
-   if(tq&&!o.tabs.some(t=>t[0]==='收藏')){ o.pages=()=>{ const P=P0(); return P.concat(collPages()); }; o.tabs=o.tabs.concat([['收藏',tq[1]+2]]); } } return pg.apply(this,arguments); }; }
+/* （收藏頁 2026-12-05 早上版本：已併入下面重新排過的筆記本） */
 { const nb=notebookPanel; notebookPanel=function(go){ QS.later=false; const r=nb.apply(this,arguments); const ov=[...document.querySelectorAll('#layer .ov.jr.notebook')].pop(); if(!ov) return r;
   ov.addEventListener('click',e=>{ const b=e.target.closest('[data-qlater]'); if(!b) return; e.stopPropagation(); QS.later=!QS.later; SFX.tap(); ov.refresh(); },true); return r; }; }
 { const st=document.createElement('style'); st.textContent=`.ov.jr .jr-in.page .qs-zone{font-size:13px;letter-spacing:.2em;color:#8a6a40;margin:20px 0 2px;font-weight:normal}
 .ov.jr .jr-in.page .qs-later{display:flex;align-items:baseline;gap:10px;width:100%;margin:6px 0 10px;padding:10px 14px;border:1px dashed rgba(120,90,50,.45);border-radius:10px;background:rgba(255,248,230,.35);color:#5a3f22;font:inherit;cursor:pointer;text-align:left}
 .ov.jr .jr-in.page .qs-later b{font-size:18px;letter-spacing:.08em;font-weight:normal}.ov.jr .jr-in.page .qs-later span{flex:1;font-size:13px;opacity:.75}.ov.jr .jr-in.page .qs-later i{font-style:normal;opacity:.7}
 .ov.jr.notebook .jr-in.page{overflow-y:auto;scrollbar-width:thin}.ov.jr .jr-in.page .qs-cli{display:block}.ov.jr .jr-in.page .qs-cli span{display:block}.ov.jr .jr-in.page .qs-csub{display:block;font-size:12px;line-height:1.5;opacity:.7;margin:-2px 0 4px}`; document.head.appendChild(st); }
+
+/* =====================================================================
+   筆記本重新排（2026-12-05）：只放「跟目標、結局有關」和支線任務
+   ・三個分頁：任務（現在的目標、主線這一章、終章的準備、列車的日常、正在發生的事、章節進度）
+              支線（乘客的請求、乘客的小故事、植物的旅程、栽培與收集；想做再做）
+              乘客筆記（聽到的字句，放進生命誌用；每位乘客一個下拉）
+   ・每一類都是下拉：標題列寫著幾件，點一下展開
+   ・不放進筆記本：危機紀錄、拾光的記憶（記憶車廂「列車的變化」）、月界的說明；
+     線索、值勤室紀錄、那位渡守 → 記憶車廂的回憶水晶
+   ===================================================================== */
+const NBX={open:{}};
+const nbOpen=(k,def)=>NBX.open[k]===undefined?!!def:!!NBX.open[k];
+function nbDrop(k,title,n,body,def,note){ const o=nbOpen(k,def);
+ return `<div class="nbd ${o?'open':''}"><button type="button" class="nbd-h" data-nbd="${k}" aria-expanded="${o}"><b>${title}</b><span>${note!=null?note:(n?`${n} 件`:'沒有')}</span><i>${o?'▾':'▸'}</i></button>${o?`<div class="nbd-b">${body||'<p class="nb-empty">現在沒有。</p>'}</div>`:''}</div>`; }
+const nbList=c=>qsCatHTML(c).replace(/^<h4 class="qs-cat">[\s\S]*?<\/h4>/,'');
+const nbOn=c=>c?c.L.filter(x=>x.st==='on').length:0;
+function nbPages(){ QS.go={}; const C=questCats(), F=k=>C.find(c=>c.k===k), G=goalNow(), ch=typeof chapOn==='function'&&chapOn();
+ /* ---- 任務 ---- */
+ const main=F('main'), mn=main?(ch?qsMainNow(main):main):null, kp=main&&main.L.find(x=>/^終章要帶的紀念品與心意/.test(x.t));
+ const daily=F('daily')?{...F('daily'),L:F('daily').L.slice()}:{k:'daily',n:'列車的日常',L:[]};
+ if(typeof shadeOn==='function'&&shadeOn()&&state.voyage&&!(state.voyage.shade||{}).out) daily.L.unshift({t:'暗影航段：按右上角的日月切到月界，安靜地通過',st:'on'});
+ const now=F('now'), chl=ch?qsChapList():null;
+ let p0=`<h3 class="jr-h">任務</h3><button type="button" class="jr-p qs-now qs-btn" data-qgoal="1"><b>現在的目標・點這裡，畫面會指出方向</b>${G?G.t:'自由地旅行吧'}${G&&G.sub?`<br><small>${G.sub}</small>`:''}</button>`;
+ if(mn) p0+=nbDrop('main',mn.n.replace(/^主線・/,'主線　'),nbOn(mn),nbList(mn),true);
+ let p1=`<h3 class="jr-h nb-h2">值勤</h3>`;
+ if(kp){ const hN=typeof heartN==='function'?heartN():0, kN=keepsHave().length, need=endNeed(), have=Math.min(endHave(),need);
+  p1+=nbDrop('end','終章的準備',0,`<ul class="nb-list"><li class="${have>=need?'filed':''}"><span>紀念品與心意：${have}／${need}</span><em>${have>=need?'已經夠了 ✦':'還差 '+(need-have)+' 份'}</em></li></ul><p class="jr-p" style="font-size:14px;line-height:1.7">主角給你的心意 ${hN} 份，加上下車的乘客留下的紀念品 ${kN} 份。<br>出發去寂滅虛空之前，身上的界染度也要在 20 以下。</p>`,true,`${have}／${need}`); }
+ p1+=nbDrop('daily','列車的日常',nbOn(daily),daily.L.length?nbList(daily):'',true);
+ if(now) p1+=nbDrop('now','正在發生的事',nbOn(now),nbList(now),true);
+ if(chl) p1+=nbDrop('chaps','章節進度',0,nbList(chl),false,`${[1,2,3,4,5,6,7].filter(n=>chapDone(n)).length}／7 章`);
+ /* ---- 支線 ---- */
+ const req=F('req'), arc=F('arc'), grow=F('grow'), side=F('side'), deep=F('deep');
+ const bk=(typeof bankOn==='function'&&bankOn(4))?bank():null, bkN=bk?bk.comm.filter(c=>c.st==='on').length:0;
+ const can=c=>!!(c&&c.L.some(x=>x.can));
+ let p2=`<h3 class="jr-h">支線</h3><p class="jr-sub">想做再做，不用全部完成</p>`;
+ p2+=nbDrop('req','乘客的請求',nbOn(req),req?nbList(req):'',can(req),can(req)?`${nbOn(req)} 件・有現在可以做的`:null);
+ p2+=nbDrop('arc','乘客的小故事',nbOn(arc),arc?nbList(arc):'',false);
+ let p3=`<h3 class="jr-h nb-h2">　</h3>`;
+ if(bk) p3+=nbDrop('bank','植物的旅程',bkN,bankNoteSection().replace(/^<h3[^>]*>[\s\S]*?<\/h3>/,''),false);
+ p3+=nbDrop('grow','栽培與收集',nbOn(grow),grow?nbList(grow):'',false);
+ if(side) p3+=nbDrop('side','旅途的小目標',nbOn(side),nbList(side),false);
+ /* ---- 乘客筆記 ---- */
+ const ids=Object.keys(NOTES).filter(id=>state.discoveredLifeforms.includes(id));
+ const who=id=>{ const a=notesOf(id), f=filedOf(id), used=Object.values(f), ps=state.passengers[id]||{}, on=aboard(id), left=a.filter(i=>!used.includes(i)).length;
+  const body=`<p class="nb-st">${on?(atDeck(id)?'在火車尾展望台':'住在'+ZONES[zoneOf(id)].name):ps.left?'已經下車了':'不在車上'}・${STAGE_NAMES[ps.stage||0]}</p>`+(a.length?`<ul class="nb-list">${a.map(i=>{ const fl=used.includes(i), x=NOTES[id].list[i];
+    return `<li class="${fl?'filed':''}"><span>${x.n}</span>${fl?`<em>已整理・${NOTE_SEC[Object.keys(f).find(k=>f[k]===i)]}</em>`:`<button class="nb-x" data-erase="${id}:${i}" aria-label="擦掉這則">擦掉</button>`}</li>`; }).join('')}</ul>`:`<p class="nb-empty">${on?'還沒有筆記。去和牠說說話吧。':'沒有留下筆記。'}</p>`);
+  return nbDrop('w_'+id,PASSENGERS[id].name,0,body,left>0,a.length?`${a.length} 則${left?`・${left} 則還沒整理`:'・都整理好了'}`:'還沒有'); };
+ const W=ids.slice().sort((a,b)=>(aboard(b)?1:0)-(aboard(a)?1:0)), half=Math.ceil(W.length/2);
+ const p4=`<h3 class="jr-h">乘客筆記</h3><p class="jr-sub">聽乘客說話時，點發光的字句就會記在這裡；到記憶典藏車廂的「生命誌」放進對應的欄位</p>`+(W.length?W.slice(0,half).map(who).join(''):'<p class="nb-empty">還沒有遇見任何乘客。</p>');
+ const p5=`<h3 class="jr-h nb-h2">　</h3>`+W.slice(half).map(who).join('');
+ return [p0,p1,p2,p3,p4,p5]; }
+notebookPanel=function(go){ QS.open=null; NBX.open={};
+ const r=journal({cls:'notebook nb2',title:'筆記本',page:go==='notes'?4:0,pages:nbPages,tabs:[['任務',0],['支線',2],['乘客筆記',4]]});
+ const ov=[...document.querySelectorAll('#layer .ov.jr.notebook')].pop();
+ if(ov) ov.addEventListener('click',e=>{ if(ov.noClick&&performance.now()<ov.noClick) return;
+  const d=e.target.closest('[data-nbd]'); if(d){ e.stopPropagation(); const k=d.dataset.nbd; NBX.open[k]=!(d.getAttribute('aria-expanded')==='true'); SFX.tap(); ov.refresh(); return; }
+  const x=e.target.closest('[data-erase]'); if(x){ e.stopPropagation(); const [id,i]=x.dataset.erase.split(':'); state.notes[id]=notesOf(id).filter(v=>v!==+i); save(); ov.refresh(); return; }
+  const g=e.target.closest('[data-qgo]'); if(g){ e.stopPropagation(); const f=QS.go[g.dataset.qgo]; if(f){ SFX.tap(); f(); } return; }
+  if(e.target.closest('[data-qgoal]')){ e.stopPropagation(); closeAll(); setTimeout(goalPoint,260); return; }
+  const q=e.target.closest('[data-qd]'); if(q){ e.stopPropagation(); const k=q.dataset.qd; QS.open=QS.open===k?null:k; SFX.tap(); ov.refresh(); } },true);
+ if(ov) ov.addEventListener('keydown',e=>{ const d=e.target.closest&&e.target.closest('[data-qd]'); if(d&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); d.click(); } });
+ if(typeof act5On==='function'&&act5On()&&state.act5.boarded&&A5.noted()&&!state.act5.nb){ state.act5.nb=true; ACT5P.nbJust=1; save(); }   /* 序章：第一次打開筆記本 */
+ return r; };
+/* 線索、值勤室紀錄：不在筆記本裡，改在記憶車廂的回憶水晶 */
+BOOKS.note.L[1][2]=()=>false; BOOKS.note.L[3][2]=()=>false;
+{ const bn=bookNav; bookNav=function(fam,idx){ const B=BOOKS[fam]; if(B&&B.L.filter(([,,ok])=>!ok||ok()).length<=1) return; return bn.apply(this,arguments); }; }
+function ferryPage(){ const C=questCats().find(c=>c.k==='ferry'); return C?`<h3 class="jr-h">那位渡守</h3><p class="jr-sub">大家記得的那個人</p>`+nbList(Object.assign({},C,{coll:1})):''; }
+{ const mp=memoryPanel; memoryPanel=function(){ const r=mp.apply(this,arguments); setTimeout(()=>{ const ov=document.querySelector('#layer .ov.mems'); if(!ov) return; const hd=ov.querySelector('.fl-head'); if(!hd||hd.querySelector('.mem-clue')) return;
+   const add=(cls,t,ok,f)=>{ if(!ok) return; hd.insertAdjacentHTML('beforeend',`<button type="button" class="btn ghost ${cls}">${t}</button>`); hd.querySelector('.'+cls).onclick=e=>{ e.stopPropagation(); closeAll(); setTimeout(()=>{ f(); setTimeout(()=>document.querySelectorAll('#layer .booknav').forEach(n=>n.remove()),30); },200); }; };
+   add('mem-clue','🔍 線索',state.clues.length>0,()=>clueBook());
+   add('mem-guard','📜 值勤室紀錄',Object.keys(state.storyFlags.guardRead||{}).length>0,()=>guardBook());
+   add('mem-ferry','✦ 那位渡守',!!ferryPage(),()=>journal({cls:'guardbook',title:'那位渡守',pages:[ferryPage(),''],tabs:[['那位渡守',0]]})); },40); return r; }; }
+{ const st=document.createElement('style'); st.textContent=`.ov.jr.nb2 .jr-in.page{overflow-y:auto;scrollbar-width:thin}
+.ov.jr .nbd{margin:8px 0;border-bottom:1px solid rgba(120,90,50,.22)}
+.ov.jr .nbd-h{display:flex;align-items:baseline;gap:10px;width:100%;padding:8px 4px;border:0;background:none;color:#5a3f22;font:inherit;cursor:pointer;text-align:left}
+.ov.jr .nbd-h b{font-size:19px;letter-spacing:.06em;font-weight:normal}.ov.jr .nbd-h span{flex:1;font-size:13px;opacity:.7}.ov.jr .nbd-h i{font-style:normal;opacity:.6;font-size:14px}
+.ov.jr .nbd-h:hover b{color:#2e2418}.ov.jr .nbd.open .nbd-h{color:#2e2418}
+@media (max-width:600px){ .ov.jr .nbd-h b{font-size:16px;letter-spacing:.02em} .ov.jr .nbd-h span{white-space:nowrap;font-size:12px} }
+.ov.jr .nbd-b{padding:0 2px 8px}.ov.jr .nbd-b .nb-list{margin-top:0}.ov.jr .nb-h2{visibility:hidden}`; document.head.appendChild(st); }
 
 function boot(){ try{ new Image().src=INTRO_BG; }catch(e){} try{ normalizeState(); }catch(e){ gameErr(e); } try{ render(); }catch(e){ gameErr(e); } try{ showMain(); }catch(e){ gameErr(e); } }
 boot();
