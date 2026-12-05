@@ -30,4 +30,17 @@ with sync_playwright() as p:
     ev("closeAll();state.crisis.stage='W4';state.crisis.intel=3;save();crPanel()"); pg.wait_for_timeout(600)
     t=ev("document.querySelector('.crov').innerText"); ok('C5 broken out: says it already happened, lists the useful ones with what they do', '已經發生了' in t and '有用的做法' in t and '就這樣應對' in t, t[:400])
     ev("closeAll();state.crisis=null;save()")
+    # 駕駛室：A／D 轉身
+    ev("closeAll();state.currentPhase='docked';state.voyage=null;state.currentCarriage='cab';state.cview=0;save();render()"); pg.wait_for_timeout(800); ev("closeAll()")
+    pg.keyboard.press('d'); pg.wait_for_timeout(900); v1=ev("state.cview"); pg.keyboard.press('a'); pg.wait_for_timeout(900)
+    ok('D1 A/D turn around in the cab too', v1==1 and ev("state.cview")==0, [v1,ev("state.cview")])
+    # 到站後碰晶盤：先問曦淵，才出現列車狀態
+    ev("state.act5={boarded:true,done:true,said:{}};state.act6={woke:true,started:true,resolved:true,said:{after:1,taint:1,id:1,mind:1,calmed:1,burst:1},done:false};state.carPol={habitat:20};state.materials={mosslight:2};save();render()"); pg.wait_for_timeout(1500)
+    ev("hsClick('cab-disc',document.querySelector('[data-hs=\"cab-disc\"]')||document.body)"); pg.wait_for_timeout(700)
+    print('DBG',ev("[act6On(),act6CrDirect(),(document.querySelector('#layer .dlg')||{innerText:''}).innerText.slice(0,80)]"))
+    ok('E1 touching the disc after arriving: you ask 曦淵 first (no sudden window)', ev("!!document.querySelector('#layer .dlg')") and not ev("!!document.querySelector('#layer .crov')"))
+    for _ in range(8):
+        if ev("!!document.querySelector('#layer .dlg')"): ev("document.querySelector('#layer .dlg').click()"); pg.wait_for_timeout(300)
+    pg.wait_for_timeout(600); ok('E2 then the status window, with a line saying what it is', ev("!!document.querySelector('#layer .crov')") and '需要照顧' in ev("document.querySelector('.crov').innerText"), ev("[...document.querySelectorAll('#layer > *')].map(e=>e.className+':'+e.innerText.slice(0,60))"))
+    ev("closeAll();state.act6.done=true;state.carPol={};save()")
     print('SUMMARY',sum(1 for r in R if r[1]),'/',len(R)); b.close()
