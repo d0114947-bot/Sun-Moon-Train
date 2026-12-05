@@ -10293,6 +10293,21 @@ const SI3D=(()=>{
    for(let i=0;i<n;i++){ const a=rnd()*6.2832, r=D.R+(rnd()-.5)*44, s=i<36?8+rnd()*8:1.5+rnd()*5; o.position.set(Math.cos(a)*r,Math.sin(a)*r,(rnd()-.5)*18); o.rotation.set(rnd()*6,rnd()*6,rnd()*6); o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i,o.matrix); if(i<36) bigs.push([o.position.clone(),s*1.05]); }
    spin.add(im); const dust=[]; for(let i=0;i<500;i++){ const a=rnd()*6.2832, r=D.R+(rnd()-.5)*70; dust.push(Math.cos(a)*r,Math.sin(a)*r,(rnd()-.5)*26); } spin.add(K.pts(TH,GT,dust,null,1.8,.55,0xd9c8ff));
    LSX.dspin=spin; LSX.dgrp=grp; LSX.bigs=bigs; LSX.ballI=K.balls.length; bigs.forEach(()=>K.balls.push([0,0,0,1])); K.ring({c:[D.x,D.y,D.z],f:[f.x,f.y,f.z],R:D.R,r:0,col:false}); LSX.dring=K.rings.length-1; }
+  /* ===== 地景延伸：星鯨的歸路——骨頭從骨架的頭那邊，一塊一塊漂向遠方的浮島；盡頭是一副很小的骨架 ===== */
+  { const hd=V(LSWH.b[0]+36,LSWH.b[1]-4,LSWH.b[2]+14), CI=nearestIsl(-200,3400), ct=topOf(CI,0,0), C=V(ct[0],ct[1]+46,ct[2]);
+   const path=new TH.CatmullRomCurve3([hd.clone().add(V(30,10,40)),hd.clone().lerp(C,.25).add(V(-180,60,0)),hd.clone().lerp(C,.55).add(V(140,30,0)),hd.clone().lerp(C,.82).add(V(-60,20,0)),C.clone().add(V(0,0,-70))]);
+   const boneM2=MK.mat('bone',{color:new TH.Color(.92,.95,1.05),ns:1.5,emissive:new TH.Color(.3,.38,.62),emissiveIntensity:.5}), gs=[], GL=[];
+   for(let i=0;i<16;i++){ const s=.04+i/15*.9, p=path.getPointAt(s), k=1-.55*s, g=MK.scaleUV(new TH.SphereGeometry(4.6*k,12,9),3,2); g.scale(1.2,.75,1.5); g.rotateY(i*.7); g.rotateX(i*.4); g.translate(p.x,p.y,p.z); gs.push(g);
+    const gw=K.glow(TH,GT,[.75,.86,1],70*k+45,.45); gw.position.copy(p); root.add(gw); GL.push(gw); }
+   /* 小鯨：短短的脊椎＋五圈肋骨，從中間穿過去 */
+   const dir=path.getTangentAt(1), sp2=new TH.CatmullRomCurve3([C.clone().addScaledVector(dir,-30),C.clone().add(V(0,4,0)),C.clone().addScaledVector(dir,26)]), side=V(-dir.z,0,dir.x).normalize(), up=new TH.Vector3().crossVectors(side,dir).normalize();
+   for(let i=0;i<14;i++){ const s=i/13, p=sp2.getPointAt(s), g=MK.scaleUV(new TH.SphereGeometry(2.2*(.6+.4*Math.sin(Math.PI*s)),10,8),2,2); g.translate(p.x,p.y,p.z); gs.push(g); }
+   for(let r=0;r<5;r++){ const s=.25+r*.12, S0=sp2.getPointAt(s), Rr=9+4*Math.sin(Math.PI*s), Cc=S0.clone().addScaledVector(up,-Rr*.85);
+    for(const sg of [-1,1]){ const pts=[]; for(let k=0;k<=10;k++){ const q=k/10, ph=Math.PI/2+sg*q*Math.PI*.62; pts.push(Cc.clone().addScaledVector(side,Math.cos(ph)*Rr).addScaledVector(up,Math.sin(ph)*Rr*.95)); } gs.push(TUBE(new TH.CatmullRomCurve3(pts),14,.7,5,false)); } }
+   const cs=MK.scaleUV(new TH.SphereGeometry(1,16,12),3,2); cs.scale(6,4.5,9); cs.applyQuaternion(new TH.Quaternion().setFromUnitVectors(V(0,0,1),dir)); const hp=sp2.getPointAt(1).addScaledVector(dir,6); cs.translate(hp.x,hp.y,hp.z); gs.push(cs);
+   root.add(new TH.Mesh(K.merge(TH,gs),boneM2)); const cg=K.glow(TH,GT,[.75,.85,1],70,.25); cg.position.copy(C); root.add(cg);
+   const mid=sp2.getPointAt(.5); K.ring({c:[mid.x,mid.y-4,mid.z],f:[dir.x,dir.y,dir.z],R:10,r:0,col:false});
+   LSX.far={C,ring:K.rings.length-1,GL,cg,boneM:boneM2}; }
   /* ===== 遠景：帶著環的大行星（到不了） ===== */
   { const pg=new TH.Group(); pg.position.set(-7000,2600,11000); root.add(pg);
    const pm=new TH.Mesh(new TH.SphereGeometry(1500,48,32),new TH.MeshStandardMaterial({color:new TH.Color(.55,.42,.62),roughness:1,fog:false,emissive:new TH.Color(.08,.05,.12),emissiveIntensity:1})); pg.add(pm);
@@ -10310,6 +10325,9 @@ const SI3D=(()=>{
   /* 碎石環：慢慢公轉；大塊的碰撞跟著轉 */
   X.dspin.rotation.z+=dt*.018; X.dspin.updateMatrixWorld(true); const v=new T3.Vector3(); X.bigs.forEach((b,i)=>{ v.copy(b[0]).applyMatrix4(X.dspin.matrixWorld); const q=K.balls[X.ballI+i]; q[0]=v.x; q[1]=v.y; q[2]=v.z; q[3]=b[1]; });
   const dr=K.rings[X.dring]; if(dr.pass){ dr.pass=0; try{ SFX.tone(659,0,1.2,'sine',.03); SFX.tone(988,.12,1,'sine',.015); }catch(e){} }
+  /* 星鯨的歸路：骨頭的光一顆一顆往遠方流；從小鯨的肋骨中間穿過去（一次性） */
+  if(X.far){ const F=X.far, sf=!!f.ls_si_far; F.GL.forEach((g,i)=>{ const w=.5+.5*Math.sin(T*1.2-i*.55); g.material.opacity=(sf?.25:.38)+(sf?.12:.4)*w*w; }); F.cg.material.opacity=sf?.4+.1*Math.sin(T):.18+.12*Math.sin(T*1.5); F.boneM.emissiveIntensity=(sf?.8:.45)+moon*.3;
+   const fr=K.rings[F.ring]; if(fr&&fr.pass){ fr.pass=0; try{ SFX.tone(392,0,2,'sine',.03); SFX.tone(587,.3,1.6,'sine',.018); SFX.tone(784,.6,1.4,'sine',.01); }catch(e){} if(!sf&&!bk) K.done('ls_si_far','在星河浮島，跟著星鯨骨架漂走的骨頭一路飛到很遠的浮島。那裡漂著一副很小的骨架——是一隻小鯨。骨頭一直往這裡漂，是要回來陪牠。','……原來牠不是在漂走。牠是要回到小鯨身邊。'); } }
   const ih=K.inside(X.shell,P.x,P.y,P.z,.05,.95); X.shell.pin=ih; K.enter('shell',ih,()=>{ SFX.tone(330,0,2,'sine',.025); SFX.tone(495,.3,1.6,'sine',.014); });
   /* 第一段：從尾巴那頭一路穿到頭那頭（哪個方向都可以） */
   const cs=lsInCage(); if(cs>=0){ if(cs<.33) X.cA=1; if(cs>.67) X.cB=1; } else if(!X.inC){ /* 沒在通道裡：保留紀錄，出去再回來也算 */ }
@@ -10328,6 +10346,7 @@ const SI3D=(()=>{
   if(id==='out-river') return {p:riverPt(0,14,40),reach:60};
   if(id==='out-sola') return {p:riverPt(0,9,16),reach:24};
   if(id==='out-drift'){ const I=nearestIsl(700,1600); return {p:[I.x+I.r*.8,I.y+I.bob+2,I.z],reach:24}; }
+  if(id==='out-far-si'){ const I=byDist[byDist.length-1]; return {p:topOf(I,0,0),reach:40}; }   /* 星河盡頭的浮島（最遠的一座） */
   if(id.startsWith('out-comp')){ const s=Math.sin(P.yaw), c=Math.cos(P.yaw); return {p:[P.x-c*8-s*2,P.y+1.2,P.z+s*8-c*2],reach:11,follow:true}; }
   if(id.startsWith('out-hid')){ const H=typeof hiddenNow==='function'&&hiddenNow(), hid=H&&H.id;
    if(hid==='si_pool'){ const f=L.fall[0]; return {p:[f[0],f[1]+2,f[2]],reach:20}; }
@@ -10335,13 +10354,15 @@ const SI3D=(()=>{
    if(hid==='si_song') return {p:onMain(-40,10,60),reach:20};
    if(hid==='si_sprout'){ const c=L.cry[12]||L.cry[0]; return {p:[c[0],c[1]+3,c[2]],reach:18}; }
    if(hid==='si_back'){ const c=L.cry[30]||L.cry[0]; return {p:[c[0]+6,c[1]+3,c[2]+6],reach:18}; }
-   if(hid==='si_ruin'){ const I=byDist[2]; return {p:topOf(I,0,0),reach:20}; } }
+   if(hid==='si_ruin'){ const I=byDist[2]; return {p:topOf(I,0,0),reach:20}; }
+   if(hid==='si_far'){ const I=nearestIsl(-106,5119); return {p:topOf(I,I.r*.3,0),reach:26}; } }
   if(id.startsWith('out-hero')){   /* 第二章：浮島下方雲海裡的巨大影子——找列車附近一塊上面沒有浮島的空處，在低處游 */
    if(!anchor.wh){ let best=null; for(let k=0;k<60&&!best;k++){ const a=k*2.4, r=140+k*9, x=t[0]+Math.cos(a)*r, z=t[2]+Math.sin(a)*r; if(ISL.every(I=>Math.hypot(I.x-x,I.z-z)>I.r*1.6+70)) best=[x,z]; }
     best=best||[t[0]+260,t[2]-260]; anchor.wh=[best[0],Math.max(BD[2]+45,t[1]-90),best[1]]; }
    return {p:anchor.wh,reach:60}; }
   /* 其他（採集點、在車外的乘客……）：依原本畫面上的位置，分配到附近的浮島上 */
-  const a=h.at||{x:50,y:50}, n=Math.min(8,byDist.length), I=byDist[Math.abs(Math.floor(a.x*31+a.y*17))%n];
+  const fm=/^out-(f|wild)(\d)-si$/.exec(id);
+  const a=h.at||{x:50,y:50}, n=Math.min(8,byDist.length), I=fm?byDist[(fm[1]==='f'?+fm[2]*2+1:+fm[2]*2)%n]:byDist[Math.abs(Math.floor(a.x*31+a.y*17))%n];
   return {p:topOf(I,(a.x-50)/50*I.r*.45,(a.y-50)/50*I.r*.45),reach:16}; }
  function refresh(){ if(typeof hsList!=='function') return; const list=hsList('out:'+LOC).filter(h=>!h.readout);
   const ids=new Set(list.map(h=>h.id));
@@ -12178,7 +12199,8 @@ const TRS3D=(()=>{
    if(hid==='ts_dim') return {p:[420,12,-420],reach:24}; }
   if(id.startsWith('out-hero')) return {p:wPt(4,0,44,-10),reach:40};   /* 第六章：停住的浪尖上的冰霧 */
   if(id.startsWith('out-wild')){ const k=+id.charAt(8), R=[[-52,140],[268,-262],[46,-476]][k]||[0,0]; return {p:[R[0],floorH(R[0],R[1])+3.5,R[1]],reach:22}; }   /* 長成的植物：長在海底的珊瑚礁上（要潛下去） */
-  const a=h.at||{x:50,y:50}, i=Math.abs(Math.floor(a.x*31+a.y*17))%WAVES.length, w=WAVES[i];
+  const fm=/^out-f(\d)-trs$/.exec(id);   /* 採集點：每一個分到不同的浪旁邊 */
+  const a=h.at||{x:50,y:50}, i=fm?(+fm[1]*2+1)%WAVES.length:Math.abs(Math.floor(a.x*31+a.y*17))%WAVES.length, w=WAVES[i];
   return {p:[w.x+(a.x-50)*1.6,6,w.z+50+(a.y-50)*.8],reach:18}; }
  function refresh(){ if(typeof hsList!=='function') return; const list=hsList('out:'+LOC).filter(h=>!h.readout), ids=new Set(list.map(h=>h.id));
   marks=marks.filter(m=>{ if(ids.has(m.id)) return true; if(m.obj) scene.remove(m.obj); if(m.lb) m.lb.remove(); return false; });
@@ -12962,6 +12984,7 @@ const BC3D=(()=>{
    if(hid==='bc_dim') return {p:[-300,40,-150],reach:26}; }
   if(id.startsWith('out-wild')){ const k=+id.charAt(8), R=[[CW-1.5,1.4,190],[DESK_C[0]-8,DESK_C[1]+1.4,DESK_C[2]-6],[TW[0].c[0],TW[0].c[1]-5,TW[0].c[2]]][k]||[0,2,0]; return {p:R,reach:20}; }
   /* 其他（採集點……）：散在長廊的地板上，依原本畫面上的位置排 */
+  const fm=/^out-f(\d)-bc$/.exec(id); if(fm){ const k=+fm[1]; return {p:[k%2?16:-16,1.6,200-k*240],reach:18}; }   /* 採集點：沿著長廊分開，左右交錯 */
   const a=h.at||{x:50,y:50}; return {p:[(a.x-50)*.12,1.6,250-a.x*6-(a.y-50)*.8],reach:18}; }
  function refresh(){ if(typeof hsList!=='function') return; const list=hsList('out:'+LOC).filter(h=>!h.readout), ids=new Set(list.map(h=>h.id));
   marks=marks.filter(m=>{ if(ids.has(m.id)) return true; if(m.obj) scene.remove(m.obj); if(m.lb) m.lb.remove(); return false; });
@@ -16163,6 +16186,9 @@ SEEDQ.c.goal[1]='前往時隙之海，下車跟著燈塔的光飛'; SEEDQ.c.sub[
  ['a',[['self','窗外的瀑布……水是往上流的。'],['self','瀑布的最上面，好像有一道光。……下車，飛上去看看吧。']]],
  ['c',[['self','海浪停在半空中，又落下來。燈塔的光一圈一圈掃過海面。'],['self','……下車，跟著燈塔的光飛看看吧。']]]].forEach(([k,L])=>{ const h=HSDEF.find(x=>x.id==='sq-win-'+k); if(!h) return; const a0=h.act;
  h.act=function(){ if(!sq(k)) return a0.apply(this,arguments); dialogueScript(L,()=>render()); }; });
+HSDEF.push({id:'out-far-si',scene:'out:starIslands',name:'星河盡頭的浮島',at:{x:92,y:16},layer:1,hint:()=>'星河最遠的那一座浮島。從列車旁邊看，只是一個很小的光點。'+((state.storyFlags||{}).ls_si_far?'……那條骨頭漂走的方向，原來是往這邊。':'星鯨骨架的頭那邊，有幾塊骨頭，正一塊一塊往這個方向漂。')});
+HIDDEN.starIslands.push({id:'si_far',cond:()=>true,hint:'飛到最遠的那幾座浮島',name:'把月光留到天亮的石頭',at:{x:84,y:20},text:'最遠的那幾座浮島上，有一塊磨得很亮的白石頭。星河的光照上去，它會把光留住，很久很久才放掉。石頭底下，壓著一小撮發亮的星塵和一顆種子。',give:[['stardust',3],['sd:glowcap',1]]});
+HID_ALL.push(HIDDEN.starIslands[HIDDEN.starIslands.length-1]);
 HSDEF.push({id:'out-sqb-bc',scene:'out:boundlessCorridor',name:'長廊盡頭的門',at:{x:52,y:30},layer:2,track:false,imp:()=>true,
  show:()=>state.currentLocation==='boundlessCorridor'&&sq('b')===1&&!seedOpen('seed_ancient_b'),
  act:()=>{ if(!(sq('b')===1&&!seedOpen('seed_ancient_b'))) return;
@@ -16332,7 +16358,7 @@ chapSteps=function(n){ const C=CHAP[n-1], S=state.chap||{said:{},arr:{},heart:{}
   if(n===1){ out.push({k:'engr',loc:'dawnForest',t:'在火車尾展望台，拓下老樹的刻紋',sub:here==='dawnForest'?'展望台地板上的刻紋':'回到晨曦森林停靠時，到展望台的地板',done:ENGR_OK('dawnForest')}); out.push({k:'rub',t:'到記憶車廂的刻紋拓本，對照牆上的字',sub:'記憶典藏車廂・刻紋拓本',done:!!S.rub1}); }
   if(n===2) out.push({k:'const',t:'在星座盤上連起「星鯨座」',sub:'星月觀測車廂的星座盤；星鯨座在月界的天空',done:constDone('whale')});
   if(n===3){ out.push({k:'care',t:'把帷幔區調到海葵龍覺得舒服',sub:'棲息車廂・帷幔區',done:careOk('sirenora')}); out.push({k:'lamp',t:'在休息處，為牠點一盞歸宿之燈',sub:'棲息車廂・休息處',done:!!S.lamp3}); }
-  if(n===4) out.push({k:'bloom',t:'讓一株晨光的植物開花（晨曦蕨也可以）',sub:'溫室的培養艙；晨光植物要在日界照晨光',done:dawnBloom()});
+  if(n===4) out.push({k:'bloom',t:'讓一株晨光的植物開花（晨曦蕨也可以）',sub:'溫室的培育艙；種下之後，要等一兩趟旅程才會開。晨光植物要在日界照晨光',done:dawnBloom()});
   if(n===6){ out.push({k:'engr',loc:'timeriftSea',t:'在火車尾展望台，拓下時隙之海的刻紋',sub:here==='timeriftSea'?'展望台地板上的刻紋':'停在時隙之海的時候，到展望台的地板',done:ENGR_OK('timeriftSea')}); out.push({k:'rub',t:'到刻紋拓本，把兩半的刻紋放在一起',sub:'記憶典藏車廂・刻紋拓本',done:!!S.rub6}); }
  }
  if(C.seed){ const k=C.seed, st=Math.min(Math.max(sq(k),1),2), cw=k==='c'&&state.seedQ&&state.seedQ.cOn; out.push({k:'seed',t:cw?'等日月交疊的那一刻，切換一次日月':SEEDQ[k].goal[st],sub:cw?'航行中會出現日月交疊；按右上角的日月（V）':SEEDQ[k].sub[st],done:seedOpen(SEEDQ[k].id)}); }
@@ -17358,6 +17384,8 @@ const LATE_PAX=['porcel','tidemane','pulsewyrm','rivertrunk','bloomeel','voidroo
    ・存檔另外放在 state.req2；原本的請求不動
    ===================================================================== */
 const REQ2={
+ moonwyrm:{loc:'starIslands',spot:'out-far-si',give:[['stardust',3],['sd:stardaisy',1]],ask:['……星河浮島最遠的那一座島，沒有誰去過。','我小時候，從月亮上看過那裡。島上的石頭，會把月光留到天亮。','帶我下車，飛到星河盡頭的那座浮島，好嗎？'],
+  done:[['moonwyrm','（月珀白龍停在浮島的最邊緣，琥珀色的鱗片映著遠方的星河。）'],['moonwyrm','……從這裡看回去，列車好小。'],['moonwyrm','原來我一直想看的，不是這座島。是從這裡，回頭看見你們的燈。']]},
  sola:{loc:'starIslands',spot:'out-river',give:[['stardust',3],['sd:stardaisy',1]],ask:['……我想去星河裡游一次。不是從列車上看，是真的，游進去。','浮島下面那條星河，流得最慢的地方。','下次停在星河浮島，帶我下車，飛到星河那裡，好嗎？'],
   done:[['sola','（小星靈一頭栽進星河裡，濺起一大片細細的光。）'],['sola','……冷冷的、亮亮的。跟我想的一模一樣！'],['sola','我記住了。以後我的島，就要蓋在這條河旁邊。']]},
  frost:{loc:'starIslands',spot:'out-crystal',give:[['stardust',2],['sd:urchin',1]],ask:['浮島上有一塊漂著的晶體。……聽說，它跟冰原的冰，是同一種冷。','我想摸摸看。','停在星河浮島的時候，帶我去那塊晶體旁邊。'],
