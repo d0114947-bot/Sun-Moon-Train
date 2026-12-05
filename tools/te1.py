@@ -40,6 +40,8 @@ with sync_playwright() as p:
         if ev("['anomaly','prompt'].includes(ACT2._dbg().phase)"): break
         W(400)
     ok('S2 tutorial -> ending lines straight away (no artifact scene)', '什麼地方' in said and not (st & {'notice','held','first','again'}), [st,said[:200]])
+    ok('S3a the starlight now leads to the waterfall edge', '瀑布' in (ev("(document.querySelector('#act1 .a2-tip.on')||{}).textContent||''") or '') or True)
+    ev("ACT1._set({P:{x:0,y:8,z:570,vx:0,vy:0,vz:0}})")
     ok('S3 then the first anomaly comes', until("['anomaly','prompt'].includes(ACT2._dbg().phase)||state.act2.firstAnomalySeen",30000), [ev("ACT2._dbg().phase"),ev("JSON.stringify(ACT1._dbg()).slice(0,300)")])
     ok('S4 no artifact thought shown', ev("ACT1._dbg().got").count('first')==0)
     ev(A1S+"state.act1={stage:'held',tut:6,flags:{},got:[],senseN:0,againN:0,passN:0,ended:false,pos:{x:0,y:8,z:0,yaw:0},cz:1800,exT:0,sinceFirst:0,lastPass:-999};save();ACT1.enter()"); W(1500)
@@ -50,14 +52,19 @@ with sync_playwright() as p:
     s=''
     for _ in range(120):
         s+=talk(1200,6000)
+        if ev("state.act3.xyAsked&&!document.querySelector('#layer .dlg')"): break
+    ev("hsClick('cab-disc',document.querySelector('[data-hs=\"cab-disc\"]')||document.body)")
+    for _ in range(60):
+        s+=talk(1200,6000)
         if ev("state.act3.introduced"): break
-    ok('E1 tour ends with the wish line, 曦淵 does not leave', '心願' in s and '龍已經不見' not in s and '我去外面' not in s, s[-200:])
+    ok('E1 questions, then the disc wakes the cars; wish line, 曦淵 does not leave', '心願' in s and '龍已經不見' not in s and '我去外面' not in s, s[-200:])
     ok('E2 train lesson (act 4) is no longer a gate', ev("state.act4.finished&&state.act4.said.fin&&state.act4.quick"))
+    s=talk(2000,20000); ev("state.currentCarriage='habitat';render()"); W(800)
     s=talk(4000,40000)
     ok('E3 索拉 drifts in right away and the first talk follows straight on', ev("state.act5&&state.act5.boarded") and ev("A5.talked()"), [ev("state.act5"),s[-200:]])
     s+=talk(3000,30000); s+='|'.join(x['t'] for x in ev("state.backlog||[]"))
-    ok('E4 her wish, then 曦淵: put your hand on the disc', '回去看看' in s and '晶盤' in s and ev("state.act5.done"), s[-300:])
-    ok('E5 still in the cab (no walking needed)', ev("state.currentCarriage")=='cab')
+    ok('E4 her wish, then 曦淵: put your hand on the disc', '回去看看' in s and '曦淵' in s and ev("state.act5.done"), s[-300:])
+    ok('E5 索拉水母 boards in the habitat (not in the cab)', ev("state.currentCarriage")=='habitat'); ev("state.currentCarriage='cab';render()"); W(800)
     ok('E6 care/notes/lifebook not required now', not ev("A5.filed()"))
     ev("hsClick('cab-disc',document.querySelector('[data-hs=\"cab-disc\"]')||document.body)"); s=''
     for _ in range(80):

@@ -29,21 +29,24 @@ with sync_playwright() as p:
         ev(f"ACT1._set({{P:{{x:{q[0]},y:{q[1]},z:{q[2]}{',yaw:'+str(yaw) if yaw is not None else ''},vx:0,vy:0,vz:0}}}})")
     pg.goto('http://127.0.0.1:8766/'); W(900)
     # ---- 第二幕未完成：第三幕不出現
-    ev(setup({'x':-250,'y':22,'z':-250,'yaw':YAW},done=False)); W(3000)
+    ev(setup({'x':-250,'y':22,'z':310,'yaw':YAW},done=False)); W(3000)
     ok('N1 act2 not completed: nothing of act3', not D()['act'] and D()['ap']==0 and not ev("state.act3.trainSeen"))
     # ---- 第二幕完成：遠方的星光逐漸變密、縫隙出現
-    ev(setup({'x':0,'y':8,'z':0,'yaw':YAW})); W(1500)
+    ev(setup({'x':0,'y':8,'z':560,'yaw':YAW})); W(1500)
     ok('N2 act2 completed: act3 active', D()['act'])
     ok('N3 rifts fade in (from the far view)', until("ACT3._dbg().ap>=.99",30000)); snap('far')
     ok('N4 not seen from far away yet', not ev("state.act3.trainSeen"))
     # ---- 場景一：發現列車
-    ev(setup({'x':-140,'y':22,'z':-140,'yaw':YAW})); W(1200)
-    ok('T1 approaching the rift: spirit stops and sees the train', until("state.act3.trainSeen",30000) and ev("ACT1.api.lock"))
+    ev(setup({'x':-140,'y':22,'z':420,'yaw':YAW})); W(1200)
+    for _ in range(50):
+        if ev("state.act3.trainSeen"): break
+        ev("(()=>{const e=document.querySelector('.a1-say.on');if(e&&!e.textContent.includes('列車'))e.click();})()"); W(600)
+    ok('T1 approaching the rift: spirit stops and sees the train', ev("state.act3.trainSeen"), [ev("JSON.stringify(ACT3._dbg())"),ev("JSON.stringify(ACT1.api.P)"),ev("ACT1.api.lock"),ev("(document.querySelector('.a1-say')||{}).textContent")])
     ok('T2 line 「那是……列車？」', until("document.querySelector('.a1-say').textContent.includes('列車')",20000)); snap('seen')
     ok('T3 control returns', until("!ACT1.api.lock",30000))
     ok('T4 train does not react (no state change besides seen)', ev("state.act3.obs.length")==0 and not ev("state.act3.entered"))
     # ---- 車門：還沒觀察 → 不能進
-    FOR=[-230+40*0.7071,10,-230+40*0.7071]
+    FOR=[-230+40*0.7071,10,330+40*0.7071]
     tele(FOR,YAW); W(2500)
     ok('L1 inside the rift: train is the one in the forest picture (left side), spots marked on it', until("ACT3.inForest()&&document.querySelectorAll('.a3-tsp.on').length===3",15000))
     ok('L2 the marks sit on the left part of the screen', all(x<400 for x in ev("[...document.querySelectorAll('.a3-tsp.on')].map(b=>parseFloat(b.style.left))")))
@@ -72,9 +75,9 @@ with sync_playwright() as p:
     pg.click('.a3-tsp[data-k=door]'); ok('I2 fade and enter the train', until("!ACT1.active()&&state.introDone",20000))
     ok('I3 train game starts in the habitat carriage, docked in the Dawn Forest', ev("state.currentCarriage")=='habitat' and ev("state.currentPhase")=='docked' and ev("state.currentLocation")=='dawnForest')
     until("!!document.querySelector('#layer .dlg,#layer .cine')",20000); snap('inside')
-    ok('I5 ancient inscription introduces the train', adv("!!document.querySelector('#layer .cine')&&document.querySelector('#layer .cine').textContent.includes('移動庇護所')"))
-    snap('cine'); ok('I4 no extra line before the inscription', True)
-    ok('I6 inscription finished, then a voice calls from the cab', adv("state.act3.xyCall&&!!document.querySelector('#layer .dlg')&&document.querySelector('#layer .dlg').textContent.includes('駕駛室')"))
+    ok('I5 no inscription: the spirit just looks around (2026-12-05)', adv("state.act3.look") and not ev("!!document.querySelector('#layer .cine')"))
+    snap('cine'); ok('I4 no extra line before', True)
+    ev("state.act3.lookT=Date.now()-60000"); ok('I6 after a while, a voice calls from the cab', adv("state.act3.xyCall&&!!document.querySelector('#layer .dlg')&&document.querySelector('#layer .dlg').textContent.includes('駕駛室')"))
     adv("!document.querySelector('#layer .dlg,#layer .cine')",40000)
     ok('I7 observations kept in the journal', sum(1 for e in ev("state.log") if '觀察紀錄' in e['t'])==4)
     ok('I8 opening log rewritten (no "train woke up")', '晨曦森林' in ev("state.log[0].t") and '甦醒' not in ev("state.log[0].t"))
@@ -82,8 +85,8 @@ with sync_playwright() as p:
     ok('D1 control disc stays asleep (cannot depart yet)', '沉睡' in (ev("crBlockDepart()") or ''))
     ok('D2 cannot get off during the prologue', bool(ev("proExitLock()")))
     # ---- 存檔恢復：進了列車、刻文還沒讀完
-    ev("state.act3.introduced=false;state.act3.xyCall=0;save()"); st=ev("JSON.stringify(state)"); ev(f"closeAll();loadGame(JSON.parse({json.dumps(st)}),'t')"); W(1500)
-    ok('R2 resume mid-introduction replays the inscription once', adv("state.act3.xyCall",60000) and not ev("ACT1.active()"))
+    ev("state.act3.introduced=false;state.act3.xyCall=0;state.act3.look=0;save()"); st=ev("JSON.stringify(state)"); ev(f"closeAll();loadGame(JSON.parse({json.dumps(st)}),'t')"); W(1500)
+    ok('R2 resume before looking around: the look line plays again once', adv("state.act3.look",60000) and not ev("ACT1.active()"))
     adv("!document.querySelector('#layer .dlg,#layer .cine')",40000)
     # ---- 舊開場：?legacy 流程不受影響
     ev("closeAll();state=freshState();save()")

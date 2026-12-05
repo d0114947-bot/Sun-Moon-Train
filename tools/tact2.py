@@ -25,10 +25,12 @@ with sync_playwright() as p:
     pressV=lambda: pg.keyboard.press('v')
     # ---- 秘器劇情結束後：不用飛去哪裡，停一下，第一次異常就在原地發生
     ev(setup({'x':300,'y':6,'z':300,'yaw':0})); W(800)
-    ok('G1 no 瀑布 guidance tip', '瀑布' not in (ev("(document.querySelector('#act1 .a1-tip.on,#act1 .a2-tip.on')||{}).textContent||''") or ''))
+    W(2500); ok('G1 guidance tip: follow the starlight to the waterfall edge', '瀑布的邊緣' in (ev("(document.querySelector('#act1 .a1-tip.on,#act1 .a2-tip.on')||{}).textContent||''") or ''))
+    ok('G2 starlight path is drawn', until("ACT2._dbg().pts>0",8000)); W(2000); ok('G2b nothing happens away from the edge', D()['phase']=='')
     ok('G3 switch button hidden before first anomaly', not ev("document.querySelector('.a2-moon').classList.contains('show')"))
     pressV(); W(300); ok('G4 V does nothing before the first switch', ev("state.world.dimension")=='unresolved')
-    ok('A1 the anomaly happens right where the spirit is', until("ACT2._dbg().phase==='anomaly'",40000), D()); snap('glimpse')
+    ev("ACT1._set({P:{x:0,y:8,z:570,vx:0,vy:0,vz:0}})")
+    ok('A1 the anomaly happens at the waterfall edge', until("ACT2._dbg().phase==='anomaly'",40000), D()); snap('glimpse')
     ok('A2 controls locked during anomaly', ev("ACT1.api.lock"))
     ok('A3 spirit lines', until("document.querySelector('.a1-say').textContent.includes('另一個地方')",30000))
     ok('A4 then prompt: moon button appears with V hint', until("ACT2._dbg().phase==='prompt'",40000) and ev("document.querySelector('.a2-moon').classList.contains('show')") and 'V' in ev("document.querySelector('.a2-tip').textContent"))
@@ -58,6 +60,7 @@ with sync_playwright() as p:
     ok('S8 artifact unchanged by switching', ev("state.act1.got.length")==4 and ev("state.act1.senseN")==3)
     # ---- 回到原本狀態：月界效果完全不殘留（逐像素）
     until("!ACT1.api.saying()",20000); W(2500)   # 穿越水幕的光影也已結束
+    ev("ACT1._set({P:{x:0,y:5,z:0,yaw:Math.PI,vx:0,vy:0,vz:0}});state.act2.completed=false"); W(2500)   # 這一項只看第二幕的月界效果：先把第三幕（碎片在瀑布邊）關掉
     print('S9PRE',ev("JSON.stringify(ACT2._dbg())"))
     ev("window.ACT1_FREEZE=Math.round(ACT1.api.T+60)"); W(2500); h1=ev("document.querySelector('.a1-cv').toDataURL()")
     snapP=ev("JSON.stringify({P:ACT1.api.P,cam:ACT1.api.cam,spr:ACT1.api.spr})")

@@ -421,8 +421,8 @@ body.taint-heavy::after{box-shadow:inset 0 0 220px 60px rgba(82,62,112,.5);anima
 .memview .slip::before{content:'';position:absolute;left:10px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#c8a85e;box-shadow:0 0 0 2px rgba(200,168,94,.3)}
 /* 目標：畫面上的箭頭 */
 .garr{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;animation:garrIn .3s ease-out}
-.garr svg{width:44px;height:52px;filter:drop-shadow(0 0 8px rgba(255,217,138,.9)) drop-shadow(0 2px 2px rgba(0,0,0,.6));animation:garrBob 1s ease-in-out infinite}
-.garr span{max-width:62vw;padding:3px 10px;border-radius:999px;background:rgba(8,10,26,.78);color:#ffe9b0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(255,217,138,.5)}
+.garr svg{width:50px;height:69px;filter:drop-shadow(0 0 8px rgba(255,217,138,.9)) drop-shadow(0 2px 2px rgba(0,0,0,.6));animation:garrBob 1s ease-in-out infinite}
+.garr span{max-width:62vw;padding:5px 18px;border-radius:999px;background:linear-gradient(rgba(30,22,10,.86),rgba(12,10,26,.86));color:#ffe9b0;font-size:19px;font-family:var(--f-display);letter-spacing:.18em;box-shadow:0 0 0 3px rgba(12,10,26,.55),0 0 0 4px rgba(243,207,122,.55),0 0 16px rgba(255,214,140,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(255,217,138,.5)}
 .garr.edge{transform:translate(0,-50%);flex-direction:row}
 .garr.edge.l{left:14px!important}.garr.edge.r{left:auto!important;right:14px;flex-direction:row-reverse}
 .garr.edge svg{animation:garrBobX 1s ease-in-out infinite}
@@ -2738,7 +2738,7 @@ const ZONES = {spring:{name:'靈泉水域',x:50,y:74},rings:{name:'懸浮棲息�
 
 const PASSENGERS = {
  
- sola:{name:'索拉',type:'lost',species:'星汐水母',home:'starIslands',zone:'rings',zoneAlt:'spring',spot:{x:31,y:24},color:'radial-gradient(circle,#f5f0ff,#9a8cff)',image:'assets/sola.webp',still:'assets/sola-still.webp',studies:['assets/sola-s1.webp','assets/sola-s2.webp'],sprite:true,ar:'640/638',spriteH:30,art:ART.portrait.sola,
+ sola:{name:'索拉水母',type:'lost',species:'星汐水母',home:'starIslands',zone:'rings',zoneAlt:'spring',spot:{x:31,y:24},color:'radial-gradient(circle,#f5f0ff,#9a8cff)',image:'assets/sola.webp',still:'assets/sola-still.webp',studies:['assets/sola-s1.webp','assets/sola-s2.webp'],sprite:true,ar:'640/638',spriteH:30,art:ART.portrait.sola,
   intro:'在星河中漂流的星汐水母。牠原本棲息的浮島在一次潮汐裡漂離星河，至今沒有回來。',
   bio:'星汐水母以星光為食，靠潮汐在浮島之間移動。索拉的浮島失落之後，牠在星河裡漂了很久，練出一身樂觀，以及很多冷笑話。',
   stay:3,
@@ -15386,7 +15386,8 @@ ACT1.hook('enter',()=>{ SL3D.attach(document.getElementById('act1')); SL3D.load(
         freeSwitchTutorialCompleted、switchCount，以及事件用的 trail、trailSeen、trailMark、completed）
    ===================================================================== */
 const ACT2=(()=>{
- const SEG={x0:-120,x1:120,yMax:585};                 /* 觸發的瀑布區段（容錯範圍） */
+ const SEG={x0:-120,x1:120,yMax:585};
+ const EDGEZ=()=>(typeof SL3D!=='undefined'&&SL3D.EDGE)||600;   /* 瀑布的邊緣：海在這裡斷開、落進星空 */                 /* 觸發的瀑布區段（容錯範圍） */
  const FADE_DIM=.8, FIRST_FADE=1.6;
  const A=()=>ACT1.api, S=()=>state.act2, Wd=()=>state.world;
  const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -15457,7 +15458,7 @@ const ACT2=(()=>{
   a.tw(a.cam,'off',.9,1.6); a.tw(a.cam,'CD',8,1.6);
   a.after(.8,()=>{ glimpse=0; a.tw({get v(){return glimpse},set v(x){glimpse=x}},'v',1,.7); });
   a.after(3.0,()=>{ a.tw({get v(){return glimpse},set v(x){glimpse=x}},'v',0,.6); });
-  a.after(3.8,()=>a.say(NO_CURTAIN?['……剛才，空氣的另一邊……','那是……另一個地方？','好像……伸手就碰得到。']:['……剛才，水的後面……','那是……另一個地方？','好像……伸手就碰得到。'],()=>{
+  a.after(3.8,()=>a.say(NO_CURTAIN?['……瀑布落下去的那一邊……','剛才，好像看見了……另一個地方？','好像……伸手就碰得到。']:['……剛才，水的後面……','那是……另一個地方？','好像……伸手就碰得到。'],()=>{
    a.tw(a.cam,'off',0,1.4); a.tw(a.cam,'CD',10,1.4);
    S().firstAnomalySeen=true; gpMode='gone'; pts=[]; a.persist(); prompt(); })); }
  function prompt(){ phase='prompt'; A().setLock(true); syncUI(); tip(A().touch?'輕觸畫面，或右上角的月亮':'按<kbd>V</kbd>，或點一下畫面　切換到另一邊');
@@ -15483,7 +15484,9 @@ const ACT2=(()=>{
   orbit+=dt;
   if(!ended()){ prev={x:P.x,y:P.y,z:P.z}; return; }
   /* 引路的提示：遠的時候「跟著星光點點」，靠近了「從水幕中間發光的地方穿過去」 */
-  if(NO_CURTAIN&&!st.firstAnomalySeen&&!phase&&!trans&&!pend){ if(lockedNow()) waitA=0; else { waitA+=dt; if(waitA>=(window.ACT2_FAST?0:2.2)) pend=true; } }
+  /* 2026-12-05：跟著星光，飛到瀑布的邊緣，才發生第一次異常 */
+  if(NO_CURTAIN&&!st.firstAnomalySeen&&!phase&&!trans&&!pend){ const dE=EDGEZ()-P.z; if(!lockedNow()){ const want=dE>260?'跟著星光　飛到瀑布的邊緣':'再往前一點　到瀑布的邊緣'; if(want!==gTip){ gTip=want; tip(want); } }
+   if(dE<45&&Math.abs(P.x)<420) pend=true; }
   if(!NO_CURTAIN&&!st.firstAnomalySeen&&!phase&&!trans){ const want=lockedNow()?gTip:Math.abs(cz-P.z)>480?'跟著星光點點　飛向瀑布':'從水幕中間　發光的地方穿過去'; if(want!==gTip){ gTip=want; tip(want); } }
   else if(gTip&&st.firstAnomalySeen){ gTip=''; tip(''); }
   /* 光痕：第一幕結束後，在原本狀態飛過的路 */
@@ -15532,10 +15535,10 @@ const ACT2=(()=>{
 
  /* 銀河星點路徑：只在精靈附近、稀疏；沿著「朝那一段瀑布」的方向排列流動；越接近越明顯 */
  const PCOL=['200,220,255','255,255,255','255,170,180'];
- function drawPath(x,W,H,C){ if(NO_CURTAIN) return; const a=A(), P=a.P, cz=a.cz, T=a.T; const tx=clamp(P.x,SEG.x0+30,SEG.x1-30), dz=cz-P.z, dx=tx-P.x, D=Math.hypot(dx,dz)||1, ux=dx/D, uz=dz/D;
+ function drawPath(x,W,H,C){ const a=A(), P=a.P, cz=NO_CURTAIN?EDGEZ()-4:a.cz, T=a.T;   /* 沒有水幕：星光連到海的斷口（瀑布的邊緣） */ const tx=clamp(P.x,SEG.x0+30,SEG.x1-30), dz=cz-P.z, dx=tx-P.x, D=Math.hypot(dx,dz)||1, ux=dx/D, uz=dz/D;
   /* 清楚的銀河點點線：從精靈前方，一路連到瀑布中間 */
   { const ty=clamp(P.y,6,60), st=6, off=(T*12)%st; x.save(); x.globalCompositeOperation='lighter';
-   const bA=Math.min(D*.3,300)*(S().bend||1);
+   const bA=Math.min(D*.3,300)*(S().bend||1)*(NO_CURTAIN?.2:1);   /* 往瀑布邊緣：幾乎直直往前 */
    for(let s0=5+off;s0<Math.min(D-4,520);s0+=st){ const f=s0/D, bw=bA*(Math.sin(Math.PI*f)*.8+Math.sin(2*Math.PI*f)*.25), X=P.x+dx*f-uz*bw, Z=P.z+dz*f+ux*bw, Y=P.y+(ty-P.y)*Math.min(1,s0/60)-1.2+Math.sin(s0*.09+T*1.4)*.5, pr=a.proj(X,Y,Z); if(!pr) continue;
     const r=clamp(C.f/pr.z*.35,1.2,5), al=clamp(1-s0/540,0,1)*(.55+.35*Math.sin(T*3-s0*.2));
     const g2=x.createRadialGradient(pr.x,pr.y,0,pr.x,pr.y,r*3.2); g2.addColorStop(0,`rgba(255,246,214,${al})`); g2.addColorStop(.35,`rgba(220,200,255,${al*.55})`); g2.addColorStop(1,'rgba(160,140,255,0)'); x.fillStyle=g2; x.beginPath(); x.arc(pr.x,pr.y,r*3.2,0,7); x.fill(); }
@@ -15649,7 +15652,7 @@ function act3DepartBlock(){ return state&&state.act3&&state.act3.entered&&!state
 const ACT3=(()=>{
  const S3=()=>state.act3, A=()=>ACT1.api;
  const clamp=(v,a,b)=>v<a?a:v>b?b:v;
- const RC={x:-230,z:-230};                       /* 列車所在的縫隙（醒來方向的左後方；拉近一半，少飛一點） */
+ const RC={x:-230,z:330};                        /* 列車所在的縫隙：2026-12-05 搬到瀑布邊緣的不遠處（第一次異常就在邊緣發生） */
  const SQ=Math.SQRT1_2, U0={x:SQ,z:-SQ}, N0={x:SQ,z:SQ};   /* 縫隙的方位：N0＝朝向來的方向，U0＝從來的方向看過去的左手邊 */
  /* 列車和晨曦森林畫面裡一樣停在左側：車身沿著來的方向往深處延伸（U），右側面（N）朝向畫面中央 */
  const U={x:-SQ,z:-SQ}, N={x:-SQ,z:SQ}, TC={x:RC.x+U0.x*62,z:RC.z+U0.z*62};
@@ -15679,7 +15682,7 @@ const ACT3=(()=>{
  let nudgeT=0, nudgeN=0;
  /* 星光變密的時候：鏡頭輕輕轉向縫隙，同時出現「跟著星光飛」 */
  function turnTo(dur){ const a=A(), P=a.P; let g=Math.atan2(RC.x-P.x,RC.z-P.z)-P.yaw; g=Math.atan2(Math.sin(g),Math.cos(g)); a.tw(P,'yaw',P.yaw+g,dur); }
- function guideStart(){ if(S3().trainSeen) return; const a=A(); if(Math.hypot(a.P.x-RC.x,a.P.z-RC.z)<200){ followShow(false); return; } if(lockedNow()){ a.after(1,guideStart); return; } a.setLock(true); turnTo(2.2); a.after(2.4,()=>{ a.setLock(false); followShow(true); let tries=0; const go=()=>{ if(S3().trainSeen) return; if(!lockedNow()) return follow(); if(++tries<12) a.after(1,go); }; a.after(.5,go); }); }
+ function guideStart(){ if(S3().trainSeen) return; const a=A(); if(Math.hypot(a.P.x-RC.x,a.P.z-RC.z)<200){ followShow(false); if(!lockedNow()) a.say(['……有一片碎片在發光。好像……在叫我。']); return; } if(lockedNow()){ a.after(1,guideStart); return; } a.setLock(true); turnTo(2.2); a.after(.6,()=>{ a.say(['……碎片？大大小小的，浮在那裡……','……有一片在發光。好像……在叫我。']); if(SFX.on()){ [988,1319,1568].forEach((f,i)=>SFX.tone(f,i*.4,1.6,'sine',.008)); } }); a.after(2.4,()=>{ a.setLock(false); followShow(true); let tries=0; const go=()=>{ if(S3().trainSeen) return; if(!lockedNow()) return follow(); if(++tries<12) a.after(1,go); }; a.after(.5,go); }); }
  function followShow(v){ if(!fbtn) return; fbtn.classList.toggle('on',!!v&&!S3().trainSeen); }
  function follow(){ const a=A(), P=a.P; if(S3().trainSeen||lockedNow()) return; followShow(false); a.setLock(true); P.vx=P.vy=P.vz=0; P.vt=0;
   const dx=P.x-RC.x, dz=P.z-RC.z, L=Math.hypot(dx,dz)||1, k=Math.min(1,120/L), tx=RC.x+dx*k, tz=RC.z+dz*k, dur=clamp(Math.hypot(P.x-tx,P.z-tz)/80,1.5,6);
@@ -16035,7 +16038,7 @@ function act5Tick(){ if(!state||!state.act4||!state.act4.finished) return; if(!s
  /* 乘客資料 */
  if(A5.filed()&&!a.said.filed) return a5say('filed',[['self','索拉的資料……一點一點，變得完整了。'],['self','牠不是一件要完成的事。牠有自己的家，有自己想去的地方。']]);
  /* 完成：牠想回家 → 接第六幕 */
- if(A5.care()&&a.said.cared&&A5.filed()&&a.said.filed&&!a.done){ a.done=true; logJ('第一位乘客：索拉（星汐水母）。牠想回星河浮島。','find'); save();
+ if(A5.care()&&a.said.cared&&A5.filed()&&a.said.filed&&!a.done){ a.done=true; logJ('第一位乘客：索拉水母（星汐水母）。牠想回星河浮島。','find'); save();
   return dialogueScript([[ACT5_ID,'……欸，值勤精靈。'],[ACT5_ID,'我的島，是在星河浮島那邊漂走的。'],[ACT5_ID,'如果這列車能動的話……我好想回去看看。'],['self','……列車，能動嗎？']],()=>render()); } }
 setInterval(()=>{ try{ act5Tick(); }catch(e){ console.error(e); } },700);
 
@@ -16066,12 +16069,14 @@ const A6C=()=>state.crisis&&state.crisis.id==='T01'?state.crisis:null;
 /* 第六幕：危機與淨化時，碰控制晶盤直接打開應變面板（不用再從「列車界染」找進去） */
 function act6CrDirect(){ if(!act6On()) return false; const a=state.act6, C=A6C(); return !!(C&&C.burst&&!C.done)||!!(a.resolved&&!a.said.pured&&((state.carPol||{}).habitat||0)>0); }
 function act6Wake(){ const a=state.act6;
- dialogueScript([['self','控制晶盤……'],['self','索拉想回家。回到星河浮島。'],['self','如果你醒著的話……可以帶牠回去嗎？']],()=>{
-  cine(['控制晶盤深處，亮起了一點光。','光沿著車廂的紋路，一節一節地亮了起來。','列車，醒了。'],()=>{
+ const XYW=!!(state.act3&&state.act3.xyAsked);   /* 新開場：列車已經醒了，這裡只是把心願交給晶盤（不黑畫面） */
+ dialogueScript(XYW?[['self','曦淵，索拉水母想回家。回到星河浮島。'],['dragon','那就是心願。把手放上晶盤，告訴它吧。'],['self','（把手放上控制晶盤。）……可以帶牠回去嗎？']]:[['self','控制晶盤……'],['self','索拉想回家。回到星河浮島。'],['self','如果你醒著的話……可以帶牠回去嗎？']],()=>{
+  if(XYW) cine.cls='clear';
+  cine(XYW?['控制晶盤深處，亮起了一點光。','光，指向了星河浮島。']:['控制晶盤深處，亮起了一點光。','光沿著車廂的紋路，一節一節地亮了起來。','列車，醒了。'],()=>{
    a.woke=true; state.act3.canDepart=true; state.crCalm=Math.max(state.crCalm||0,state.journeyCount+2);   /* 第一趟只會遇到教學的異常 */
    if(!Object.entries(MATS).some(([m,M])=>M.use==='purify'&&matCount(m)>0)){ state.materials=state.materials||{}; state.materials.mosslight=(state.materials.mosslight||0)+1; a.gave=1; }
    state.storyFlags.metDragon=1; logJ('控制晶盤第一次亮起。列車醒了。','find'); save(); render();
-   setTimeout(()=>dialogueScript((state.act3&&state.act3.xyMet?[['dragon','……晶盤亮了。'],['dragon','是索拉的心願，叫醒了它。列車，整個醒過來了。']]:[['dragon','……晶盤亮了。'],['dragon','我是曦淵。停靠的時候，我在外面淨化日界的界壁。感覺到列車醒過來，就回來了。'],['dragon','你就是這一次的值勤精靈吧。']]).concat([
+   setTimeout(()=>dialogueScript((state.act3&&state.act3.xyAsked?[['dragon','……晶盤，收到心願了。'],['dragon','第一站，星河浮島。']]:state.act3&&state.act3.xyMet?[['dragon','……晶盤亮了。'],['dragon','是索拉的心願，叫醒了它。列車，整個醒過來了。']]:[['dragon','……晶盤亮了。'],['dragon','我是曦淵。停靠的時候，我在外面淨化日界的界壁。感覺到列車醒過來，就回來了。'],['dragon','你就是這一次的值勤精靈吧。']]).concat([
     ['dragon','要出發的話，先把出發前的確認做一遍。第一件事，量一量你身上的界染度。']]).concat(a.gave?[['dragon','還有，帶著這片光苔。路上用得到。']]:[]),()=>{ if(a.gave) toast('取得：光苔片 ×1'); render(); }),700); }); }); }
 /* 徽章 */
 function act6Badge(h){ if(!act6On()) return ''; const a=state.act6, c=state.currentCarriage, C=A6C(), B=t=>`<span class="step cur"><b>✦</b><i>${t}</i></span>`;
@@ -16096,7 +16101,7 @@ const ACT6P={t:0};
 function act6Tick(){ if(!state||!state.act5||!state.act5.done) return; if(!state.act6) act6Init(); if(!act6On()) return;
  if(act4Busy()){ ACT6P.t=0; return; } if(!ACT6P.t) ACT6P.t=performance.now(); const idle=performance.now()-ACT6P.t;
  const a=state.act6, c=state.currentCarriage, ph=state.currentPhase, v=state.voyage, C=A6C();
- if(!a.woke){ if(c!=='cab'&&!a.said.go&&idle>1500) return a6say('go',[['self','……去駕駛室看看吧。'],['self','也許，有辦法讓列車動起來。']]); return; }
+ if(!a.woke){ if(c!=='cab'&&!a.said.go&&idle>1500) return a6say('go',[['self','索拉水母想回家……'],['self','回駕駛室，告訴曦淵吧。']]); return; }
  /* 界染度（值勤的第一步之後） */
  if(state.duty.scan&&!a.said.taint&&ph==='docked') return a6say('taint',[['dragon','界染，是被界域的氣息沾染的程度。你身上，現在就有一點。'],['dragon','太高的話，身體會撐不住。……列車壞掉的地方，是另一回事，我們叫它「修復」。'],['dragon','累了，就去溫室的沙發休息。守望藤會幫你淨化。記住這件事。']]);
  if(ph!=='voyage'||!v) return;
@@ -17573,14 +17578,22 @@ function goalTargets(){ let ids=[];
  if(!ids.length){ try{ ids=glowAllowed().slice(); }catch(e){} }
  if(!ids.length&&proOn()){ for(const c of TRAIN){ const h=HSDEF.find(h=>h.scene===c&&(!h.show||h.show())&&hs0State(h)==='important'); if(h){ ids=[h.id]; break; } } }
  return ids.map(id=>HSDEF.find(h=>h.id===id)).filter(h=>h&&(!h.show||h.show())); }
+/* 指引箭頭：洛可可風（金色漩渦卷草、珍珠、尖端花瓣） */
+const ROC_ARR=`<svg class="roc" viewBox="0 0 64 88" aria-hidden="true"><defs><linearGradient id="rocG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="#f3cf7a"/><stop offset="1" stop-color="#b98a2e"/></linearGradient></defs>
+<g fill="none" stroke="#7a5414" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M32 6c-6 0-9 5-6 9s9 3 8-2" fill="url(#rocG)"/><path d="M32 6c6 0 9 5 6 9s-9 3-8-2" fill="url(#rocG)"/>
+<path d="M27 22C15 21 8 30 13 38c4 6 12 4 11-2-1-4-6-4-7-1" fill="url(#rocG)" fill-opacity=".9"/><path d="M37 22c12-1 19 8 14 16-4 6-12 4-11-2 1-4 6-4 7-1" fill="url(#rocG)" fill-opacity=".9"/>
+<path d="M28 18h8l1 32c6-2 12-1 17 3-9 3-16 11-22 31-6-20-13-28-22-31 5-4 11-5 17-3z" fill="url(#rocG)" stroke-width="1.8"/>
+<path d="M32 22v26M24 58c4 2 6 7 8 13M40 58c-4 2-6 7-8 13" stroke="#fff3c4" stroke-opacity=".7" stroke-width="1"/></g>
+<g fill="#fffaf0" stroke="#7a5414" stroke-width=".8"><circle cx="32" cy="13" r="2.6"/><circle cx="13" cy="53" r="1.9"/><circle cx="51" cy="53" r="1.9"/><circle cx="17" cy="35" r="1.4"/><circle cx="47" cy="35" r="1.4"/></g></svg>`;
 function garrClear(){ document.querySelectorAll('.garr').forEach(a=>a.remove()); clearTimeout(garrClear.t); }
 const garrBlocked=()=>!!document.querySelector('#layer .ov:not(.closing),#layer .dlg,#layer .cine')||TRANS.busy;
 setInterval(()=>{ if(document.querySelector('.garr')&&garrBlocked()) garrClear(); },250);
 function garrAt(el,label){ const r=el.getBoundingClientRect(); const a=document.createElement('div'); a.className='garr';
- a.innerHTML=`<span>${label}</span><svg viewBox="0 0 44 52" aria-hidden="true"><path d="M14 2h16v24h12L22 50 2 26h12z" fill="#ffd98a" stroke="#6b4a12" stroke-width="2" stroke-linejoin="round"/></svg>`;
+ a.innerHTML=`<span>${label}</span>${ROC_ARR}`;
  a.style.left=(r.left+r.width/2)+'px'; a.style.top=Math.max(70,r.top-4)+'px'; document.body.appendChild(a); return a; }
 function garrEdge(side,label){ const a=document.createElement('div'); a.className='garr edge '+side; a.style.top='50%';
- a.innerHTML=`<svg viewBox="0 0 44 52" aria-hidden="true"><path d="M14 2h16v24h12L22 50 2 26h12z" fill="#ffd98a" stroke="#6b4a12" stroke-width="2" stroke-linejoin="round"/></svg><span>${label}</span>`; document.body.appendChild(a); return a; }
+ a.innerHTML=`${ROC_ARR}<span>${label}</span>`; document.body.appendChild(a); return a; }
 function garrShow(el,label){ garrClear(); const a=garrAt(el,label); const follow=()=>{ if(!a.isConnected) return; if(!el.isConnected||el.style.visibility==='hidden'||garrBlocked()){ a.remove(); return; } const r=el.getBoundingClientRect(); a.style.left=(r.left+r.width/2)+'px'; a.style.top=Math.max(70,r.top-4)+'px'; requestAnimationFrame(follow); }; requestAnimationFrame(follow);
  garrClear.t=setTimeout(()=>{ a.classList.add('fade'); setTimeout(()=>a.remove(),600); },6500); }
 function goalPoint(){ garrClear(); const G=goalNow(), T=goalTargets(); SFX.tap();
@@ -17595,7 +17608,7 @@ function goalPoint(){ garrClear(); const G=goalNow(), T=goalTargets(); SFX.tap()
  /* 在別的地方：先指出要往哪個門走 */
  if(state.currentPhase==='outside'){ const b=HSDEF.find(x=>x.scene===here&&x.act==='back:'&&(!x.show||x.show())); if(b&&point(b.id,'先回到列車上')) return; return toast('先回到列車上吧。'); }
  const car=carOfScene(h.scene); if(!car){ return toast(`目標：${nm2}`); }
- const i=TRAIN.indexOf(state.currentCarriage), j=TRAIN.indexOf(car), nb=neighbors(state.currentCarriage), nx=j<i?nb.fwd:nb.back, label=`往${j<i?'車頭':'車尾'}走・${CARRIAGES[car].name}的${nm2}`;
+ const i=TRAIN.indexOf(state.currentCarriage), j=TRAIN.indexOf(car), nb=neighbors(state.currentCarriage), nx=j<i?nb.fwd:nb.back, label=`往${j<i?'車頭':'車尾'}走`;
  const door=HSDEF.find(x=>x.scene===here&&x.act==='go:'+nx&&(!x.show||x.show()));
  if(door&&point(door.id,label)) return;
  if(door&&PANO.active&&PANO_VIEWS[PANO.active]){ panoTurn(); setTimeout(()=>{ if(!point(door.id,label)){ garrEdge(j<i?'l':'r',label); garrClear.t=setTimeout(garrClear,6000); } },750); return; }
@@ -17737,6 +17750,79 @@ function xyTour(){ const s=state.act3; s.xyMet=1; save();
   ['dragon','沉睡之地幾乎沒有生命，所以列車也跟著在那裡睡著了。可是你醒了——有生命，出現了。'],['dragon','……那就是徵兆。你看。']],()=>{ xyTrainMap(); setTimeout(()=>cars(0),700); }); }
 setInterval(()=>{ try{ if(!xyPhase()||!RUNNING||state.currentCarriage!=='cab'||act4Busy()) return; xyTour(); }catch(e){ console.error(e); } },700);
 
+/* ================================================================
+   上車之後（2026-12-05 改）：用「什麼都不知道」的眼睛看列車
+   ・進車廂不介紹（沒有古老刻文、各車廂自己的介紹也先不播）：先自己四處走走
+   ・走過幾節（或一段時間）後，車頭傳來聲音——驚喜：這裡還有別的生命！→ 曦淵叫你去駕駛室
+   ・駕駛室：曦淵說幾句，精靈一個一個問（我是誰、這裡是哪裡、列車是什麼、會動嗎、會開去哪裡）
+   ・問完：曦淵叫你把手放上控制晶盤 → 車廂一節一節亮起（畫面中央的小列車，不介紹、不黑畫面）
+   ・接著：棲息車廂那邊有光 → 索拉水母在棲息車廂上車（不在駕駛室出現）→ 心願 → 回駕駛室出發
+   存檔：state.act3.look（看過一眼）、walk（走過的車廂）、xyQ（問過的問題）、xyAsked（問完了）
+   ================================================================ */
+const xyPre=()=>!!(state&&state.act3&&state.act3.entered&&!state.act3.xyCall&&!state.act3.introduced);
+const xyWakeReady=()=>!!(state&&state.act3&&state.act3.xyMet&&state.act3.xyAsked&&!state.act3.introduced&&state.currentPhase==='docked');
+XY_CALL.length=0; XY_CALL.push(['dragon','（車頭的方向，傳來一個低沉的聲音。）……有誰在那裡嗎？'],['self','……！是聲音？'],['self','這裡……還有別的生命！'],['dragon','到前面來。最前面的駕駛室。'],['self','等一下——我有好多好多事想問！']);
+act3TrainIntro=function(){ const s=state.act3; if(!s||!s.entered||s.introduced) return false; if(s.look||s.xyCall) return false;
+ setTimeout(()=>dialogueScript([['self','……這裡是？'],['self','好大……裡面，比外面看起來大好多。'],['self','……四處走走看吧。']],()=>{ s.look=1; s.lookT=Date.now(); s.walk=[state.currentCarriage]; save(); render(); }),1100); return true; };
+/* 走走看看：先不播車廂介紹 */
+{ const ce=checkCarriageEvents; checkCarriageEvents=function(){ if(!xyPre()) return ce.apply(this,arguments); const seen=state.carSeen; state.carSeen=Object.keys(CAR_INTRO); try{ return ce.apply(this,arguments); } finally{ state.carSeen=seen; } }; }
+{ const g0=goalNow; goalNow=function(){ const s=state&&state.act3;
+  if(xyPre()) return {t:'在車裡四處走走',sub:'看看這是什麼地方'};
+  if(xyPhase()) return {t:'往車頭走',sub:'駕駛室傳來聲音'};
+  if(s&&s.xyMet&&!s.xyAsked&&!s.introduced) return {t:'問問曦淵',sub:'有好多事想知道'};
+  if(xyWakeReady()) return {t:'把手放上控制晶盤',sub:'曦淵在等你'};
+  if(state&&state.act4&&state.act4.finished&&!state.act5&&typeof act5Init==='function') act5Init();
+  if(typeof act5On==='function'&&act5On()&&state.act5&&!state.act5.boarded) return {t:'去棲息車廂看看',sub:'那裡好像有什麼在發光'};
+  return g0.apply(this,arguments); }; }
+{ const gt=goalTargets; goalTargets=function(){ if(xyPre()) return [];
+  if(xyWakeReady()){ const h=HSDEF.find(x=>x.id==='cab-disc'); return h?[h]:[]; }
+  if(typeof act5On==='function'&&act5On()&&state.act5&&!state.act5.boarded){ const h=HSDEF.find(x=>x.id===ACT4_ZONE); return h?[h]:[]; }
+  return gt.apply(this,arguments); }; }
+setInterval(()=>{ try{ const s=state&&state.act3; if(!xyPre()||!s.look||!RUNNING||act4Busy()) return;
+  s.walk=s.walk||[]; if(!s.walk.includes(state.currentCarriage)){ s.walk.push(state.currentCarriage); save(); }
+  if(s.walk.length>=3||state.currentCarriage==='cab'||Date.now()-(s.lookT||0)>50000){ s.xyCall=1; save(); render();
+   dialogueScript(state.currentCarriage==='cab'?[['dragon','……有誰在那裡嗎？'],['self','……！是聲音？'],['self','這裡……還有別的生命！']]:XY_CALL,()=>render()); } }catch(e){ console.error(e); } },900);
+/* 駕駛室：一個一個問 */
+const XY_Q=[['me','我是誰？',[['dragon','你是精靈。從沉睡之地醒過來的精靈。'],['dragon','為什麼醒來……我也不知道。可是你身上有一種光——能讓睡著的東西，跟著醒過來的光。']]],
+ ['here','這裡是哪裡？',[['dragon','晨曦森林。日界——人類那一邊的世界，地球上的一片森林。'],['dragon','人類看不見我們，也看不見這列車。']]],
+ ['what','這列車……是什麼？',[['dragon','很久很久以前，古老的守護者造了它。'],['dragon','它能穿過日界、月界，還有世界的縫隙。載著各種生命，去牠們想去的地方。']]],
+ ['move','列車……會動嗎？',[['dragon','會。可是它睡了很久。'],['dragon','沉睡之地幾乎沒有生命，列車也跟著睡著了。……可是，你醒了。']]],
+ ['where','它會開到哪裡去？',[['dragon','哪裡都可以。'],['dragon','只是，它要一個「想去某個地方」的心願，才會出發。']]]];
+function xyAsk(done){ const s=state.act3, got=s.xyQ=Array.isArray(s.xyQ)?s.xyQ:[]; const left=XY_Q.filter(q=>!got.includes(q[0])); if(!left.length) return done();
+ const D=charOf('dragon'), el=document.createElement('div'); el.className='dlg dragon-talk xy-ask';
+ el.innerHTML=`<div class="who" style="left:50%">${portraitOf(D,1)}</div><div class="box"><div class="nm">${D.name}</div><div class="tx">${got.length?'……還有什麼想問的？':'……問吧。'}</div><div class="chs">${left.map(q=>`<button data-q="${q[0]}">${q[1]}</button>`).join('')}</div></div>`;
+ $('#layer').appendChild(el); BL.push(D.name,el.querySelector('.tx').textContent);
+ el.querySelectorAll('[data-q]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const q=XY_Q.find(x=>x[0]===b.dataset.q); el.remove(); if(!got.includes(q[0])) got.push(q[0]); save(); dialogueScript([['self',q[1]]].concat(q[2]),()=>xyAsk(done)); }); }
+function xyAskDone(){ const s=state.act3; s.xyAsked=1; save(); render();
+ dialogueScript([['dragon','……想問的，都問完了吧。'],['dragon','那麼——把手放上控制晶盤。'],['self','前面那顆……大大的水晶？']],()=>render()); }
+xyTour=function(){ const s=state.act3; s.xyMet=1; save();
+ dialogueScript([['dragon','（一條蒼藍色的龍，盤在控制晶盤前。牠慢慢睜開眼睛。）……新的渡守，來了嗎？'],['self','渡守？……你在說什麼？'],
+  ['dragon','……不對。你不是祂。你身上有沉睡之地的味道——你是從那裡醒來的。'],['dragon','我是曦淵，一直守著這列車的龍。'],['self','龍……！'],['dragon','……你一定有很多想問的吧。']],()=>xyAsk(xyAskDone)); };
+/* 讀檔回來：問到一半 */
+setInterval(()=>{ try{ const s=state&&state.act3; if(!s||!s.xyMet||s.xyAsked||s.introduced||!RUNNING||state.currentCarriage!=='cab'||act4Busy()) return; xyAsk(xyAskDone); }catch(e){ console.error(e); } },1500);
+/* 把手放上控制晶盤：畫面中央的小列車，一節一節亮起來 */
+{ const H=HSDEF.find(h=>h.id==='cab-disc'); if(H){ const ol=H.lock, oa=H.act; H.lock=()=>xyWakeReady()?null:(ol?ol():null);
+  H.act=el=>xyWakeReady()?xyWake():(typeof oa==='function'?oa(el):runAct(oa)); } }
+{ const pb=proBadge; proBadge=h=>xyWakeReady()&&h.id==='cab-disc'?'<span class="step cur"><b>✦</b><i>把手放上去</i></span>':pb(h); }
+let xyWaking=false;
+function xyWake(){ const s=state.act3; if(s.introduced||xyWaking) return; xyWaking=true; try{ garrClear(); }catch(e){}
+ if(SFX.on()){ SFX.tone(196,0,3,'sine',.014); SFX.tone(294,.3,2.6,'sine',.01); }
+ const m=xyTrainMap(); m.classList.add('wake'); m.onclick=null; const cars=[...m.querySelectorAll('.xy-car')]; let k=0;
+ const fin=()=>{ xyWaking=false; s.introduced=true; state.carSeen=Array.from(new Set((state.carSeen||[]).concat(Object.keys(CAR_INTRO)))); act4Init(); act4Skip();
+  logJ('把手放上控制晶盤。列車的車廂，一節一節醒了過來。','find'); save(); render();
+  dialogueScript([['self','……亮了。一節、一節……'],['dragon','列車醒了。……可是，還不能出發。'],['dragon','要出發，得有一個「想去某個地方」的心願。'],['dragon','……嗯？棲息車廂那邊，好像有什麼在發光。'],['self','我去看看！']],()=>render()); };
+ const step=()=>{ if(k>=cars.length){ setTimeout(()=>{ m.classList.remove('on'); setTimeout(()=>m.remove(),700); fin(); },window.XY_FAST?100:1100); return; }
+  cars[k].classList.add('lit'); if(SFX.on()) SFX.tone(523+k*88,0,1.1,'sine',.012); k++; setTimeout(step,window.XY_FAST?100:650); };
+ setTimeout(step,window.XY_FAST?100:700); }
+{ const st=document.createElement('style'); st.textContent=`.xy-map.wake{top:50%;transform:translate(-50%,-46%);background:none;border:none;padding:0;pointer-events:none;max-width:min(860px,96vw)}
+.xy-map.wake.on{transform:translate(-50%,-50%)}.xy-map.wake .xy-row{gap:8px}.xy-map.wake .xy-car{width:clamp(48px,12vw,118px)}.xy-map.wake .xy-car i{height:26px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.xy-map.wake .xy-car span,.xy-map.wake .xy-cap{display:none}
+.dlg.xy-ask .box{background:rgba(10,12,30,.93)}.dlg.xy-ask .chs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dlg.xy-ask .chs button{font-size:16px;padding:12px 16px}@media (max-width:640px){.dlg.xy-ask .chs{grid-template-columns:1fr}}.xy-map.wake .xy-car.lit i{box-shadow:0 0 26px rgba(255,214,140,.95),0 0 60px rgba(255,214,140,.45)}`; document.head.appendChild(st); }
+/* 索拉水母：在棲息車廂上車（不在駕駛室出現） */
+setTimeout(()=>{ const t5=act5Tick; act5Tick=function(){ try{ if(state&&state.act4&&state.act4.finished&&!state.act5) act5Init(); if(a5Quick()&&act5On()&&state.act5&&!state.act5.boarded){ if(state.currentCarriage!=='habitat'||act4Busy()) return; const a=state.act5; a.boarded=true; save();
+   return dialogueScript([['self','……那是什麼？'],['self','窗外，有一團光……在漂。']],()=>boarding(ACT5_ID,'一團會發光的小生命，順著光漂過來，穿過車門的縫，輕輕滑進了棲息車廂。',()=>render())); } }catch(e){ console.error(e); }
+  return t5.apply(this,arguments); }; },0);   /* 等後面的「導覽完索拉馬上來」包好之後，再包在最外層 */
+
 /* 控制晶盤：值勤熟了以後（抵達過四站），可以「交給曦淵」 */
 { const dp=discPanel; discPanel=function(){ const r=dp.apply(this,arguments); try{ const ov=[...document.querySelectorAll('#layer .ov.discov')].pop(); if(ov&&dutyAutoOk()&&dutyOn()&&!readyToGo()&&!dragonAway()){ const tw=ov.querySelector('.disc-taint');
   if(tw&&!ov.querySelector('#dt-hand')){ tw.insertAdjacentHTML('afterbegin','<button class="btn" id="dt-hand" style="width:100%;margin-bottom:10px">交給曦淵：其他確認一次完成</button>'); ov.querySelector('#dt-hand').onclick=e=>{ e.stopPropagation(); closeOv(ov); setTimeout(dutyAuto,280); }; } } }catch(e){ console.error(e); } return r; }; }
@@ -17762,8 +17848,8 @@ const a5Quick=()=>!!(state&&state.act3&&state.act3.xyMet&&state.act3.introduced&
   if(!a.boarded){ a.boarded=true; save();
    return dialogueScript([['self','……？'],['dragon','窗外。縫隙的方向……有什麼在發光。']],()=>boarding(ACT5_ID,'世界縫隙那一頭，輕輕閃了一下。一團會發光的小生命，順著光漂了出來，穿過車門的縫，滑進了車廂。',()=>render())); }
   if(!A5.talked()){ if(!a.said.auto){ a.said.auto=1; save(); talk(ACT5_ID); } return; }
-  if(!a.done){ a.done=true; logJ('第一位乘客：索拉（星汐水母）。牠想回星河浮島。','find'); save();
-   return dialogueScript([[ACT5_ID,'……欸，值勤精靈。我的島，是在星河浮島那邊漂走的。'],[ACT5_ID,'如果這列車能動的話……我好想回去看看。'],['dragon','……聽見了嗎？那就是心願。'],['dragon','把手放上控制晶盤吧。']],()=>render()); } }; }
+  if(!a.done){ a.done=true; logJ('第一位乘客：索拉水母（星汐水母）。牠想回星河浮島。','find'); save();
+   return dialogueScript([[ACT5_ID,'……欸，值勤精靈。我的島，是在星河浮島那邊漂走的。'],[ACT5_ID,'如果這列車能動的話……我好想回去看看。'],['self','想回去的地方……這就是「心願」嗎？'],['self','回駕駛室，告訴曦淵吧。']],()=>render()); } }; }
 
 /* ================================================================
    五位後期乘客（2026-11-27）：瓷甲踱廊獸、霧鬃潮靈、脈光遊脊、溯泉長吻獸、逆綻花鰻
