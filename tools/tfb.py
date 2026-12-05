@@ -43,4 +43,13 @@ with sync_playwright() as p:
         if ev("!!document.querySelector('#layer .dlg')"): ev("document.querySelector('#layer .dlg').click()"); pg.wait_for_timeout(300)
     pg.wait_for_timeout(600); ok('E2 then the status window, with a line saying what it is', ev("!!document.querySelector('#layer .crov')") and '需要照顧' in ev("document.querySelector('.crov').innerText"), ev("[...document.querySelectorAll('#layer > *')].map(e=>e.className+':'+e.innerText.slice(0,60))"))
     ev("closeAll();state.act6.done=true;state.carPol={};save()")
+    # 星河浮島：可以靠近淨化的星光泉
+    ev("closeAll();state.currentLocation='starIslands';state.visitedLocations.push('starIslands');state.currentPhase='outside';TAINT.add(20);save();render()"); pg.wait_for_timeout(800); ev("closeAll()")
+    t0=ev("TAINT.val()"); ok('F1 the star spring is there (2D too)', ev("!!document.querySelector('#scene [data-hs=\"out-pure-si\"]')"))
+    ev("hsClick('out-pure-si',document.querySelector('[data-hs=\"out-pure-si\"]'))"); pg.wait_for_timeout(500)
+    for _ in range(6):
+        if ev("!!document.querySelector('#layer .dlg')"): ev("document.querySelector('#layer .dlg').click()"); pg.wait_for_timeout(300)
+    t1=ev("TAINT.val()"); ok('F2 it lowers the taint', t1<t0, (t0,t1,ev("[state.storyFlags.siPure,stopKey(),typeof siPurify,(HSDEF.find(h=>h.id==='out-pure-si').lock||(()=>null))(),state.log.slice(-1)[0].t]")))
+    ev("hsClick('out-pure-si',document.querySelector('[data-hs=\"out-pure-si\"]'))"); pg.wait_for_timeout(500); ok('F3 only once per stop', ev("TAINT.val()")==t1)
+    ev("closeAll();state.currentPhase='docked';save();render()")
     print('SUMMARY',sum(1 for r in R if r[1]),'/',len(R)); b.close()
