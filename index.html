@@ -12922,7 +12922,8 @@ const TRS3D=(()=>{
   }
   }
 
-  try{ lsBuild(T); }catch(e){ console.warn('時隙之海地景',e); }   /* 月界奇異地景 */
+  try{ lsBuild(T); }catch(e){ console.warn('時隙之海地景',e); }
+  try{ trsDyn(T); }catch(e){ console.warn('時隙之海動態',e); }   /* 倒帶的海、凍住的閃電、古列車 */   /* 月界奇異地景 */
   /* 精靈 */
   { const tex=new T.TextureLoader().load('assets/spirit-back-sheet.webp'); tex.colorSpace=T.SRGBColorSpace; tex.repeat.set(1/8,1/7); sheet=tex;
    spr=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthWrite:false})); spr.scale.set(399/220*2.6,2.6,1); spr.renderOrder=5; scene.add(spr);
@@ -12965,6 +12966,56 @@ const TRS3D=(()=>{
   else if(hd<150){ tx='冰霧的周圍，漂著幾片記憶的碎片——裡面映著很久以前的畫面。把它們收回來。'; hint='飛過那些淡藍色的光'; prog=got/6; }
   else { tx='一道停住的浪尖上，飄著一團會發光的冰霧。'; prog=0; }
   ACT3D.show({title:'第六章・浪尖上的冰霧',count:`碎片 ${got}／6`,text:tx,hint,prog}); }
+ /* ---------- 時隙之海的動態（2026-12-05）：倒帶的海、凍住的閃電、偶爾從地平線開過去的古列車 ---------- */
+ const TRD={rw:null,rnext:20,ron:null,bolt:null,bnext:35,bon:null,tr:null,tnext:45,ton:null};
+ function trsDyn(TH){ const GT2=glowTex(), ad=(c,o)=>new TH.MeshBasicMaterial({color:new TH.Color(...c),transparent:true,opacity:o,blending:TH.AdditiveBlending,depthWrite:false,side:TH.DoubleSide,fog:false});
+  /* 倒帶的海：一圈像錶面的光、往中心收的漣漪、倒著落回海面的水花 */
+  const g=new TH.Group(); g.visible=false; scene.add(g); const R=70;
+  const rim=new TH.Mesh(new TH.RingGeometry(R-1.2,R,128),ad([.85,.9,1],0)); rim.rotation.x=-Math.PI/2; g.add(rim);
+  const ticks=new TH.Group(); g.add(ticks); for(let i=0;i<12;i++){ const t=new TH.Mesh(new TH.PlaneGeometry(1.2,i%3?5:9),ad([.9,.93,1],0)); const a=i/12*6.2832; t.position.set(Math.cos(a)*(R-6),0,Math.sin(a)*(R-6)); t.rotation.set(-Math.PI/2,0,-a+Math.PI/2); ticks.add(t); }
+  const rings=[]; for(let i=0;i<4;i++){ const m=new TH.Mesh(new TH.RingGeometry(.92,1,96),ad([.8,.88,1],0)); m.rotation.x=-Math.PI/2; m.position.y=.3; g.add(m); rings.push(m); }
+  const ND=90, dp=new Float32Array(ND*3), dg=new TH.BufferGeometry(); dg.setAttribute('position',new TH.BufferAttribute(dp,3)); const drops=new TH.Points(dg,new TH.PointsMaterial({map:GT2,color:new TH.Color(.85,.92,1),size:1.6,transparent:true,opacity:0,depthWrite:false,blending:TH.AdditiveBlending})); drops.frustumCulled=false; g.add(drops);
+  TRD.rw={g,rim,ticks,rings,drops,R,D:Array.from({length:ND},()=>({a:Math.random()*6.28,r:.2+Math.random()*.8,h:.3+Math.random()*.7}))};
+  /* 凍住的閃電 */
+  const bm=new TH.MeshBasicMaterial({color:new TH.Color(.5,.58,1),transparent:true,opacity:0,depthWrite:false,fog:false});   /* 白天天空很亮：用一般混合，偏藍才看得見 */
+  const pl=new TH.PointLight(new TH.Color(.85,.88,1),0,1600,0); scene.add(pl);
+  const gl=new TH.Sprite(new TH.SpriteMaterial({map:GT2,color:new TH.Color(.8,.85,1),transparent:true,opacity:0,blending:TH.AdditiveBlending,depthWrite:false,fog:false})); scene.add(gl);
+  TRD.bolt={bm,pl,gl,top:null,bot:null};
+  /* 古列車：車頭（鍋爐、煙囪）＋原本的車廂；煙 */
+  if(GHOST){ GHOST.visible=false; const gm=GHOST.children[0].material, loco=new TH.Group(); loco.position.set(22,2.8,0); GHOST.add(loco);
+   const b1=new TH.Mesh(new TH.CylinderGeometry(1.8,1.8,16,16),gm); b1.rotation.z=Math.PI/2; b1.position.set(1,0,0); loco.add(b1); const cab=new TH.Mesh(new TH.BoxGeometry(6,5.4,3.6),gm); cab.position.set(-8,.8,0); loco.add(cab);
+   const ch=new TH.Mesh(new TH.CylinderGeometry(.7,1,4,10),gm); ch.position.set(6,3,0); loco.add(ch); const lamp=new TH.Sprite(new TH.SpriteMaterial({map:GT2,color:new TH.Color(1,.85,.55),transparent:true,opacity:.9,blending:TH.AdditiveBlending,depthWrite:false,fog:false})); lamp.position.set(9.5,.4,0); lamp.scale.setScalar(9); loco.add(lamp);
+   const smoke=[]; for(let i=0;i<14;i++){ const sp=new TH.Sprite(new TH.SpriteMaterial({map:GT2,color:new TH.Color(.88,.9,1),transparent:true,opacity:0,depthWrite:false,fog:false})); GHOST.add(sp); smoke.push({sp,t:i/14}); }
+   GHOST.scale.set(1.7,1.7,1.7); GHOST.children.forEach(o=>{ if(o.geometry&&o.geometry.type==='PlaneGeometry'){ o.position.y=-68.5/1.7; o.position.x/=1.7; } });   /* 海上的光軌留在海面 */ GHOST.traverse(o=>{ if(o.material&&o.material.blending===TH.AdditiveBlending&&!o.isSprite&&o.material.color){ o.material.blending=TH.NormalBlending; o.material.color.setRGB(.3,.33,.48); o.material.needsUpdate=true; } });   /* 遠方的剪影：一般混合、偏藍灰，在亮天空也看得到 */
+   TRD.tr={smoke,fade:[]}; GHOST.traverse(o=>{ if(o.material&&!TRD.tr.fade.some(f=>f.m===o.material)) TRD.tr.fade.push({m:o.material,o:o.material.opacity>.3?.85:o.material.opacity}); }); } }
+ function trsDynTick(dt){ const D=TRD, sm=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); }; if(!D.rw) return;
+  /* 倒帶的海：一小片海倒帶幾秒——漣漪往中心收、水花落回去——停一下，再往前走 */
+  const W=D.rw; if(!D.ron&&T>D.rnext){ const ya=P.yaw+(Math.random()-.5)*.9, dd=140+Math.random()*260; D.ron={x:P.x+Math.sin(ya)*dd,z:P.z+Math.cos(ya)*dd,t:0}; D.rnext=T+50+Math.random()*30; W.g.position.set(D.ron.x,1,D.ron.z);
+   if(dd<500){ try{ [880,740,622,523,440].forEach((f,i)=>SFX.tone(f,i*.35,.5,'sine',.012)); }catch(e){} } }
+  const O=D.ron; if(O){ O.t+=dt; const t=O.t, show=sm(0,1,t)*(1-sm(9,10,t)), back=t>1&&t<5.2, fwd=t>5.6; W.g.visible=true;
+   W.rim.material.opacity=.55*show; W.ticks.rotation.y+=dt*(back?2.4:fwd?-.6:0); W.ticks.children.forEach(m=>m.material.opacity=.7*show);
+   W.rings.forEach((r,i)=>{ let k; if(back){ k=1-(((t-1)/1.3+i*.25)%1); } else if(fwd){ k=((t-5.6)/1.6+i*.25)%1; } else k=-1; r.visible=k>=0; const rr=Math.max(.5,k*W.R*.95); r.scale.set(rr,rr,1); r.material.opacity=k>=0?.5*show*Math.sin(Math.PI*Math.min(1,k*1.2)):0; });
+   const a=W.drops.geometry.attributes.position; W.D.forEach((d,i)=>{ let k=back?clamp((t-1)/4,0,1):fwd?1-clamp((t-5.6)/2.4,0,1):1; if(!back&&!fwd&&t<1) k=0;   /* 倒帶：水花從空中落回中心；往前：再噴出去 */
+    const e=back?k*k:1-(1-k)*(1-k), r=(1-e)*W.R*.85*d.r, h=Math.sin(Math.PI*(1-e))*18*d.h; a.setXYZ(i,Math.cos(d.a)*r,h,Math.sin(d.a)*r); }); a.needsUpdate=true; W.drops.material.opacity=(back||fwd)?.8*show:0;
+   if(t>5.6&&!O.fs){ O.fs=1; try{ [440,523,622,740,880].forEach((f,i)=>SFX.tone(f,i*.2,.4,'sine',.01)); }catch(e){} }
+   if(t>10){ D.ron=null; W.g.visible=false; } }
+  /* 凍住的閃電：停在半空很久（時間停住了），然後「啪」地落完 */
+  const B=D.bolt; if(!D.bon&&T>D.bnext){ const ya=P.yaw+(Math.random()-.5)*1, dd=560+Math.random()*360, x=P.x+Math.sin(ya)*dd, z=P.z+Math.cos(ya)*dd, pts=[]; let p=new T3.Vector3(x,340,z); pts.push(p);
+   while(p.y>0){ p=p.clone().add(new T3.Vector3((Math.random()-.5)*40,-16-Math.random()*18,(Math.random()-.5)*34)); if(p.y<0) p.y=0; pts.push(p); }
+   const cut=Math.floor(pts.length*.55), mk=(arr,r)=>new T3.TubeGeometry(new T3.CatmullRomCurve3(arr,false,'catmullrom',.1),arr.length*3,r,5,false);
+   const top=new T3.Group(); top.add(new T3.Mesh(mk(pts.slice(0,cut+1),3),B.bm)); for(let k=0;k<2;k++){ const i0=1+Math.floor(Math.random()*(cut-2)); let q=pts[i0].clone(); const br=[q]; for(let j=0;j<4;j++){ q=q.clone().add(new T3.Vector3((Math.random()-.5)*50,-14-Math.random()*18,(Math.random()-.5)*50)); br.push(q); } top.add(new T3.Mesh(mk(br,1.5),B.bm)); }
+   const bot=new T3.Mesh(mk(pts.slice(cut),3),B.bm); bot.visible=false; scene.add(top,bot); B.top=top; B.bot=bot; B.tip=pts[cut]; B.base=pts[pts.length-1];
+   D.bon={t:0,hold:150+Math.random()*60}; D.bnext=1e9; B.gl.position.copy(B.tip); }
+  const Q=D.bon; if(Q){ Q.t+=dt; const t=Q.t;
+   if(t<Q.hold){ B.bm.opacity=.86+.08*Math.sin(T*.6); B.gl.material.opacity=.55; B.gl.scale.setScalar(60+6*Math.sin(T*.6)); B.pl.position.copy(B.tip); B.pl.intensity=1.1; }   /* 停住：一直亮著，幾乎不動 */
+   else { const e=t-Q.hold; if(!Q.hit){ Q.hit=1; B.bot.visible=true; const dd=Math.hypot(B.base.x-P.x,B.base.z-P.z); try{ SFX.noise&&SFX.noise(2.6,200,40,.05*Math.max(.3,1-dd/1500)); SFX.tone(42,0,2.4,'sine',.05); }catch(e2){} }
+    const f=e<.5?(Math.sin(e*40)>-.3?1:.2):Math.max(0,1-(e-.5)/.6); B.bm.opacity=f; B.pl.position.copy(B.base).add(new T3.Vector3(0,60,0)); B.pl.intensity=f*5; B.gl.position.copy(B.base); B.gl.scale.setScalar(120); B.gl.material.opacity=.8*f;
+    if(e>1.2){ [B.top,B.bot].forEach(o=>{ scene.remove(o); o.traverse(m=>m.geometry&&m.geometry.dispose()); }); B.pl.intensity=0; B.gl.material.opacity=0; D.bon=null; D.bnext=T+70+Math.random()*60; } } }
+  /* 古列車：偶爾才從地平線的海面上開過去；冒著煙、鳴一聲笛，追不上 */
+  if(GHOST&&D.tr){ if(!D.ton&&T>D.tnext){ D.ton={t:0,dur:85}; D.tnext=T+200+Math.random()*120; GHOST.position.set(-2800,70,-2300); try{ SFX.tone(392,0,1.4,'triangle',.012); SFX.tone(494,.05,1.3,'triangle',.009); SFX.tone(392,1.6,1.8,'triangle',.01); }catch(e){} }
+   const G=D.ton; if(G){ G.t+=dt; const k=G.t/G.dur, fa=sm(0,.08,k)*(1-sm(.9,1,k)); GHOST.visible=true; GHOST.position.x=-2800+5600*k; GHOST.position.y=70+Math.sin(T*.8)*.6;
+    D.tr.fade.forEach(f=>{ f.m.opacity=(f.o==null?1:f.o)*fa; f.m.transparent=true; }); D.tr.smoke.forEach(s=>{ const u=(s.t+G.t*.35)%1; s.sp.position.set(28-u*60,8+u*22,Math.sin(u*9+s.t*20)*2); s.sp.scale.setScalar(4+u*16); s.sp.material.opacity=.32*fa*(1-u); });
+    if(k>=1){ D.ton=null; GHOST.visible=false; } } } }
  function frame(dt){ if(ready&&typeof ACT3D!=='undefined') try{ c6Tick(); }catch(e){ console.warn('c6Tick',e); } if(typeof SCAPE!=="undefined"&&SCAPE.loc==='timeriftSea') SCAPE.tick({moon:1-U.day.value,uw:U.uw.value,lh:Math.hypot(P.x-LH.x,P.z-LH.z)});   /* 場景環境音 */
    const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
@@ -12976,12 +13027,12 @@ const TRS3D=(()=>{
   spr.material.rotation+=(clamp(-(P.vx*c-P.vz*s)*-.02,-.3,.3)-spr.material.rotation)*.1;
   U.t.value=T; BEAM.rotation.y=beamA(); SEA.position.set(Math.round(cam.position.x/5)*5,0,Math.round(cam.position.z/5)*5);
   DIALS.forEach(d=>{ d.rings.rotation.z=T*d.sp*24; d.hands.forEach((h,i)=>h.m.rotation.z=i*2.1+T*h.hs*24); });
-  GHOST.position.x=-2600+((T*60)%5200); try{ lsTick(dt); }catch(e){ console.warn('lsTick',e); }
+  try{ trsDynTick(dt); }catch(e){} try{ lsTick(dt); }catch(e){ console.warn('lsTick',e); }
   WAVES.forEach(w=>{ if(w.mg&&w.mg.userData.hands){ const h=w.mg.userData.hands; h[0].rotation.z=.9-T*.05; h[1].rotation.z=-1.6-T*.004; } });
   if(PNT===undefined) PNT=PAINT3D.make(T3,R,scene,cam,{bloom:.12,radius:.45,th:1.25,sat:1.05,con:1.12,vig:.32,hi:[.04,.03,-.02],lo:[.9,.97,1.04]},{bloom:.32,radius:.5,th:1.1,sat:1.12,con:1.06,vig:.34,hi:[.03,.01,.03],lo:[.88,.86,1.1]}); if(PNT){ PNT.set(1-U.day.value); PNT.render(W,H,DPR); } else R.render(scene,cam); }
  function loop(now){ if(!el){ raf=0; return; } if(!here()){ close(); return; } raf=requestAnimationFrame(loop); const rdt=last?(now-last)/1000:0, dt=Math.min(.05,rdt); last=now; T+=dt;
   try{ physics(dt); if(!marks.length||(mkT-=rdt)<=0){ mkT=.4; refresh(); } updMarks(dt); updQuest(dt,rdt); { U.day.value+=(DAYT-U.day.value)*Math.min(1,dt*2); if(Math.abs(DAYT-U.day.value)<.002) U.day.value=DAYT; if(Math.abs(U.day.value-dayPrev)>1e-4){ dayPrev=U.day.value; dimApply(dayPrev); } } updSea(dt); frame(dt); }catch(e){ console.error(e); failed=true; close(); } }
- return { get act(){ return C6; }, sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC, dimToggle:()=>dimToggle(), get dim(){ return {day:U.day.value,target:DAYT}; },
+ return { TRD, dynNow:k=>{ const D=TRD; if(k==='rewind'){ D.rnext=0; D.ron=null; } if(k==='bolt'){ D.bnext=0; } if(k==='train'){ D.tnext=0; D.ton=null; } }, get act(){ return C6; }, sync, on:()=>!!el, get ready(){ return ready; }, get failed(){ return failed; }, get P(){ return P; }, get marks(){ return marks; }, get near(){ return near; }, fire, back, LOC, dimToggle:()=>dimToggle(), get dim(){ return {day:U.day.value,target:DAYT}; },
   get LS(){ return LS; }, lsLocal:(sh,x,y,z)=>lsLocal(sh,x,y,z),
   get Q(){ return {st:Q.st,rec:Q.rec,need:Q.need,open:U.open.value,seen:!!Q.seen,cool:Q.cool}; }, beamHit:()=>beamHit(), get T(){ return T; }, get uw(){ return U.uw.value; }, get zoo(){ return {rocks:UWROCK.length,crab:CRAB.length,reef:UWG?UWG.children.filter(c=>c.isInstancedMesh).length:0,jelly:JELLY.length,school:SCHOOL.length,manta:MANTA.length,whale:WHALE.length,turtle:TURTLE.length,flyfish:FLYF.length}; }, floorH,
   /* 測試用：把精靈放進燈塔的光裡、縮短記錄時間 */
