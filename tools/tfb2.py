@@ -27,11 +27,29 @@ with sync_playwright() as p:
     m=ev("(()=>{ const m=DF3D.marks.find(x=>x.id.startsWith('out-comp')); return m&&m.p; })()")
     if m: ev(f"Object.assign(DF3D.P,{{x:{m[0]}+2,z:{m[2]}+2}})"); pg.wait_for_timeout(1500)
     lab=ev("(document.querySelector('.si3d .si-pr:not([hidden])')||{innerText:''}).innerText")
-    ok('C1 E prompt next to the passenger says "talk to it"', '和燼角巨獸說話' in lab or not m, lab)
+    ok('C1 no E prompt next to the passenger (it talks by itself)', '燼角巨獸' not in lab, lab)
     sp=ev("(()=>{const m=DF3D.marks.find(m=>m.id==='out-tree'); return m&&m.p;})()")
     ev(f"Object.assign(DF3D.P,{{x:{sp[0]}+260,z:{sp[2]}+260,vx:0,vy:0,vz:0}})"); pg.wait_for_timeout(5000)
     rib=ev("(()=>{ const m=DF3D.marks.find(x=>x.cv); return m&&m.cv.rib?[m.cv.rib.visible,+m.cv.rib.material.opacity.toFixed(2)]:null; })()")
     ok('D1 the passenger leads the way: a milky-way ribbon links you to it', rib and rib[0] and rib[1]>.3, rib)
     pg.screenshot(path='fb_ribbon.png')
-    ok('Z no errors',not errs,errs[:2])
+    ok('Z no errors',not errs,errs[:2]); pg.close()
+    # 只有牠知道的地方：索拉水母帶路到「浮島漂走的痕跡」
+    exec([l for l in open('ttrs3d.py').read().splitlines() if l.startswith('BASE=')][0])
+    pg=b.new_page(viewport={'width':1280,'height':720}); errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)[:300]))
+    pg.add_init_script("window.LOCK_TEST=1;window.SI3D_TEST=true"); pg.goto('http://127.0.0.1:8766/'); pg.wait_for_timeout(1000); ev=pg.evaluate
+    ev(BASE.replace("'timeriftSea'","'starIslands'")+"state.companion='sola';"+board(['sola'])+"state.places=[];state.req={};state.req2={};state.currentPhase='outside';state.currentCarriage='cab';save();PANO.active=null;RUNNING=true;render()")
+    pg.wait_for_function("SI3D.ready||SI3D.failed",timeout=180000); pg.wait_for_timeout(1500); ev(CLR)
+    sp=ev("SI3D.marks.find(m=>m.id==='out-drift').p")
+    ev(f"Object.assign(SI3D.P,{{x:{sp[0]}+220,y:{sp[1]}+10,z:{sp[2]}+220,vx:0,vy:0,vz:0}})"); pg.wait_for_timeout(5000)
+    rib=ev("(()=>{ const m=SI3D.marks.find(x=>x.cv); return m&&m.cv.rib?[m.cv.rib.visible,+m.cv.rib.material.opacity.toFixed(2)]:null; })()")
+    ok('E1 索拉水母 leads you to the place only it knows, with the milky-way ribbon', rib and rib[0] and rib[1]>.3, rib)
+    for k in range(10):
+        f=1-(k+1)/10; ev(f"Object.assign(SI3D.P,{{x:{sp[0]}+220*{f}+6,z:{sp[2]}+220*{f}+6,vx:0,vy:0,vz:0}})"); pg.wait_for_timeout(1200); ev("document.querySelectorAll('#layer .dlg').forEach(d=>d.remove())")
+    for _ in range(30):
+        if ev("(state.places||[]).includes('sola')||!!document.querySelector('#layer .ov')"): break
+        ev("document.querySelectorAll('#layer .dlg').forEach(d=>d.remove())"); pg.wait_for_timeout(1000)
+    print('DBG3',ev("(()=>{const m=SI3D.marks.find(x=>x.cv); return [m.cv.pos,SI3D.P.x,SI3D.P.z,COMPV.busy,COMPV.done,placeSpot('sola')]})()"))
+    ok('E2 arriving there opens it', ev("(state.places||[]).includes('sola')") or ev("!!document.querySelector('#layer .ov')"))
+    ok('E3 no errors',not errs,errs[:2])
     print('SUMMARY',sum(1 for r in R if r[1]),'/',len(R)); b.close()

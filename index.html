@@ -10608,7 +10608,7 @@ const SI3D=(()=>{
    v.set(m.p[0],m.p[1]+(m.sp?4.6:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);   /* 主角：飛近了才浮出名字 */
    m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
    const score=m.dist+(m.A&&m.A.follow?14:0);   /* 同行的乘客一直在旁邊：其他東西優先 */
-   if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
+   if(m.dist<=m.reach&&!/^out-comp/.test(m.id)&&(!best||score<best.s)) best={m,s:score};   /* 同行的乘客不出「E 說話」：牠想說話會自己說 */ }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }   /* 名字疊在一起時往上錯開 */
   const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
   if(nm!==near){ near=nm; const pr=el.querySelector('.si-pr'); if(near){ pr.hidden=false; pr.innerHTML=`<b>${touchUI?'點一下':'E'}</b>${nearLabel(near)}`; } else pr.hidden=true; } }
@@ -11334,7 +11334,7 @@ const RR3D=(()=>{
    v.set(m.p[0],m.p[1]+(m.sp?4.6:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);   /* 主角：飛近了才浮出名字 */
    m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
    const score=m.dist+(m.A&&m.A.follow?14:0);   /* 同行的乘客一直在旁邊：其他東西優先 */
-   if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
+   if(m.dist<=m.reach&&!/^out-comp/.test(m.id)&&(!best||score<best.s)) best={m,s:score};   /* 同行的乘客不出「E 說話」：牠想說話會自己說 */ }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }   /* 名字疊在一起時往上錯開 */
   const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
   if(nm!==near){ near=nm; const pr=el.querySelector('.si-pr'); if(near){ pr.hidden=false; pr.innerHTML=`<b>${touchUI?'點一下':'E'}</b>${nearLabel(near)}`; } else pr.hidden=true; } }
@@ -12503,7 +12503,7 @@ const TRS3D=(()=>{
    m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);   /* 主角：飛近了才浮出名字 */
    m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
-   const score=m.dist+(m.A&&m.A.follow?14:0); if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
+   const score=m.dist+(m.A&&m.A.follow?14:0); if(m.dist<=m.reach&&!/^out-comp/.test(m.id)&&(!best||score<best.s)) best={m,s:score};   /* 同行的乘客不出「E 說話」：牠想說話會自己說 */ }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }
   const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
   if(nm!==near){ near=nm; const pr=el.querySelector('.si-pr'); if(near){ pr.hidden=false; pr.innerHTML=`<b>${touchUI?'點一下':'E'}</b>${nearLabel(near)}`; } else pr.hidden=true; } }
@@ -13338,7 +13338,7 @@ const BC3D=(()=>{
    m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:m.hv?7.5:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);
    m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
-   const score=m.dist+(m.A&&m.A.follow&&!m.hv?14:0); if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
+   const score=m.dist+(m.A&&m.A.follow&&!m.hv?14:0); if(m.dist<=m.reach&&!/^out-comp/.test(m.id)&&(!best||score<best.s)) best={m,s:score};   /* 同行的乘客不出「E 說話」：牠想說話會自己說 */ }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }
   const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
   if(nm!==near){ near=nm; const pr=el.querySelector('.si-pr'); if(near){ pr.hidden=false; pr.innerHTML=`<b>${touchUI?'點一下':'E'}</b>${nearLabel(near)}`; } else pr.hidden=true; } }
@@ -13729,7 +13729,7 @@ const SV3D=(()=>{
    m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:m.hv?7.5:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);
    m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
-   const score=m.dist+(m.A&&m.A.follow&&!m.hv?14:0); if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
+   const score=m.dist+(m.A&&m.A.follow&&!m.hv?14:0); if(m.dist<=m.reach&&!/^out-comp/.test(m.id)&&(!best||score<best.s)) best={m,s:score};   /* 同行的乘客不出「E 說話」：牠想說話會自己說 */ }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }
   const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
   if(nm!==near){ near=nm; const pr=el.querySelector('.si-pr'); if(near){ pr.hidden=false; pr.innerHTML=`<b>${touchUI?'點一下':'E'}</b>${nearLabel(near)}`; } else pr.hidden=true; } }
@@ -14014,7 +14014,7 @@ const DF3D=(()=>{
    m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:m.hv?7.5:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);
    m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
-   const score=m.dist+(m.A&&m.A.follow&&!m.hv?14:0); if(m.dist<=m.reach&&(!best||score<best.s)) best={m,s:score}; }
+   const score=m.dist+(m.A&&m.A.follow&&!m.hv?14:0); if(m.dist<=m.reach&&!/^out-comp/.test(m.id)&&(!best||score<best.s)) best={m,s:score};   /* 同行的乘客不出「E 說話」：牠想說話會自己說 */ }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }
   const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
   if(nm!==near){ near=nm; const pr=el.querySelector('.si-pr'); if(near){ pr.hidden=false; pr.innerHTML=`<b>${touchUI?'點一下':'E'}</b>${({'out-hero1-df':'跟老樹打招呼','out-hero3-df':'跟光暈說話'})[near.id]||nearLabel(near)}`; } else pr.hidden=true; } }
@@ -16548,11 +16548,13 @@ function compVis(T,id,glow){ const H=COMP_H[id]||2.4, g=new T.Group(), tex=new T
   const o={g,sp,sh,bub,tr,H,fly:COMP_FLY.has(id),id,ph:Math.random()*6.28,joy:0,trk:0,ok:0,fb:0,last:null,pos:null,scene:null,rib,ri,ribA:0};
   return o; }
 /* 每一幀：決定牠要往哪裡走（跟在旁邊／帶路／走到請求的地點），貼地或浮著，然後擺動 */
+/* 只有牠知道的地方（PLACES）：還沒去過，牠也會飛在前面、用銀河帶你過去（2026-12-05） */
+function placeSpot(id){ const P=PLACES[id]; if(!P||P.loc!==state.currentLocation||(state.places||[]).includes(id)) return null; const h=HSDEF.find(h=>h.scene==='out:'+state.currentLocation&&String(h.act).includes(`placeVisit('${id}')`)); return h?h.id:null; }
 function compStep(m,C){ const cv=m.cv, id=state.companion; if(!cv||!id||cv.id!==id) return; const P=C.P, dt=C.dt, T=C.T;
  if(!cv.scene&&m.obj.parent){ cv.scene=m.obj.parent; cv.tr.forEach(t=>cv.scene.add(t.s)); if(cv.rib) cv.scene.add(cv.rib); }
  const side=C.beside;   /* 原本「跟在旁邊」的位置 */
  let tx=side[0], tz=side[2], lead=false, at=null;
- const sp=COMPV.done[id]?null:(typeof req2Here==='function'&&req2Here(id))?REQ2[id].spot:(reqHere(id)&&REQ[id].spot)||null, sm=COMPV.go&&COMPV.go.id===id?{p:COMPV.go.p}:sp&&C.marks.find(x=>x.id===sp);
+ const sp=COMPV.done[id]?null:(typeof req2Here==='function'&&req2Here(id))?REQ2[id].spot:(reqHere(id)&&REQ[id].spot)||placeSpot(id)||null, sm=COMPV.go&&COMPV.go.id===id?{p:COMPV.go.p}:sp&&C.marks.find(x=>x.id===sp);
  if(sm){ const dP=Math.hypot(P.x-sm.p[0],P.z-sm.p[2]);
   if(dP<48){ const dx=P.x-sm.p[0], dz=P.z-sm.p[2], dl=Math.max(1,Math.hypot(dx,dz)); tx=sm.p[0]+dx/dl*Math.min(5,dl*.4); tz=sm.p[2]+dz/dl*Math.min(5,dl*.4); at=sm; }   /* 到了：走到那個地方旁邊 */
   else { const dx=sm.p[0]-P.x, dz=sm.p[2]-P.z, dl=Math.max(1,Math.hypot(dx,dz)); tx=P.x+dx/dl*(7+cv.H)+(-dz/dl)*2; tz=P.z+dz/dl*(7+cv.H)+(dx/dl)*2; lead=true; } }   /* 還很遠：走在你前面帶路 */
@@ -16583,6 +16585,7 @@ function compStep(m,C){ const cv=m.cv, id=state.companion; if(!cv||!id||cv.id!==
   COMPV.busy=id; cv.joy=1.6; try{ SFX.chime(); }catch(e){}
   setTimeout(()=>{ const go=()=>{ if(document.querySelector('#layer .dlg,#layer .cine')) return setTimeout(go,400); if(req2Here(id)) return dialogueScript(REQ2[id].done,()=>{ COMPV.done[id]=1; COMPV.busy=null; req2Done(id); render(); });
    if(reqHere(id)&&REQ[id].spot) return dialogueScript(REQ[id].done,()=>{ COMPV.done[id]=1; COMPV.busy=null; reqDone(id); render(); });
+   if(placeSpot(id)){ COMPV.busy=null; return placeVisit(id); }   /* 帶到只有牠知道的地方：直接打開 */
    COMPV.busy=null; }; go(); },1300); } }
 
 /* ================================================================
