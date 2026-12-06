@@ -19147,7 +19147,7 @@ HSDEF.forEach(h=>{ const m=/^(hab-p-|rm-p-|ot-p-)(\w+)$/.exec(h.id); if(!m) retu
 Object.keys(PASSENGERS).forEach(id=>{ const P=PASSENGERS[id];
  HSDEF.push({id:'cr-h-'+id,get scene(){ const h=crHelper(id); return h&&(h.mode==='auto'||h.mode==='go')?h.car:'-'; },get name(){ const h=crHelper(id), S=state.crisis&&crSolOf(id,CRISES[state.crisis.id]); return h&&h.mode==='auto'?`${P.name}・${S?S.n:'幫忙中'}`:`${P.name}（等你）`; },
   shape:'npc',cls:P.sprite?'idle-stand':'idle-drift',color:()=>P.color,sprite:P.sprite?P.image:null,get sx(){ return P.sprite?`;--sh:17%;--ar:${P.ar||'590/420'}`:''; },
-  get at(){ const h=crHelper(id); if(!h) return {x:-50,y:-50}; const sp=CR_SPOT[h.car][h.spot]; return {x:Math.max(6,Math.min(94,sp.x+(sp.x>50?-9:9))),y:Math.min(88,sp.y+18)}; },layer:4,track:false,show:()=>crBusy(id),
+  get at(){ const h=crHelper(id); if(!h) return {x:-50,y:-50}; const sp=CR_SPOT[h.car][h.spot], same=Object.entries(crH()||{}).filter(([k,x])=>x.spot===h.spot&&(x.mode==='auto'||x.mode==='go')).map(([k])=>k), n=Math.max(0,same.indexOf(id)); return {x:Math.max(6,Math.min(94,sp.x+(sp.x>50?-9:9)+(sp.x>50?-10:10)*n)),y:Math.min(88,sp.y+18+n*3)}; },layer:4,track:false,show:()=>crBusy(id),
   act:()=>{ const h=crHelper(id), S=crSolOf(id,CRISES[state.crisis.id]); if(!h) return; if(h.mode==='auto') return dialogue(id,[S?S.line:'……我在這裡處理。','這裡交給我。你去顧別的地方。'],null,()=>render()); dialogue(id,[`${CR_SPOT[h.car][h.spot].n}，就在那邊。點它，我們一起弄。`],null,()=>render()); }},
  {id:'cr-fix-'+id,get scene(){ const h=crHelper(id); return h&&h.mode==='go'?h.car:'-'; },get name(){ const h=crHelper(id); return h?CR_SPOT[h.car][h.spot].n:''; },
   get at(){ const h=crHelper(id); if(!h) return {x:-50,y:-50}; const sp=CR_SPOT[h.car][h.spot]; return {x:sp.x,y:sp.y}; },layer:4,track:false,cls:'cr-fix',show:()=>{ const h=crHelper(id); return !!h&&h.mode==='go'; },imp:()=>true,
@@ -19157,4 +19157,74 @@ Object.keys(PASSENGERS).forEach(id=>{ const P=PASSENGERS[id];
 /* 引路：去找乘客 → 去破損的地方 */
 { const gt=goalTargets; goalTargets=function(){ const H=crH(); if(H){ const f=Object.entries(H).find(([id,h])=>h.mode==='go'); if(f){ const h=HSDEF.find(x=>x.id==='cr-fix-'+f[0]); if(h) return [h]; } const g=Object.entries(H).find(([id,h])=>h.mode==='find'); if(g){ const sp=paxSpot(g[0]); const h=sp&&HSDEF.find(x=>x.id===sp[1]); if(h) return [h]; } } return gt.apply(this,arguments); }; }
 { const st=document.createElement('style'); st.textContent=`#scene .cr-fix .mk,#phs .cr-fix .mk{background:radial-gradient(circle,#ffd2a0,#ff7a4a 60%,transparent 72%)!important;box-shadow:0 0 18px 6px rgba(255,120,80,.65)!important;animation:crfix 1.1s ease-in-out infinite}@keyframes crfix{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}`; document.head.appendChild(st); }
+
+/* ================================================================
+   2026-12-06：危機改成在場景裡處理（不再跳出一大張選項視窗）
+   精靈：到出事的車廂「看看不對勁的地方」→ 知道是什麼；找乘客幫忙；在那節車廂做自己做得到的事（淨化、修補、安撫、穩住環境）
+   列車：有自己的緊急保護機制，會自動啟動；精靈只能查看
+   曦淵：危機發生時在列車外面迎戰，不在駕駛室
+   不再有「安排乘客避難」
+   序章的第一次異常（T01）維持原本的教學流程
+   ================================================================ */
+const CR_TRAIN_OPS={route:'自動修正航線',pause:'減速，等危險過去',lowpower:'降低能源輸出，讓列車不顯眼',shield:'展開防護結界',core:'穩定能源核心',calib:'重新校準導航',couple:'鎖緊車廂之間的連接',inspect:'掃描車體外側',isolate:'關上受影響車廂的門'};
+const CR_SELF_OPS={purify:{n:'淨化這裡的污濁',d:[-14,-12],say:'點燃身上的光，把污濁一點一點淨化掉。'},repair:{n:'先把破口補起來',d:[14,-12],say:'用晨露和晶砂，把裂開的地方先補起來。'},calm:{n:'慢慢靠近，安撫牠',d:[0,-22],say:'慢慢靠近，讓牠知道沒有人要傷害牠。'},regulate:{n:'穩住這裡的環境',d:[-24,0],say:'把界域調節晶石的光調穩，環境慢慢安定下來。'}};
+const crScene=()=>{ const C=state.crisis; return !!(C&&!C.done&&C.id!=='T01'); };
+function crAutoProtect(){ const C=state.crisis; if(!C||C.done||C.autoP) return; const E=CRISES[C.id];
+ const ops=Object.keys(CR_TRAIN_OPS).filter(k=>E.eff[k]&&E.eff[k]!=='intel'&&(E.eff[k]==='avoid'||E.eff[k]==='reduce'||typeof E.eff[k]==='number')).slice(0,2);
+ C.autoP=ops.length?ops:['shield']; if(ops.length) C.reduce=(C.reduce||0)+1; if(C.sevN>=3||E.eff.xiyuan){ C.xi=true; C.xiOut=1; } save(); }
+function crFindSetup(){ const C=state.crisis; if(!C||C.done) return []; const E=CRISES[C.id], H=crH(); const L=[];
+ Object.keys(PASSENGERS).filter(aboard).forEach(id=>{ if(H[id]||C.pax.some(p=>p.id===id)||paxSt(id)!=='ok') return; const S=crSolOf(id,E); if(!S) return; const sp=crSpotFor(id,E.where); if(CR_AUTO_T.includes(S.t)&&paxWill(id,{...E,sevN:C.sevN}).k==='active'){ H[id]={mode:'auto',car:E.where,spot:sp}; crPaxSol(id); return; } H[id]={mode:'find',car:E.where,spot:sp}; L.push(id); }); save(); return L; }
+const crSelfAvail=()=>{ const C=state.crisis; if(!crScene()||!(C.intel>=2||C.stage==='W4')) return []; const E=CRISES[C.id]; return Object.keys(CR_SELF_OPS).filter(k=>E.eff[k]&&E.eff[k]!=='intel'&&!C.acts.includes(k)); };
+/* 1. 不對勁的地方：點了就是「看看」 */
+function crLook(){ const C=state.crisis; if(!crScene()) return crPanel(); const E=CRISES[C.id];
+ if(C.stage==='W4') return crSummary();
+ const before=C.intel||0; crInvestigate(); if(!state.crisis) return;   /* 虛驚一場 */
+ const sc=[['self',C.intel>=3?E.inv:C.intel>=2?`看起來，是「${CR_CAT[E.cat]}」一類的事。`:'確實有什麼不對勁。……再仔細看看。']];
+ if(C.intel>=2){ crAutoProtect(); const L=crFindSetup(), all=Object.entries(crH()).filter(([id,h])=>h.mode==='find').map(([id])=>id);
+  sc.push(['self',`列車自己的保護機制啟動了：${C.autoP.map(k=>CR_TRAIN_OPS[k]||CR_ACT[k].n).join('、')}。`]);
+  if(all.length) sc.push(['self',`能幫忙的：${all.map(id=>`${nm(id)}（在${paxWhere(id)||'車上'}）`).join('、')}。去找牠們。`]);
+  const me=crSelfAvail(); if(me.length) sc.push(['self',`我自己，也可以在這裡${me.map(k=>CR_SELF_OPS[k].n).join('、')}。`]); }
+ dialogueScript(sc,()=>{ render(); hsRefresh(); }); }
+HSDEF.forEach(h=>{ if(/^cr-(observation|observatory|cab|nature|habitat|memory)$/.test(h.id)){ const oa=h.act; h.act=()=>crScene()?crLook():oa(); } });
+/* 2. 精靈自己做得到的事：出事的車廂裡的熱點 */
+Object.keys(CR_SELF_OPS).forEach(k=>{ const O=CR_SELF_OPS[k]; HSDEF.push({id:'crs-'+k,get scene(){ const C=state.crisis; return C&&!C.done?CRISES[C.id].where:'-'; },get name(){ const A=CR_ACT[k], c=Object.entries(A.cost||{}).filter(([m])=>m!=='energy').map(([m,n])=>m==='purify'?'淨化材料 1':`${(MATS[m]||{}).name||m} ${n}`).join('、'); return O.n+(c?`（${c}）`:''); },
+ get at(){ const C=state.crisis; const car=C?CRISES[C.id].where:'observation', a=CR_SIGN_AT[car]||{x:50,y:60}; return {x:Math.max(6,Math.min(94,a.x+O.d[0])),y:Math.max(10,Math.min(90,a.y+O.d[1]))}; },layer:4,track:false,cls:'cr-self',
+ show:()=>crSelfAvail().includes(k),imp:()=>true,
+ act:()=>{ const r=crDo(k); if(!r) return; if(r.bad) return sense(`（${r.t}）`); const E=CRISES[state.crisis?state.crisis.id:'A01']; dialogueScript([['self',O.say]].concat(crLines(r.t).filter(x=>x[1]!==CR_ACT[k].n+'。')),()=>{ render(); hsRefresh(); crMaybeEnd(); }); }}); });
+/* 3. 危機的摘要卡（只能看，沒有選項） */
+function crSummary(){ const C=state.crisis; if(!C||C.done) return crPanel(); const E=CRISES[C.id], known=C.intel>=3, W4=C.stage==='W4', H=crH()||{};
+ const who=m=>Object.entries(H).filter(([id,h])=>h.mode===m).map(([id,h])=>id);
+ const li=(t,c)=>`<li class="${c||''}">${t}</li>`;
+ const help=[].concat(who('auto').map(id=>li(`${nm(id)}：自己在${CAR_N(H[id].car)}幫忙`,'ok')),who('go').map(id=>li(`${nm(id)}：在${CAR_N(H[id].car)}的「${CR_SPOT[H[id].car][H[id].spot].n}」等你`,'go')),who('find').map(id=>li(`${nm(id)}：可以去找牠（在${paxWhere(id)||'車上'}）`,'find')),who('done').map(id=>li(`${nm(id)}：幫忙處理好了`,'ok')));
+ const me=crSelfAvail();
+ panel(`<div class="eyebrow">${W4?'危機發生中':'不對勁的感覺'}</div><h2>${known?E.n:C.intel>=2?CR_CAT[E.cat]:'還不知道是什麼'}</h2>
+  <div class="cr-urg"><span class="cr-sev s${known?C.sevN:0}">${known?CR_SEV['S'+C.sevN]:'嚴重程度：還不知道'}</span><span class="cr-time ${W4?'now':C.stage==='W3'?'soon':''}">${W4?'已經發生了':C.stage==='W3'?'快要發生了':'還有時間準備'}</span></div>
+  ${known?`<p class="prep-b">${E.inv}</p>`:`<p class="prep-b">到${CAR_N(E.where)}，看看那個不對勁的地方。</p>`}
+  <h3 class="prep-h">列車的自動保護</h3><ul class="crs-l">${C.autoP?C.autoP.map(k=>li(CR_TRAIN_OPS[k]||CR_ACT[k].n,'ok')).join(''):li('還沒啟動：先弄清楚是什麼','find')}${C.xiOut?li('曦淵在列車外面迎戰','ok'):''}</ul>
+  ${help.length?`<h3 class="prep-h">乘客</h3><ul class="crs-l">${help.join('')}</ul>`:''}
+  ${me.length?`<h3 class="prep-h">我能做的（在${CAR_N(E.where)}）</h3><ul class="crs-l">${me.map(k=>li(CR_SELF_OPS[k].n,'find')).join('')}</ul>`:''}
+  ${!state.trainMoon&&!C.moonCut&&typeof moonRealmHere==='function'&&moonRealmHere()?'<p class="moon-note">☾ 這裡是月界。把列車切到月界（V），危機會輕一級。</p>':''}
+  ${W4?'<p class="cr-how">撐一下。大家做完能做的，危機就會過去。</p>':''}`,'small crsum'); }
+{ const cp=crPanel; crPanel=function(){ if(crScene()&&!(state.disaster&&state.disaster.st<4)) return crSummary(); return cp.apply(this,arguments); }; }
+/* 4. 爆發：曦淵到外面去；不再等你按「就這樣應對」，時間到或大家做完就結算 */
+crOutbreak=function(){ const C=state.crisis; if(!C||C.done) return; if(!C.real) return crFalseEnd(); C.stage='W4'; C.burst=Math.max(1,state.journeyCount); C.w4At=Date.now(); crAutoProtect(); crFindSetup(); save(); document.body.classList.add('cr-alert');
+ const E=CRISES[C.id]; if(navigator.webdriver&&!window.CRISIS_TEST) return; setTimeout(()=>crBurstFx(E,()=>{ SFX.tone(220,0,1.2,'square',.02); dialogueScript([['self',`——${E.n}。`],['self',E.inv],['dragon','我到外面去擋著！裡面……交給你們了。']],()=>{ render(); sense(`（到${CAR_N(E.where)}去。能幫忙的乘客、我做得到的事，都在那裡。）`); }); }),400); };
+function crMaybeEnd(){ const C=state.crisis; if(!crScene()||C.stage!=='W4') return; const H=crH()||{}; const left=Object.values(H).some(h=>h.mode==='find'||h.mode==='go')||crSelfAvail().length>0; if(!left&&Date.now()-(C.w4At||0)>6000) crSettle(); }
+function crSettle(){ const C=state.crisis; if(!C||C.done) return; const r=crResolve(); if(!r) return; document.body.classList.remove('cr-alert');
+ setTimeout(()=>dialogueScript([['self',{succ:'……撐過去了。',part:'危機控制住了。可是，留下了一些傷。',fail:'……沒能擋住。'}[r.res]]].concat(r.lines.map(t=>['self',t+'。'])).concat([['dragon',{succ:'外面清乾淨了。……你們做得很好。',part:'外面擋住了。裡面受了點傷，慢慢修吧。',fail:'……抱歉，沒擋完。先把大家照顧好。'}[r.res]]]),()=>{ if(r.res!=='succ') sense('（到駕駛室的列車核心，可以看到需要修復的地方。）'); render(); }),400); }
+setInterval(()=>{ try{ if(!RUNNING||!crScene()) return; const C=state.crisis; if(C.stage!=='W4'||!C.burst) return; if(!C.w4At){ C.w4At=Date.now(); save(); } if(document.querySelector('#layer .dlg,#layer .cine')) return;
+ if(Date.now()-C.w4At>75000) crSettle(); else crMaybeEnd(); }catch(e){} },2000);
+/* 5. 取消「安排乘客避難」 */
+delete CR_ACT.evacuate; Object.values(CRISES).forEach(E=>{ if(E.eff) delete E.eff.evacuate; });
+{ const ps=crPaxSol; crPaxSol=function(id){ const r=ps.apply(this,arguments); if(state.crisis) delete state.crisis.evac; return r; }; }
+/* 切到月界（V）的時候，如果停在月界，危機輕一級 */
+{ const tt=trmToggle; trmToggle=function(){ const r=tt.apply(this,arguments); setTimeout(()=>{ const C=state.crisis; if(C&&!C.done&&state.trainMoon&&!C.moonCut&&moonRealmHere()){ C.sevN=Math.max(1,(C.sevN||1)-1); C.moonCut=1; save(); sense('（列車暗了下來。外面的騷動，好像沒那麼針對我們了。）'); } },700); return r; }; }
+/* 6. 畫面上方的危機提示條：點一下看摘要 */
+setInterval(()=>{ try{ let el=document.getElementById('crpill'); const C=state&&state.crisis, on=RUNNING&&crScene()&&(C.stage==='W4'||(C.intel||0)>0||crVisible());
+ if(!on){ if(el) el.remove(); return; } if(!el){ el=document.createElement('button'); el.id='crpill'; el.type='button'; el.onclick=e=>{ e.stopPropagation(); crSummary(); }; document.body.appendChild(el); }
+ const E=CRISES[C.id], H=crH()||{}, n=Object.values(H).filter(h=>h.mode==='auto'||h.mode==='done').length, W4=C.stage==='W4';
+ const t=`⚠ ${C.intel>=3?E.n:C.intel>=2?CR_CAT[E.cat]:'不對勁'}・${W4?'發生中':C.stage==='W3'?'快要發生了':'還有時間'}${n?`・${n} 位在幫忙`:''}`; if(el.textContent!==t) el.textContent=t; el.classList.toggle('now',W4); }catch(e){} },1000);
+{ const st=document.createElement('style'); st.textContent=`#crpill{position:fixed;right:16px;top:calc(env(safe-area-inset-top,0px) + 118px);z-index:56;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,150,120,.55);background:rgba(40,14,24,.82);color:#ffd9c8;font:inherit;font-size:13px;letter-spacing:.06em;cursor:pointer}#crpill.now{animation:crp 1.4s ease-in-out infinite}@keyframes crp{50%{box-shadow:0 0 16px 4px rgba(255,110,80,.5)}}
+.crs-l{list-style:none;padding:0;margin:4px 0 8px}.crs-l li{padding:4px 0 4px 18px;position:relative;font-size:14px}.crs-l li::before{content:'・';position:absolute;left:2px}.crs-l li.ok{color:#a8e0b0}.crs-l li.go{color:#ffc79a}.crs-l li.find{color:#f3dca0}
+#scene .cr-self .mk,#phs .cr-self .mk{background:radial-gradient(circle,#e8fbff,#7fd6ff 60%,transparent 72%)!important;box-shadow:0 0 16px 5px rgba(120,200,255,.6)!important}`; document.head.appendChild(st); }
 </script>
