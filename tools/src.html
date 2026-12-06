@@ -4425,6 +4425,28 @@ function prepPanel(){ const v=state.voyage, dest=v?v.to:nextStop(), L=LOCATIONS[
 function whoPanel(){ const ab=Object.keys(PASSENGERS).filter(aboard); const v=state.voyage;
  panel(`<div class="eyebrow">值勤精靈的感應</div><h2>乘客在哪裡</h2>${ab.length?`<ul class="who-list">${ab.map(id=>{ const s=state.passengers[id], pl=s.place||'habitat', a=v&&v.asks&&v.asks.find(x=>x.id===id&&x.st==='on');
   return `<li><b>${PASSENGERS[id].name}</b><span>${state.companion===id?'跟你在一起':PLACE_NAME[pl]}${a?`・想和你一起${{deck:'去展望台',stars:'看星星',garden:'去溫室',zone:'調整休息區',proj:'看星座投影'}[a.type]}`:''}${state.wish&&state.wish.id===id?`・想要一株${PLANTS[state.wish.p].name}`:''}${s.packing?'・正在整理東西':''}</span></li>`; }).join('')}</ul>`:'<p>車上現在只有我和曦淵。</p>'}`,'small whoov'); }
+/* 2026-12-06：乘客名冊——每位一張卡片：頭像、在哪裡、想說話／有委託／準備下車，「帶我去」會指出方向 */
+function paxGo(id){ const sp=paxSpot(id), h=sp&&HSDEF.find(x=>x.id===sp[1]); if(state.companion===id) return toast(`${PASSENGERS[id].name}就在你旁邊。`); if(!h) return toast(`${PASSENGERS[id].name}現在不在車廂裡。`);
+ closeAll(); setTimeout(()=>{ const o=goalTargets; goalTargets=()=>[h]; try{ goalPoint(); }catch(e){} goalTargets=o; },260); }
+whoPanel=function(){ const ab=Object.keys(PASSENGERS).filter(aboard), v=state.voyage;
+ const card=id=>{ const P=PASSENGERS[id], s=state.passengers[id], pl=s.place||'habitat', a=v&&v.asks&&v.asks.find(x=>x.id===id&&x.st==='on');
+  const where=(state.companion===id?'跟你在一起':(PLACE_NAME[pl]||''))+(a?`・想和你一起${{deck:'去展望台',stars:'看星星',garden:'去溫室',zone:'調整休息區',proj:'看星座投影'}[a.type]||''}`:'')+(state.wish&&state.wish.id===id?`・想要一株${PLANTS[state.wish.p].name}`:'');
+  const ch=[]; if(typeof reqOn==='function'&&reqOn(id)) ch.push(['req','✉ 委託']); if((s.talks||0)<((P.talks||[]).length)) ch.push(['talk','! 想說話']); if(s.packing) ch.push(['leave','◷ 準備下車']);
+  return `<li class="pxc"><span class="pxc-av">${P.image?portraitOf(P):''}</span><div class="pxc-t"><b>${P.name}</b><small>${where}</small></div><span class="pxc-ch">${ch.map(c=>`<em class="c-${c[0]}">${c[1]}</em>`).join('')}</span>${state.companion===id?'':`<button type="button" class="pxc-go" data-pxgo="${id}">帶我去</button>`}</li>`; };
+ const ord=ab.slice().sort((x,y)=>{ const w=id=>(typeof reqOn==='function'&&reqOn(id)?4:0)+(((state.passengers[id].talks||0)<((PASSENGERS[id].talks||[]).length))?2:0)+(state.passengers[id].packing?1:0); return w(y)-w(x); });
+ const ov=panel(`<div class="eyebrow">值勤精靈的感應</div><h2>乘客在哪裡</h2><p class="pxc-sub">車上 ${ab.length} 位・點「帶我去」，畫面會指出方向</p>${ab.length?`<ul class="pxc-list">${ord.map(card).join('')}</ul>`:'<p>車上現在只有我和曦淵。</p>'}`,'small whoov pxov');
+ ov.querySelectorAll('[data-pxgo]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); SFX.tap(); paxGo(b.dataset.pxgo); }); return ov; };
+{ const st=document.createElement('style'); st.textContent=`
+.ov.pxov .box,.ov.pxov .ov-in{max-width:620px}.pxc-sub{opacity:.75;font-size:13px;margin:-4px 0 10px}
+.pxc-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;max-height:min(60vh,520px);overflow-y:auto;scrollbar-width:thin}
+.pxc{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(232,201,131,.18)}
+.pxc-av{width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;border:2px solid #d8b46a;background:radial-gradient(#3a4a7a,#1a2040);display:grid;place-items:center}
+.pxc-av img,.pxc-av svg{width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.pxc-t{flex:1;min-width:0}.pxc-t b{display:block;font-size:15px;letter-spacing:.06em}.pxc-t small{display:block;font-size:12px;opacity:.75;margin-top:2px}
+.pxc-ch{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.pxc-ch em{font-style:normal;font-size:11.5px;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap}
+.pxc-ch .c-req{background:#b9606f}.pxc-ch .c-talk{background:#c0703a}.pxc-ch .c-leave{background:#4677b4}
+.pxc-go{flex:none;font:inherit;font-size:12.5px;padding:4px 12px;border-radius:8px;border:1px solid #d8b46a;background:transparent;color:#f3dca0;cursor:pointer}.pxc-go:hover{background:rgba(216,180,106,.18)}
+@media (max-width:560px){.pxc{flex-wrap:wrap}.pxc-ch{order:4;width:100%;justify-content:flex-start;padding-left:56px}}`; document.head.appendChild(st); }
 /* ================================================================
    乘客的歸途與離別
    徵兆（不顯示進度）→ 歸途準備（整理物品、最後的聊天、乘客間的告別、精靈的準備）
@@ -7161,21 +7183,22 @@ function labelSheet(ov,key,name,jarBtn){ const host=ov.querySelector('#sv'); if(
 }
 /* 抽屜：分類收納。點一下，抽屜滑出來，裡面是那一類的瓶罐；同時只開一格（沒有東西的分類不顯示） */
 function drawers(list,key){ const L=list.filter(d=>d.items.length); if(!L.length) return '<p class="hint1">（還是空的。）</p>'; const open=(DRW[key]&&L.some(d=>d.k===DRW[key]))?DRW[key]:L[0].k;
- return `<div class="drws" data-drws="${key}">${L.map(d=>`<div class="drw ${d.k===open?'open':''}" data-drw="${d.k}"><button class="drw-face" type="button"><i class="drw-knob"></i><span>${d.n}</span><small>${d.items.length}</small></button><div class="drw-in"><div class="jars">${d.items.join('')}</div></div></div>`).join('')}</div>`; }
+ return `<div class="drws" data-drws="${key}">${L.map(d=>`<div class="drw ${d.k===open?'open':''}" data-drw="${d.k}"><button class="drw-face" type="button"><i class="drw-knob"></i><span>${d.n}</span><small>${d.have!=null?`${d.have}／${d.items.length}`:d.items.length}</small></button><div class="drw-in"><div class="jars">${d.items.join('')}</div></div></div>`).join('')}</div>`; }
 const DRW={};
 document.addEventListener('click',e=>{ const f=e.target.closest('.drw-face'); if(!f) return; const d=f.parentElement, box=d.parentElement; const was=d.classList.contains('open');
  box.querySelectorAll('.drw').forEach(x=>x.classList.toggle('open',x===d&&!was)); DRW[box.dataset.drws]=was?null:d.dataset.drw; SFX.tone(was?520:660,0,.25,'triangle',.02); });
 function seedPanel(){ const first=!state.storyFlags.gt_vault; state.storyFlags.gt_vault=1; save(); hsRefresh();
  const rare=Object.keys(COLLECTIBLES).filter(id=>COLLECTIBLES[id].kind==='seed'), common=Object.keys(PLANTS).filter(p=>!PLANTS[p].rare), mats=Object.entries(MATS).filter(([m])=>matCount(m)>0);
  const rjar=id=>{ const c=COLLECTIBLES[id], p=id.replace('seed_',''), Pl=PLANTS[p];
-  if(!state.collectibles.includes(id)) return `<div class="jar seed unk">${jarSvg('')}</div>`;
+  if(!state.collectibles.includes(id)) return `<button type="button" class="jar seed unk cg-q" data-hint="${esc((ORIGIN_NOTE[id]||'旅途中').split('・')[0])}" title="還沒找到">${jarSvg('')}<span class="tag blank">？</span></button>`;
   const kn=!Pl||seedKnown(p); return `<button class="jar seed ${c.sealed?'sealed':''}" data-seed="${id}">${jarSvg(jarSeed(c.color,c.sealed,seedImg(id)))}${Pl?`<span class="cnt">×${seedN(p)}</span>`:''}<span class="tag ${kn&&!labeled(id)?'blank':''}">${kn?(labeled(id)?c.name:''):'未鑑定的種子'}</span></button>`; };
- const cjar=p=>{ const P=PLANTS[p]; return seedN(p)>0||(state.grown||[]).includes(p)?`<button class="jar seed" data-cs="${p}">${jarSvg(jarSeed(P.color,false,seedImg(p)))}<span class="cnt">×${seedN(p)}</span><span class="tag ${labeled(p)?'':'blank'}">${labeled(p)?P.seed:''}</span></button>`:`<div class="jar seed unk2">${jarSvg('')}</div>`; };
- const ov=panel(`<div class="eyebrow">森羅溫室車廂</div><h2>種子典藏櫃</h2>
+ const cjar=p=>{ const P=PLANTS[p]; return seedN(p)>0||(state.grown||[]).includes(p)?`<button class="jar seed" data-cs="${p}">${jarSvg(jarSeed(P.color,false,seedImg(p)))}<span class="cnt">×${seedN(p)}</span><span class="tag ${labeled(p)?'':'blank'}">${labeled(p)?P.seed:''}</span></button>`:`<button type="button" class="jar seed unk2 cg-q" data-hint="${esc(P.hybrid?'兩種植物一起開花之後，可能會結出變種':plantOrigin(p))}" title="還沒找到">${jarSvg('')}<span class="tag blank">？</span></button>`; };
+ const svT=rare.length+Object.keys(PLANTS).filter(p=>!PLANTS[p].rare).length, svH=rare.filter(id=>state.collectibles.includes(id)).length+Object.keys(PLANTS).filter(p=>!PLANTS[p].rare&&(seedN(p)>0||(state.grown||[]).includes(p))).length;
+ const ov=panel(`<div class="eyebrow">森羅溫室車廂</div><h2>種子典藏櫃</h2>${cgProg(svH,svT,'已收集')}
  <div class="jar-split"><div class="jar-l">${drawers([
-  {k:'rare',n:'封存與稀有的種子',items:rare.filter(id=>state.collectibles.includes(id)).map(rjar)},
-  {k:'common',n:'常見的種子',items:common.filter(p=>seedN(p)>0||(state.grown||[]).includes(p)).map(cjar)},
-  {k:'hyb',n:'變種的種子',items:Object.keys(PLANTS).filter(p=>PLANTS[p].hybrid&&(seedN(p)>0||(state.grown||[]).includes(p))).map(cjar)},
+  {k:'rare',n:'封存與稀有的種子',items:rare.map(rjar),have:rare.filter(id=>state.collectibles.includes(id)).length},
+  {k:'common',n:'常見的種子',items:common.filter(p=>!PLANTS[p].hybrid).map(cjar),have:common.filter(p=>!PLANTS[p].hybrid&&(seedN(p)>0||(state.grown||[]).includes(p))).length},
+  {k:'hyb',n:'變種的種子',items:Object.keys(PLANTS).filter(p=>PLANTS[p].hybrid).map(cjar),have:Object.keys(PLANTS).filter(p=>PLANTS[p].hybrid&&(seedN(p)>0||(state.grown||[]).includes(p))).length},
   {k:'mat',n:'採集來的材料',items:mats.map(([m,M])=>`<button class="jar ${itemImg(m)?'matj':''}" data-mt="${m}">${itemImg(m)?`<img class="matimg" src="${itemImg(m)}" alt="">`:jarSvg(jarDust(M.color))}<span class="cnt">×${matCount(m)}</span><span class="tag">${M.name}</span></button>`)}],'vault')}
  </div><div class="jar-r" id="sv">${infoCap(`一格一格的玻璃瓶裡，收著來自不同世界的種子。`)}</div></div>`,'stage');
  const pick=b=>ov.querySelectorAll('.jar').forEach(x=>x.classList.toggle('on',x===b));
@@ -7756,9 +7779,14 @@ const CLUE_ME={clue_const_train:'星座裡也有一列火車。是誰把它畫�
  clue_wall:'界壁會呼吸。下次看到極光，我要跟著它一起呼吸看看。',clue_wake2:'「我們在時間的另一端。」——我會把剩下的路走完的。'};
 /* 有場景圖的線索：把那一幕的圖貼進筆記裡 */
 const CLUE_IMG={clue_const_train:'train-main.jpg',clue_wake:'memory-front.jpg',clue_ring:'sky-dawn.jpg',clue_voyage:'voyage-symbol.jpg',clue_sola_legend:'sky-stars.jpg',clue_moth:'memory.jpg',clue_starseed:'nature-front.jpg',clue_echo:'sky-voy2.jpg',clue_seed:'nature-back.jpg'};
+/* 2026-12-06：會影響進度的收藏（線索、植物圖鑑、種子櫃）：已收集 x／N＋問號格（滑過／點一下看去哪裡找） */
+const cgProg=(have,tot,lbl)=>`<div class="cg-prog"><span>${lbl}　<b>${have}</b>／${tot}</span><i><u style="width:${tot?Math.round(have/tot*100):0}%"></u></i></div>`;
+const CLUE_HINT={clue_const_train:'星月觀測車廂：把古列車座的星星連起來',clue_wake:'列車醒來的時候',clue_ring:'晨曦森林的古樹上',clue_voyage:'第一次穿過界壁的航行途中',clue_sola_legend:'和索拉水母多聊聊',clue_moth:'記憶典藏車廂的燈下，偶爾會有訪客',clue_starseed:'航行中，迷途的星種飄進溫室的時候',clue_echo:'航行中，和乘客一起靠近界壁',clue_seed:'種子典藏櫃：看看封存的古種',clue_ash:'溫室的植物樣本架',clue_island:'讓索拉水母帶你去星河浮島牠知道的地方',clue_wall:'星月觀測車廂：看一次界壁極光',clue_wake2:'讀到很多線索之後，再去存檔水晶看看'};
+function clueHint(id){ if(CLUE_HINT[id]) return CLUE_HINT[id]; if(typeof DRAGON_LORE!=='undefined'&&DRAGON_LORE.some(d=>d.clue===id)) return '航行時，和駕駛室的曦淵聊聊（要多跑幾趟）'; if(typeof ANOM_RES!=='undefined'&&Object.values(ANOM_RES).some(r=>r.clue===id)) return '星月觀測車廂：把看過的異象放上解讀台研究'; return '旅途中會讀到'; }
+document.addEventListener('click',e=>{ const q=e.target.closest&&e.target.closest('.cg-q[data-hint]'); if(!q) return; e.stopPropagation(); try{ SFX.tap(); }catch(_){} toast('還沒找到。可能在：'+q.dataset.hint); },true);
 function clueBook(){ const ids=CLUE_ORDER, per=2, pages=[], R=[-1.5,1.2,-.8,1.6,-1.2,.9], rp=null;   /* 異象研究只在星月觀測車廂的異象紀錄晶石 */
- for(let k=0;k<ids.length;k+=per) pages.push((k===0?`<h3 class="jr-h">線索解讀筆記</h3><p class="jr-sub">旅途中讀到的片段</p>`:`<p class="jr-no">線索解讀筆記・${k/per+1}</p>`)+
-  ids.slice(k,k+per).map((id,j)=>state.clues.includes(id)?`<div class="jr-clue" style="--r:${R[(k+j)%R.length]}deg">${pencil(PENCIL_KEYS[ids.indexOf(id)%PENCIL_KEYS.length],'',(k+j)%2?'pr sm':'pl sm')}<h4>${CLUES[id].title}</h4>${CLUE_IMG[id]?`<figure class="jr-scene" style="--r:${R[(k+j+2)%R.length]*1.6}deg"><img src="${CLUE_IMG[id]}" alt="" loading="lazy"></figure>`:''}<p class="jr-p">${CLUES[id].text}</p>${CLUE_ME[id]?penNote('jr-me',CLUE_ME[id]):''}</div>`:`<div class="jr-clue unk"><h4>？</h4><p class="jr-p">（還沒讀到的片段）</p></div>`).join(''));
+ for(let k=0;k<ids.length;k+=per) pages.push((k===0?`<h3 class="jr-h">線索解讀筆記</h3><p class="jr-sub">旅途中讀到的片段</p>${cgProg(ids.filter(x=>state.clues.includes(x)).length,ids.length,'已解讀')}`:`<p class="jr-no">線索解讀筆記・${k/per+1}</p>`)+
+  ids.slice(k,k+per).map((id,j)=>state.clues.includes(id)?`<div class="jr-clue" style="--r:${R[(k+j)%R.length]}deg">${pencil(PENCIL_KEYS[ids.indexOf(id)%PENCIL_KEYS.length],'',(k+j)%2?'pr sm':'pl sm')}<h4>${CLUES[id].title}</h4>${CLUE_IMG[id]?`<figure class="jr-scene" style="--r:${R[(k+j+2)%R.length]*1.6}deg"><img src="${CLUE_IMG[id]}" alt="" loading="lazy"></figure>`:''}<p class="jr-p">${CLUES[id].text}</p>${CLUE_ME[id]?penNote('jr-me',CLUE_ME[id]):''}</div>`:`<div class="jr-clue unk"><h4>？</h4><p class="jr-p">（還沒讀到的片段）</p><p class="cg-hint">可能在：${clueHint(id)}</p></div>`).join(''));
  const tabOf=k=>{ const id=ids.slice(k*per,k*per+per).find(x=>state.clues.includes(x)); return id?CLUES[id].title.slice(0,5):'？'; };
  const tabs=pages.map((_,k)=>[tabOf(k),k+(rp?1:0)]); if(rp){ pages.unshift(rp); tabs.unshift(['異象研究',0]); }
  const bk=journal({cls:'clues',title:'線索解讀筆記',pages,tabs:tabs.filter(t=>t[1]%2===0)});
@@ -8904,7 +8932,7 @@ function codexPanel(){ const B=bank(), s=B.stage, seen=p=>seedN(p)>0||(state.gro
    ${row('原生環境',plantNative(p),s>=3)}${row('可能的接收者',plantRcv(p),s>=3)}
    ${row('跨界送達',D.length?D.map(d=>`第 ${d.j} 趟・${RCV[d.rcv]?RCV[d.rcv].name:nm(d.rcv.slice(5))+'的家鄉'}`).join('<br>'):'還沒有送出去過。',s>=4)}
    ${row('復育成果',D.filter(d=>d.news).map(d=>d.newsT).join('<br>')||'還沒有消息。',s>=5||(s>=4&&D.some(d=>d.news)))}`; };
- const pages=()=>[`<h3 class="jr-h">植物生命圖鑑</h3><p class="jr-sub">溫室・${BANK_N[s]}</p><p class="jr-p">${s===1?'記錄在旅途中遇見的植物。':s===2?'種子也是活的。圖鑑裡多了保存的欄位。':s===3?'每一株植物都有它原本的土地。':s===4?'有些植物，可以被帶回去。':'這節車廂，曾經叫做方舟。'}</p><p class="jr-p">已記錄 ${known.length} 種${unk?`・還有 ${unk} 種沒有遇見`:''}</p>${s>=4?`<p class="jr-p">送出去的植物 ${B.deliv.length} 株・收到的復育消息 ${B.deliv.filter(d=>d.news).length} 則</p>`:''}`].concat(known.map(page));
+ const pages=()=>[`<h3 class="jr-h">植物生命圖鑑</h3><p class="jr-sub">溫室・${BANK_N[s]}</p><p class="jr-p">${s===1?'記錄在旅途中遇見的植物。':s===2?'種子也是活的。圖鑑裡多了保存的欄位。':s===3?'每一株植物都有它原本的土地。':s===4?'有些植物，可以被帶回去。':'這節車廂，曾經叫做方舟。'}</p>${cgProg(known.length,Object.keys(PLANTS).length,'已記錄')}<div class="cg-grid">${Object.keys(PLANTS).map(p=>known.includes(p)?`<span class="cg-c on">${PLANTS[p].name}</span>`:`<span class="cg-c cg-q" role="button" tabindex="0" title="可能在：${esc(plantOrigin(p))}" data-hint="${esc(PLANTS[p].hybrid?'兩種植物一起開花之後，可能會結出變種':plantOrigin(p))}">？</span>`).join('')}</div>${s>=4?`<p class="jr-p">送出去的植物 ${B.deliv.length} 株・收到的復育消息 ${B.deliv.filter(d=>d.news).length} 則</p>`:''}`].concat(known.map(page));
  return journal({cls:'plantcodex',title:'植物生命圖鑑',pages,tabs:[['總覽',0]].concat(known.slice(0,10).map((p,i)=>[PLANTS[p].name,i+1]))}); }
 /* 筆記本：植物的委託、送達與復育消息（第四階段起） */
 function bankNoteSection(){ const B=bank(); if(!bankOn(4)) return ''; const C=B.comm, D=B.deliv;
@@ -10605,7 +10633,7 @@ const SI3D=(()=>{
    m.obj.position.set(m.p[0],m.p[1]+Math.sin(T*1.3+m.p[0])*.4,m.p[2]); m.orb.material.opacity=.75+.25*Math.sin(T*2+m.p[2]);
    m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);   /* 主角：飛近了才浮出名字 */
-   m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
+   m.lb.style.display=vis?'':'none'; m.vz=v.z; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
    const score=m.dist+(m.A&&m.A.follow?14:0);   /* 同行的乘客一直在旁邊：其他東西優先 */
    if(m.dist<=m.reach&&!/^out-comp/.test(m.id)&&(!best||score<best.s)) best={m,s:score};   /* 同行的乘客不出「E 說話」：牠想說話會自己說 */ }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }   /* 名字疊在一起時往上錯開 */
@@ -11331,7 +11359,7 @@ const RR3D=(()=>{
    m.obj.position.set(m.p[0],m.p[1]+Math.sin(T*1.3+m.p[0])*.4,m.p[2]); m.orb.material.opacity=.75+.25*Math.sin(T*2+m.p[2]);
    m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);   /* 主角：飛近了才浮出名字 */
-   m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
+   m.lb.style.display=vis?'':'none'; m.vz=v.z; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
    const score=m.dist+(m.A&&m.A.follow?14:0);   /* 同行的乘客一直在旁邊：其他東西優先 */
    if(m.dist<=m.reach&&!/^out-comp/.test(m.id)&&(!best||score<best.s)) best={m,s:score};   /* 同行的乘客不出「E 說話」：牠想說話會自己說 */ }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }   /* 名字疊在一起時往上錯開 */
@@ -12501,7 +12529,7 @@ const TRS3D=(()=>{
    m.obj.position.set(m.p[0],m.p[1]+Math.sin(T*1.3+m.p[0])*.4,m.p[2]); m.orb.material.opacity=.75+.25*Math.sin(T*2+m.p[2]);
    m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);   /* 主角：飛近了才浮出名字 */
-   m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
+   m.lb.style.display=vis?'':'none'; m.vz=v.z; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
    const score=m.dist+(m.A&&m.A.follow?14:0); if(m.dist<=m.reach&&!/^out-comp/.test(m.id)&&(!best||score<best.s)) best={m,s:score};   /* 同行的乘客不出「E 說話」：牠想說話會自己說 */ }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }
   const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
@@ -13336,7 +13364,7 @@ const BC3D=(()=>{
    const bob=m.hv?0:Math.sin(T*1.3+m.p[0])*.4; m.obj.position.set(m.p[0],m.p[1]+bob,m.p[2]); m.orb.material.opacity=.75+.25*Math.sin(T*2+m.p[2]);
    m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:m.hv?7.5:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);
-   m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
+   m.lb.style.display=vis?'':'none'; m.vz=v.z; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
    const score=m.dist+(m.A&&m.A.follow&&!m.hv?14:0); if(m.dist<=m.reach&&!/^out-comp/.test(m.id)&&(!best||score<best.s)) best={m,s:score};   /* 同行的乘客不出「E 說話」：牠想說話會自己說 */ }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }
   const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
@@ -13727,7 +13755,7 @@ const SV3D=(()=>{
    const bob=m.hv?0:Math.sin(T*1.3+m.p[0])*.4; m.obj.position.set(m.p[0],m.p[1]+bob,m.p[2]); m.orb.material.opacity=.75+.25*Math.sin(T*2+m.p[2]);
    m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:m.hv?7.5:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);
-   m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
+   m.lb.style.display=vis?'':'none'; m.vz=v.z; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
    const score=m.dist+(m.A&&m.A.follow&&!m.hv?14:0); if(m.dist<=m.reach&&!/^out-comp/.test(m.id)&&(!best||score<best.s)) best={m,s:score};   /* 同行的乘客不出「E 說話」：牠想說話會自己說 */ }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }
   const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
@@ -14012,7 +14040,7 @@ const DF3D=(()=>{
    const bob=m.hv?0:Math.sin(T*1.3+m.p[0])*.4; m.obj.position.set(m.p[0],m.p[1]+bob,m.p[2]); m.orb.material.opacity=.75+.25*Math.sin(T*2+m.p[2]);
    m.dist=Math.hypot(P.x-m.p[0],P.y-m.p[1],P.z-m.p[2]); if(m.hv) m.hv.anim(T,m.dist,cam,dt); if(m.glow) hsGlowTick(m,T,dt);
    v.set(m.p[0],m.p[1]+(m.sp?4.6:m.hv?7.5:3.2),m.p[2]).project(cam); const vis=v.z<1&&v.z>-1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&(m.dist<(m.st==='important'?2600:900))&&(!m.hv||m.dist<m.hv.label*4);
-   m.lb.style.display=vis?'':'none'; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
+   m.lb.style.display=vis?'':'none'; m.vz=v.z; m.sx=(v.x+1)/2*W; m.sy=(1-v.y)/2*H; m.vis=vis; if(vis){ m.lb.style.left=m.sx.toFixed(1)+'px'; m.lb.style.top=m.sy.toFixed(1)+'px'; m.lb.style.opacity=m.dist<120?1:clamp(1.2-m.dist/1200,.45,1); }
    const score=m.dist+(m.A&&m.A.follow&&!m.hv?14:0); if(m.dist<=m.reach&&!/^out-comp/.test(m.id)&&(!best||score<best.s)) best={m,s:score};   /* 同行的乘客不出「E 說話」：牠想說話會自己說 */ }
   { const placed=[]; marks.filter(m=>m.vis).sort((a,b)=>a.dist-b.dist).forEach(m=>{ let y=m.sy; for(let k=0;k<4;k++){ if(!placed.some(p=>Math.abs(p.x-m.sx)<120&&Math.abs(p.y-y)<24)) break; y-=26; } placed.push({x:m.sx,y}); m.lb.style.top=y.toFixed(1)+'px'; }); }
   const nm=best&&best.m; marks.forEach(m=>m.lb.classList.toggle('near',m===nm)); if(typeof guide3DTick==='function') try{ guide3DTick(T3,scene,marks,P,dt,LOC); }catch(e){}
@@ -18463,11 +18491,69 @@ setInterval(()=>trkRender(),1000);
 .trk-cb.on{background:#b98a2e;border-color:#b98a2e}.trk-cb.on::after{content:'✓';color:#fff;font-size:12px;line-height:1}.trk-cb.dis{opacity:.3;cursor:default}
 .qs-list li.qs-row.filed span{color:#9a8a70;text-decoration:line-through}.qs-tag{flex:none;font-style:normal;font-size:11.5px;background:#f3cf7a;color:#5a3c08;border-radius:999px;padding:1px 9px;margin-top:2px}
 .qs-ar{font-style:normal;color:#a08452;flex:none}`; document.head.appendChild(st); }
+{ const st=document.createElement('style'); st.textContent=`
+.cg-prog{display:flex;align-items:center;gap:12px;margin:6px 0 12px;font-size:13px;letter-spacing:.08em}.cg-prog span{white-space:nowrap;opacity:.9}.cg-prog b{font-size:16px}
+.cg-prog i{flex:1;height:6px;border-radius:3px;background:rgba(120,100,70,.22);overflow:hidden;min-width:60px}.cg-prog u{display:block;height:100%;background:linear-gradient(90deg,#d8b46a,#f3dca0);border-radius:3px;text-decoration:none}
+.ov.stage .cg-prog{max-width:420px;margin:4px auto 10px;color:#f3e7c8}.ov.stage .cg-prog i{background:rgba(255,255,255,.15)}
+.cg-grid{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.cg-c{font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid rgba(120,90,50,.35);background:rgba(255,255,255,.35);color:#4a3a22}
+.cg-c.cg-q{border-style:dashed;opacity:.65;cursor:help;min-width:16px;text-align:center}.cg-c.cg-q:hover{opacity:1}
+.cg-hint{font-size:12.5px;color:#8a6f45;margin:2px 0 0;font-style:italic}
+.jar.cg-q{cursor:help;opacity:.55;border:none;background:none;padding:0;font:inherit;color:inherit}.jar.cg-q:hover{opacity:.9}`; document.head.appendChild(st); }
 /* 2026-12-06：每一類一條有顏色的緞帶＋固定的小圖示，一眼分得出是哪一類 */
 const NB_CAT={main:['#b98a2e','★'],chaps:['#9c7a3a','☰'],end:['#7d5fae','◈'],daily:['#4677b4','◷'],now:['#c0703a','!'],req:['#b9606f','✉'],arc:['#8c7048','❧'],exq:['#2f8f88','✦'],grow:['#4f8a45','❦'],bank:['#5f9a52','❀'],side:['#7a7f8e','✧']};
 function nbDrop(k,title,n,body,def,note){ const o=nbOpen(k,def), cc=NB_CAT[k]||['#8a6a3a','•'];
  return `<div class="nbd nbc ${o?'open':''}" style="--cc:${cc[0]}"><button type="button" class="nbd-h" data-nbd="${k}" aria-expanded="${o}"><u class="nbc-i">${cc[1]}</u><b>${title}</b><span>${note!=null?note:(n?`${n} 件`:'沒有')}</span><i>${o?'▾':'▸'}</i></button>${o?`<div class="nbd-b">${body||'<p class="nb-empty">現在沒有。</p>'}</div>`:''}</div>`; }
 const nbList=c=>qsCatHTML(c).replace(/^<h4 class="qs-cat">[\s\S]*?<\/h4>/,'');
+/* =====================================================================
+   3D 熱點的三段距離（2026-12-06）
+   ・遠：只有一個小光點　・中：類型圖示（滑鼠移上去才出名字）　・近：圖示＋名字＋E
+   ・類型：★主線 ❝對話 ✉委託 ❦採集 ✦探索 ⇠回列車 ◎調查；做完的變暗打勾
+   ・現在的目標、勾選追蹤的東西在畫面外時：畫面邊緣出現箭頭＋距離
+   ===================================================================== */
+const HS3_T={main:['★','#c9952f'],talk:['❝','#c97a3e'],req:['✉','#c0647a'],gather:['❦','#5c9a4d'],exq:['✦','#2f9a90'],door:['⇠','#6f86c4'],look:['◎','#7f72c4'],done:['✓','#6d7182']};
+function hs3Type(m,goal){ if(m.st==='done') return 'done'; if(goal) return 'main'; if(/^out-back/.test(m.id)) return 'door';
+ const pid=(m.id.match(/(?:^ot-p-|-p-)(\w+)$/)||[])[1]; if(pid&&typeof reqOn==='function'&&reqOn(pid)) return 'req';
+ if(m.npc||pid||/^out-(hero|comp)/.test(m.id)) return 'talk'; if(/^out-(f\d|wild)/.test(m.id)||m.sp&&!m.npc) return 'gather'; if(/^out-exq/.test(m.id)) return 'exq'; return 'look'; }
+const HS3={trkT:0,trk:[]};
+function hs3Decor(scene,marks,P){ const S=scene.userData.g3d, goal=S&&S.tg&&marks.includes(S.tg)?S.tg:null, key=window.matchMedia&&matchMedia('(pointer:coarse)').matches?'':'E';
+ for(const m of marks){ const lb=m.lb; if(!lb) continue; const ty=hs3Type(m,m===goal), r=m.reach||16, d=m.dist==null?1e9:m.dist;
+  let tier=lb.classList.contains('near')||d<=r*2+20?'tn':d<=Math.max(r*6+140,260)?'tm':'tf';
+  if(tier==='tf'&&(m===goal||m.st==='important')) tier='tm';   /* 現在的目標、有新東西的：遠遠的也看得到圖示 */
+  if(ty==='done'&&tier!=='tn') tier='tf';
+  const nr=lb.classList.contains('near'), k=ty+tier+key+nr; if(lb._hs3===k) continue; lb._hs3=k; const T=HS3_T[ty];
+  lb.dataset.ic=T[0]; lb.dataset.key=nr?key:''; lb.style.setProperty('--hc',T[1]);
+  lb.classList.remove('tf','tm','tn'); lb.classList.add('hs3',tier); lb.classList.toggle('t-done',ty==='done'); }
+ /* 追蹤中的東西：名字對得上的熱點（每秒找一次） */
+ const now=performance.now(); if(now-HS3.trkT>1000){ HS3.trkT=now; try{ HS3.trk=typeof trkItems==='function'?trkItems().map(x=>x.t):[]; }catch(e){ HS3.trk=[]; } }
+ const tg=[]; if(goal) tg.push([goal,'main']);
+ marks.forEach(m=>{ if(tg.length>=3||m===goal||m.st==='done'||!m.name||m.name.length<2) return; if(HS3.trk.some(t=>t.includes(m.name))) tg.push([m,'trk']); });
+ const host=(marks.find(m=>m.lb&&m.lb.parentElement)||{}).lb; if(!host) return; const cont=host.parentElement, W=cont.clientWidth, H=cont.clientHeight, cx=W/2, cy=H/2, M=46;
+ let pool=[...cont.querySelectorAll('.hs-edge')]; const hide=typeof blockedAny==='function'&&blockedAny();
+ let n=0; for(const [m,kind] of tg){ if(hide||m.vis||m.sx==null) continue; let dx=m.sx-cx, dy=m.sy-cy; if(m.vz>1){ dx=-dx; dy=-dy; if(Math.abs(dx)+Math.abs(dy)<1) dy=1; }
+  const sx=(W/2-M)/Math.max(1e-3,Math.abs(dx)), sy=(H/2-M)/Math.max(1e-3,Math.abs(dy)), k=Math.min(sx,sy), inside=m.vz<=1&&k>=1, x=inside?m.sx:cx+dx*k, y=inside?m.sy:cy+dy*k;
+  let e=pool[n]; if(!e){ e=document.createElement('div'); e.className='hs-edge'; e.innerHTML='<b></b><span></span><i>▶</i>'; e.onclick=ev=>{ ev.stopPropagation(); G3D.boost=G3D.T+6; try{ SFX.tap(); }catch(_){} }; cont.appendChild(e); pool.push(e); }
+  const ty=kind==='main'?'main':hs3Type(m,false), T=HS3_T[ty]; e.style.setProperty('--hc',T[1]); e.hidden=false; e.classList.toggle('flat',inside);
+  e.querySelector('b').textContent=T[0]; e.querySelector('span').textContent=`${kind==='main'?'目標':'追蹤中'}：${m.name}・${Math.round(m.dist)}m`;
+  e.querySelector('i').style.transform=`rotate(${Math.atan2(dy,dx)}rad)`; e.style.left=Math.max(M,Math.min(W-M,x)).toFixed(0)+'px'; e.style.top=Math.max(M,Math.min(H-M,y)).toFixed(0)+'px';
+  e.style.transform=`translate(${x>W*.6?'-100%':x<W*.4?'0':'-50%'},-50%)`; n++; }
+ pool.slice(n).forEach(e=>e.hidden=true); }
+{ const g0=guide3DTick; guide3DTick=function(T,scene,marks,P,dt,LOC){ try{ g0.apply(this,arguments); }catch(e){} try{ hs3Decor(scene,marks,P); }catch(e){ if(!hs3Decor.err){ hs3Decor.err=1; console.warn('hs3',e); } } }; }
+{ const st=document.createElement('style'); st.textContent=`
+.si3d .si-lb.hs3{display:inline-flex;align-items:center;gap:6px;padding:3px 11px 3px 4px;transition:padding .2s,font-size .2s,background .2s}
+.si3d .si-lb.hs3::before{content:attr(data-ic);display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--hc);color:#fff;font:600 12px/1 var(--f-display);box-shadow:0 0 9px var(--hc);flex:none;text-shadow:none}
+.si3d .si-lb.hs3::after{content:attr(data-key);display:none}
+.si3d .si-lb.hs3.near[data-key="E"]::after{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:4px;background:#f3dca0;color:#2a2030;font:700 12px/1 sans-serif;text-shadow:none;order:-1;margin-left:2px}
+.si3d .si-lb.hs3.tm{font-size:0;padding:0;gap:0;background:transparent;border-color:transparent;box-shadow:none}
+.si3d .si-lb.hs3.tm::before{width:28px;height:28px;font-size:14px;border:2px solid rgba(255,255,255,.7)}
+.si3d .si-lb.hs3.tm:hover{font-size:13px;padding:3px 11px 3px 3px;gap:6px;background:rgba(16,12,44,.75);border-color:var(--hc)}
+.si3d .si-lb.hs3.tf{font-size:0;padding:0;gap:0;width:10px;height:10px;min-width:0;border:none;background:var(--hc);box-shadow:0 0 10px 3px var(--hc);opacity:.75}
+.si3d .si-lb.hs3.tf::before{display:none}.si3d .si-lb.hs3.tf:hover{opacity:1}
+.si3d .si-lb.hs3.tn{border-color:var(--hc)}
+.si3d .si-lb.hs3.t-done{filter:saturate(.3);opacity:.5!important}
+.si3d .hs-edge{position:absolute;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:999px;background:rgba(10,14,30,.78);border:1px solid var(--hc);color:#f3ecd8;font:12.5px/1.3 var(--f-display);letter-spacing:.06em;white-space:nowrap;pointer-events:auto;cursor:pointer;z-index:3;box-shadow:0 0 14px rgba(0,0,0,.35)}
+.si3d .hs-edge b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--hc);color:#fff;font-size:11px;font-weight:600}
+.si3d .hs-edge i{font-style:normal;color:var(--hc);font-size:13px;display:inline-block;filter:brightness(1.4)}.si3d .hs-edge.flat i{display:none}
+.si3d .hs-edge[hidden]{display:none}`; document.head.appendChild(st); }
 const nbOn=c=>c?c.L.filter(x=>x.st==='on').length:0;
 function nbPages(){ QS.go={}; const C=questCats(), F=k=>C.find(c=>c.k===k), G=goalNow(), ch=typeof chapOn==='function'&&chapOn();
  /* ---- 任務 ---- */
