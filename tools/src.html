@@ -1302,7 +1302,7 @@ body.taint-heavy .meimg{filter:saturate(.4) brightness(.78) contrast(.95)}
 .pano-turn.l{left:10px;border-radius:0 37px 37px 0}.pano-turn.r{right:10px;border-radius:37px 0 0 37px}
 .pano-turn:hover{background:rgba(30,32,64,.8)}
 .pano-turn span{display:block;font-size:10px;letter-spacing:.2em;margin-top:2px}
-/* ---------- 書本：全部和生命誌同一種書 ---------- */
+/* ---------- 書本：全部和生命日誌同一種書 ---------- */
 .ov.jr.book{padding-top:0}
 .ov.jr .jr-book.tome{display:block;padding:0;width:min(560px,94vw);height:min(calc(100vh - 140px),780px);margin-top:96px}
 .ov.jr .jr-book.tome.jr-two{width:min(1160px,96vw)}
@@ -5150,7 +5150,7 @@ function podDrawer(focus,hsid){ let sel=focus||0;
    let hy=null; [k-1,k+1].forEach(j=>{ const o=state.pods[j]; if(hy||!o||o.st<2) return; const h=HYB[[c.p,o.p].sort().join('+')]; if(!h) return;
     const seen=(state.hybridSeen||[]).includes(h); if(!seen||Math.random()<.5){ hy={h,o:o.p,j}; state.hybridSeen=state.hybridSeen||[]; if(!seen) state.hybridSeen.push(h); seedAdd(h,1); logJ(`${P.name}和${PLANTS[o.p].name}的花粉混在一起，結出了${PLANTS[h].seed}。`,'grow'); } });
    state.pods[k]=null; state.storyFlags.gt_harvest=1; logJ(`培育艙・${POD_N[k]}的${P.name}收成了。`,'grow'); save(); SFX.chime(); render();
-   draw(`收成了 ${nP} 株<b>${P.name}</b>，還有 ${nS} 顆${P.seed}。${c.care||c.fed?`<br><small>${c.care?'陪過它，多結了一顆種子。':''}${c.fed?'澆灌過，多收了一株。':''}</small>`:''}${pol?'花心抖下了一點花粉。':''}${first?'<br>生命誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了，結出了<b>${PLANTS[hy.h].seed}</b>！`:''}`); };
+   draw(`收成了 ${nP} 株<b>${P.name}</b>，還有 ${nS} 顆${P.seed}。${c.care||c.fed?`<br><small>${c.care?'陪過它，多結了一顆種子。':''}${c.fed?'澆灌過，多收了一株。':''}</small>`:''}${pol?'花心抖下了一點花粉。':''}${first?'<br>生命日誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了，結出了<b>${PLANTS[hy.h].seed}</b>！`:''}`); };
   draw(); }); }
 function micPanel(){ const voy=state.currentPhase==='voyage', d=state.duty, w=sigWhy(), L=LOCATIONS[state.currentLocation].name;
  const opts=voy?[['旅途廣播','各位旅客，列車正平穩地航行中。想看看窗外的旅客，歡迎到火車尾展望台。']]
@@ -5983,7 +5983,7 @@ function dialogue(id,lines,choices,onEnd){
 }
 /* ================================================================
    聆聽筆記：乘客說話時，關鍵字句會發光，點一下記進精靈的筆記本。
-   回到記憶典藏車廂，在「生命誌」把筆記放進對應的欄位，該欄位的完整內容才會出現。
+   回到記憶典藏車廂，在「生命日誌」把筆記放進對應的欄位，該欄位的完整內容才會出現。
    - k：這則筆記屬於哪個欄位（habitat 棲息環境・habits 生物習性・abilities 特殊能力・bio 生態故事）；null 是閒聊，放不進任何欄位
    - p：對話裡要發光的原句（必須和台詞完全一致）
    - n：精靈寫進筆記本的內容
@@ -6208,7 +6208,7 @@ function takeNote(id,i,mk){ const N=NOTES[id]; if(!N) return; state.notes=state.
 /* 筆記本（HUD 的 🗒️） */
 function notebookPanel(go){ const qStart=()=>{ const n=ids().length+1; return n+(n%2); };
  const ids=()=>Object.keys(NOTES).filter(id=>state.discoveredLifeforms.includes(id));
- const pages=()=>[`<h3 class="jr-h">筆記本</h3><p class="jr-sub">值勤精靈的隨身筆記</p><p class="jr-p">聽乘客說話的時候，發光的字句點一下，就會記在這裡。</p><p class="jr-p">回到記憶典藏車廂，在「生命誌」把筆記放進對應的欄位。閒聊放不進圖鑑，可以擦掉。</p>${ids().length?'':'<p class="nb-empty">還沒有遇見任何乘客。</p>'}`]
+ const pages=()=>[`<h3 class="jr-h">筆記本</h3><p class="jr-sub">值勤精靈的隨身筆記</p><p class="jr-p">聽乘客說話的時候，發光的字句點一下，就會記在這裡。</p><p class="jr-p">回到記憶典藏車廂，在「生命日誌」把筆記放進對應的欄位。閒聊放不進圖鑑，可以擦掉。</p>${ids().length?'':'<p class="nb-empty">還沒有遇見任何乘客。</p>'}`]
   .concat(ids().map(id=>{ const a=notesOf(id), f=filedOf(id), used=Object.values(f), sc=NOTES[id].secs, fd=sc.filter(k=>f[k]!==undefined).length;
    const ps=state.passengers[id]||{}, on=aboard(id);
    return `<section class="nb-who"><figure class="nb-pic"><img src="${PASSENGERS[id].still||PASSENGERS[id].image}" alt="${PASSENGERS[id].name}"><i class="tape"></i></figure><h3 class="jr-h">${PASSENGERS[id].name}</h3>
@@ -6248,7 +6248,7 @@ function sketchArt(id,k){ const p=PASSENGERS[id]; return p.studies?`<img src="${
 function sketchPicker(){ if(state.currentCarriage!=='habitat'||state.currentPhase==='outside') return tipOnce('t_sketch','✍️ 到棲息車廂點乘客，就能觀察速寫');
  const ids=Object.keys(PASSENGERS).filter(id=>aboard(id)&&!atDeck(id));
  if(!ids.length) return toast('棲息車廂目前沒有乘客');
- const ov=panel(`<div class="eyebrow">棲息車廂</div><h2>✍️ 觀察速寫</h2><p>選一位乘客，靜靜觀察牠，在牠做出動作的瞬間落筆。每位乘客可以畫兩張速寫，會收進生命誌。</p>
+ const ov=panel(`<div class="eyebrow">棲息車廂</div><h2>✍️ 觀察速寫</h2><p>選一位乘客，靜靜觀察牠，在牠做出動作的瞬間落筆。每位乘客可以畫兩張速寫，會收進生命日誌。</p>
   <div class="grid">${ids.map(id=>`<button class="card" data-sk="${id}"><div class="art">${portraitOf(PASSENGERS[id])}</div><div class="t">${PASSENGERS[id].name}</div><div class="s">${sketchesOf(id).length?'畫過了':'還沒畫'}</div></button>`).join('')}</div>`);
  ov.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{ closeAll(); setTimeout(()=>sketchPanel(b.dataset.sk),260); }); }
 function sketchPanel(id){ const p=PASSENGERS[id], ov=panel('','sketch'), pn=ov.querySelector('.panel'); let raf=0, pos=0, t0=performance.now(), zone=null;
@@ -6257,7 +6257,7 @@ function sketchPanel(id){ const p=PASSENGERS[id], ov=panel('','sketch'), pn=ov.q
   pn.innerHTML=`<button class="close" aria-label="關閉">✕</button><div class="eyebrow">棲息車廂・觀察速寫</div><h2>✍️ ${p.name}</h2>
   <div class="sk-wrap"><div class="sk-live">${p.sprite?`<img src="${p.image}" alt="${p.name}">`:portraitOf(p)}</div>
    <div class="sk-sheets">${[0,1].map(x=>`<div class="sk-sheet ${have.includes(x)?'drawn':''}" data-x="${x}">${have.includes(x)?sketchArt(id,x):'<span>✍️<br>尚未速寫</span>'}</div>`).join('')}</div></div>
-  ${k===undefined?`<p class="sk-msg">兩張速寫都畫好了。它們已經收進生命誌。</p>`:
+  ${k===undefined?`<p class="sk-msg">兩張速寫都畫好了。它們已經收進生命日誌。</p>`:
    `<p class="sk-msg" id="skm">${k===0?'先畫一張全身。':'再畫一張動作。'}牠會不時動一下——指針走進金色區段的那一刻，按下「落筆」。</p>
    <div class="sk-bar"><i class="zone"></i><b class="ptr"></b></div><div class="row"><button class="btn" id="skgo">✍️ 落筆</button></div>`}`;
   if(k===undefined) return;
@@ -7311,7 +7311,7 @@ function gardenPanel(focus){ const ov=panel('','stage garden'), pn=ov.querySelec
   let hy=null; [k-1,k+1].forEach(j=>{ const o=state.pods[j]; if(hy||!o||o.st<2) return; const h=HYB[[c.p,o.p].sort().join('+')]; if(!h) return;
    const seen=(state.hybridSeen||[]).includes(h); if(!seen||Math.random()<.5){ hy={h,o:o.p,j}; state.hybridSeen=state.hybridSeen||[]; if(!seen) state.hybridSeen.push(h); seedAdd(h,1); logJ(`${P.name}和${PLANTS[o.p].name}的花粉混在一起，結出了${PLANTS[h].seed}。`,'grow'); } });
   state.pods[k]=null; state.storyFlags.gt_harvest=1; logJ(`培育艙・${POD_N[k]}的${P.name}收成了。`,'grow'); save(); SFX.chime();
-  say=`收成了 ${nP} 株<b>${P.name}</b>，還有 ${nS} 顆${P.seed}。${c.care||c.fed?`<br><small>${c.care?'陪過它，多結了一顆種子。':''}${c.fed?'澆灌過，多收了一株。':''}</small>`:''}${pol?'花心抖下了一點花粉。':''}${first?'<br>生命誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？旁邊${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了。結出了一顆從沒見過的種子：<b>${PLANTS[hy.h].seed}</b>！`:''}`; render(); draw(); };
+  say=`收成了 ${nP} 株<b>${P.name}</b>，還有 ${nS} 顆${P.seed}。${c.care||c.fed?`<br><small>${c.care?'陪過它，多結了一顆種子。':''}${c.fed?'澆灌過，多收了一株。':''}</small>`:''}${pol?'花心抖下了一點花粉。':''}${first?'<br>生命日誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？旁邊${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了。結出了一顆從沒見過的種子：<b>${PLANTS[hy.h].seed}</b>！`:''}`; render(); draw(); };
  ov.redraw=draw; draw(); return ov; }
 const culturePanel=()=>gardenPanel(0), podB=()=>gardenPanel(1);
 
@@ -7900,7 +7900,7 @@ function itemsPanel(){ const items=Object.keys(COLLECTIBLES).filter(id=>COLLECTI
   items:items.map(id=>({id,box:id.startsWith('keep_')?'keep':'it',have:state.collectibles.includes(id),cls:'gem',attr:`data-it="${id}"`,inner:itemIcon(id,COLLECTIBLES[id].icon,id.length),label:COLLECTIBLES[id].name}))
    .concat(G.map((g,k)=>({id:'gift:'+k,box:'gift',have:true,cls:'gem',inner:gemIcon(g.special?'star':'leaf',k+3),label:g.name}))),
   view:id=>{ if(String(id).startsWith('gift:')){ const g=G[+String(id).slice(5)]; return `<div class="showcase"><div class="gem3d">${gemIcon(g.special?'star':'leaf')}</div><h2>${esc(g.name)}</h2><p class="fl-where">${nm(g.pid)}・第 ${g.j} 趟・${{hand:'親手交給你',click:'說話的時候拿出來',place:'放在值勤的位置',secret:'離開前偷偷留下'}[g.how]||''}</p><p style="max-width:460px;line-height:1.9">${esc(g.desc)}</p></div>`; }
-   const c=COLLECTIBLES[id]; return `<div class="showcase"><div class="gem3d ${itemImg(id)?'hasimg':''}">${itemIcon(id,c.icon)}</div><h2>${c.name}</h2><p class="fl-where">${ORIGIN_NOTE[id]||(c.from?PASSENGERS[c.from].name+'下車時留下':'')}</p><p style="max-width:460px;line-height:1.9">${c.desc}</p></div>`; }}); }
+   const c=COLLECTIBLES[id]; return `<div class="showcase"><div class="gem3d ${itemImg(id)?'hasimg':''}">${itemIcon(id,c.icon)}</div><h2>${c.name}</h2><p class="fl-where">${ORIGIN_NOTE[id]||(c.from?PASSENGERS[c.from].name+'下車時留下':'')}</p><p style="max-width:460px;line-height:1.9">${c.desc}</p>${String(id).startsWith('keep_')&&typeof keepNews==='function'?keepNews(id.slice(5)):''}</div>`; }}); }
 
 /* 日月儀：像地球儀一樣的球，標出七個界域的位置；可以拖曳轉動 */
 const GLOBE_POS={origin:[0,4],dawnForest:[-42,24],starIslands:[58,40],reverseRealm:[128,-26],boundlessCorridor:[196,14],silentVoid:[252,-42],timeriftSea:[310,-6]};
@@ -8142,13 +8142,13 @@ const GLYPH={
  leaf:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 10 11 5 20 4c-1 9-6 15-15 15z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 19l9-9" stroke="currentColor" stroke-width="1"/></svg>'
 };
 const specNo=i=>String(i+1).padStart(2,'0');
-/* 生命誌：書籤＝序章＋四類生命；序章收著所有已遇見的生命（小小的、可以重疊） */
+/* 生命日誌：書籤＝序章＋四類生命；序章收著所有已遇見的生命（小小的、可以重疊） */
 const LIFE_ORDER=['other','mind','domain','lost'];
 const LIFE_TYPE_D={other:'來自其他世界、星球、宇宙或平行領域的生命。',domain:'由某個空間、自然現象或特殊維度孕育而生的生命。',mind:'由思想、記憶、夢境、情緒或意識凝成的生命，不一定具有實體。',lost:'因災難、世界崩壞或領域消失，失去原本居所的生命。'};
 function lifeData(){ const all=CODEX_LIFE.map(codexEntry), known=all.filter(e=>e.known), two=innerWidth>=860;
  const pages=[], index={}, tabs=[['序章',0]]; const pad=()=>{ if(two&&pages.length%2) pages.push('<p class="end">　</p>'); };
  const rot=k=>((k*47)%23)-11;
- pages.push(`<h3>生命誌</h3>${RULE}<p>旅途中遇見的生命，各自從不同的界域而來。這裡記下牠們的模樣、來處與習性。乘客下車之後，記錄也不會消失。</p><p class="tally"><span class="no">已遇見 ${known.length} 種</span></p>
+ pages.push(`<h3>生命日誌</h3>${RULE}<p>旅途中遇見的生命，各自從不同的界域而來。這裡記下牠們的模樣、來處與習性。乘客下車之後，記錄也不會消失。</p><p class="tally"><span class="no">已遇見 ${known.length} 種</span></p>
   <div class="life-collage">${known.length?known.map((e,k)=>`<button class="lc" data-life="${e.id}" style="--r:${rot(k)}deg;z-index:${(k*7)%11+1}" title="${esc(e.name)}" aria-label="${esc(e.name)}">${portraitOf(e)}</button>`).join(''):'<p class="end">還沒有遇見任何生命。</p>'}</div>`);
  LIFE_ORDER.forEach(t=>{ const L=all.filter(e=>e.type===t); pad(); tabs.push([LIFE_TYPES[t],pages.length]);
   const head=`<h3>${LIFE_TYPES[t]}</h3>${RULE}<p class="tdesc">${LIFE_TYPE_D[t]}</p>`;
@@ -8169,7 +8169,7 @@ function openBook(ch,sub){
  const lore=ch==='lore', cls=lore?'lorebook':'lifebook', D=()=>lore?loreData():lifeData(); BOOK.ch=lore?'lore':'life';
  let ov=document.querySelector(`#layer .ov.jr.${cls}:not(.closing)`);
  if(ov) ov.refresh();
- else ov=journal({cls:cls+' book',title:lore?'月界典籍':'生命誌',pages:()=>D().pages,tabs:D().tabs,page:lore?(BOOK.lp||0)*2:0,onClick:(e,o)=>{ const t=e.target;
+ else ov=journal({cls:cls+' book',title:lore?'月界典籍':'生命日誌',pages:()=>D().pages,tabs:D().tabs,page:lore?(BOOK.lp||0)*2:0,onClick:(e,o)=>{ const t=e.target;
    const l=t.closest('[data-life]'); if(l){ const k=lifeData().index[l.dataset.life]; if(k!=null) o.jump(k); return; }
    if(t.closest('[data-bk]')) return o.jump(0);
    const fb=t.closest('[data-file]'); if(fb) return fileChooser(fb.closest('.file-slot'));
@@ -8188,7 +8188,7 @@ function bookLifeIndex(){
  const all=CODEX_LIFE.map(codexEntry), known=all.filter(e=>e.known).length;
  const pages=[{head:true,items:all.slice(0,1)}]; for(let i=1;i<all.length;i+=2) pages.push({items:all.slice(i,i+2)}); if(pages.length%2) pages.push({items:[],tail:true});
  const spreads=pages.length/2; BOOK.page=Math.max(0,Math.min(BOOK.page,spreads-1));
- const head=`<h3>生命誌</h3>${RULE}<p>旅途中遇見的生命，各自從不同的界域而來。這裡記下牠們的模樣、來處與習性。乘客下車之後，記錄也不會消失。</p><p class="tally"><span class="no">已遇見 ${known} 種</span></p>`;
+ const head=`<h3>生命日誌</h3>${RULE}<p>旅途中遇見的生命，各自從不同的界域而來。這裡記下牠們的模樣、來處與習性。乘客下車之後，記錄也不會消失。</p><p class="tally"><span class="no">已遇見 ${known} 種</span></p>`;
  const pg=(p,side,n)=>`<section class="page ${side}">${p.head?head:''}<div class="specs">${p.items.map(e=>specCard(e,all.indexOf(e))).join('')}</div>${p.tail?'<p class="end">後面的頁面還是空白的。</p>':''}
   <div class="folio">${side==='l'&&BOOK.page>0?`<button data-pg="${BOOK.page-1}">‹ 前頁</button>`:'<span></span>'}<span>${n}</span>${side==='r'&&BOOK.page<spreads-1?`<button data-pg="${BOOK.page+1}">後頁 ›</button>`:'<span></span>'}</div></section>`;
  return pg(pages[BOOK.page*2],'l',BOOK.page*2+1)+pg(pages[BOOK.page*2+1],'r',BOOK.page*2+2); }
@@ -8202,7 +8202,7 @@ function bookLifeDetail(id){ const all=CODEX_LIFE.map(codexEntry), e=all.find(x=
   ${e.field&&e.field.nameNote?`<h5>${GLYPH.ring}名稱由來</h5><p>${e.field.nameNote}</p>`:''}${e.field?`<h5>${GLYPH.ring}外觀特徵</h5><p>${e.field.looks}</p><h5>${GLYPH.sun}棲息環境</h5>${secShown(e.id,'habitat')?`<p>${e.field.habitat}</p>`:fileSlot(e.id,'habitat')}<h5>${GLYPH.moon}生物習性</h5>${secShown(e.id,'habits')?`<ul class="notes">${e.field.habits.map(([k,v])=>`<li><b>${k}</b>：${v}</li>`).join('')}</ul>`:fileSlot(e.id,'habits')}<h5>${GLYPH.leaf}特殊能力</h5>${secShown(e.id,'abilities')?`<ul class="notes">${e.field.abilities.map(([k,v])=>`<li><b>${k}</b>：${v}</li>`).join('')}</ul>`:fileSlot(e.id,'abilities')}`:''}
   <h5>${GLYPH.leaf}${e.field?'生態故事':'田野筆記'}</h5>${secShown(e.id,'bio')?`<p>${e.bio}</p>`:fileSlot(e.id,'bio')}<h5>${GLYPH.ring}初見</h5><p>${e.intro}</p>
   ${typeof journeyStory==='function'?journeyStory(e.id):''}${s.records&&s.records.length?`<h5>${GLYPH.moon}旅程紀錄</h5><ul class="recs">${s.records.map(r=>`<li><span class="no">No.${r.j}</span><span>${r.t}</span></li>`).join('')}</ul>`:''}
-  <button class="backlink" data-bk="life">‹ 返回生命誌</button></section>`; }
+  <button class="backlink" data-bk="life">‹ 返回生命日誌</button></section>`; }
 function bookLore(){
  const met=new Set(state.discoveredLifeforms.map(id=>PASSENGERS[id]&&PASSENGERS[id].type).filter(Boolean));
  const TYPES={other:'來自其他世界、星球、宇宙或平行領域的生命。',domain:'由某個空間、自然現象或特殊維度孕育而生的生命。',mind:'由思想、記憶、夢境、情緒或意識凝成的生命，不一定具有實體。',lost:'因災難、世界崩壞或領域消失，失去原本居所的生命。'};
@@ -8280,10 +8280,10 @@ const HSDEF=[
  /* 星月觀測車廂 */
  {id:'obs-scope',scene:'observation',name:'星月望遠鏡',at:{x:16.5,y:30},layer:3,track:false,act:()=>scopePanel(),imp:()=>scopeShadows().some(o=>!(state.scopeSeen||[]).includes(o.id))},
  {id:'obs-nav',scene:'observation',name:'月界導航裝置',at:{x:84.5,y:42},layer:3,act:'obs:nav',track:false,imp:()=>delayOn('wall')},
- {id:'obs-coord',scene:'observation',name:()=>state.currentPhase==='voyage'&&state.voyage?'航行中 → '+LOCATIONS[state.voyage.to].coord:LOCATIONS[state.currentLocation].coord+'・'+String(state.journeyCount*7+5).padStart(3,'0'),readout:true,at:{x:50,y:22},layer:1,track:false},
+ {id:'obs-coord',scene:'observation',name:()=>'座標顯示器　'+(state.currentPhase==='voyage'&&state.voyage?'航行中 → '+LOCATIONS[state.voyage.to].coord:LOCATIONS[state.currentLocation].coord+'・'+String(state.journeyCount*7+5).padStart(3,'0')),readout:true,at:{x:50,y:22},layer:1,track:false},
  {id:'obs-anomrec',scene:'observation',name:'異象紀錄晶石',show:()=>false,at:{x:73.7,y:52},layer:3,act:()=>anomPanel(),ver:()=>anomFound().length,
   imp:()=>anomFound().length>0&&seenOf('obs-anomrec')!==String(anomFound().length)},
- {id:'obs-anomaly',scene:'observation',name:'異常光點',at:{x:38,y:10},layer:2,act:'obs:anomaly',track:false,show:()=>state.journeyCount>1&&!state.collectibles.includes('anomaly_rift'),imp:()=>true},
+ {id:'obs-anomaly',scene:'observation',name:'異常光點（記錄時會沾上一點界染）',at:{x:38,y:10},layer:2,act:'obs:anomaly',track:false,show:()=>state.journeyCount>1&&!state.collectibles.includes('anomaly_rift'),imp:()=>true},
  {id:'obs-front',scene:'observation',name:'前往火車尾展望台',shape:'door',at:{x:50,y:50},act:'go:observatory'},
  {id:'obs-skybook',scene:'observation',name:'觀星紀錄本',at:{x:6,y:68},layer:3,track:false,act:()=>skyBook(),ver:()=>((state.skyLog||[]).length)},
  {id:'obs-const',scene:'observation',name:'星座盤',at:{x:77.5,y:64},layer:3,track:false,act:()=>constPanel(),ver:()=>(state.consts||[]).length+'@'+skyHere()},
@@ -8309,7 +8309,7 @@ const HSDEF=[
  {id:'hab-door',scene:'habitat',name:'前往星月觀測車廂',shape:'door',at:{x:50,y:51},act:'go:observation'},
  {id:'hab-back',scene:'habitat',name:'返回森羅溫室車廂',shape:'back',at:{x:50,y:46},act:'go:nature'},
  /* 記憶典藏車廂（360° 環景，柱面座標） */
- {id:'mem-book',scene:'memory',name:'生命誌',at:{x:9.5,y:37.5},layer:3,act:()=>openBook('life'),ver:()=>state.discoveredLifeforms.length+'/'+state.visitedLocations.length,
+ {id:'mem-book',scene:'memory',name:'生命日誌',at:{x:9.5,y:37.5},layer:3,act:()=>openBook('life'),ver:()=>state.discoveredLifeforms.length+'/'+state.visitedLocations.length,
   imp:()=>seenOf('mem-book')===undefined&&state.discoveredLifeforms.length>0},
  {id:'mem-crystal',scene:'memory',name:'回憶水晶',at:{x:10,y:69},layer:3,act:()=>memoryPanel(),ver:()=>memsHave().length},
  {id:'mem-atlas',scene:'memory',name:'界域地誌',at:{x:94,y:56},layer:3,act:()=>atlasBook(),ver:()=>state.visitedLocations.length},
@@ -8318,12 +8318,12 @@ const HSDEF=[
  {id:'mem-clues',scene:'memory',name:'線索解讀台',at:{x:30,y:61},layer:3,act:'mem:clues',ver:()=>state.clues.length},
  {id:'mem-armillary',scene:'memory',name:'日月儀',at:{x:70.5,y:51},layer:3,act:()=>orreryPanel(),ver:()=>state.visitedLocations.length},
  {id:'mem-mirror',scene:'memory',name:'映心鏡',at:{x:22,y:38},layer:3,track:false,act:()=>spiritPanel(),show:()=>(state.mirrorAt||'memory')==='memory',imp:()=>state.storyFlags.mirrorSeen!==taintLevel(TAINT.val())},
- {id:'mem-save',scene:'memory',name:'旅途紀錄',shape:'save',at:{x:90,y:72},layer:3,act:'mem:save',track:false},
- {id:'mem-rubbing',scene:'memory',name:'刻紋拓本',at:{x:50,y:84},layer:3,act:()=>rubbingPanel(),ver:()=>(state.engr||[]).length},
+ {id:'mem-save',scene:'memory',name:'旅途紀錄・存檔',shape:'save',at:{x:90,y:72},layer:3,act:'mem:save',track:false},
+ {id:'mem-rubbing',scene:'memory',name:'刻紋拓本（拓下來的收藏）',at:{x:50,y:84},layer:3,act:()=>rubbingPanel(),ver:()=>(state.engr||[]).length},
  {id:'mem-door',scene:'memory',name:'前往火車頭駕駛室',shape:'door',at:{x:50,y:52},act:'go:cab'},
  {id:'mem-rear',scene:'memory',name:'前往森羅溫室車廂',shape:'door',at:{x:50,y:50},act:'go:nature'},
  /* 火車尾展望台 */
- {id:'ot-floor',scene:'observatory',name:()=>state.currentPhase==='voyage'?'地面刻紋':ENGR_OK(state.currentLocation)?'地面刻紋・已拓下':'地面刻紋・'+LOCATIONS[state.currentLocation].name,at:{x:64,y:90},layer:3,track:false,act:()=>engravePanel(),
+ {id:'ot-floor',scene:'observatory',name:()=>state.currentPhase==='voyage'?'地面刻紋（停靠時可以拓下來）':ENGR_OK(state.currentLocation)?'地面刻紋・已拓下':'拓下地面的刻紋・'+LOCATIONS[state.currentLocation].name,at:{x:64,y:90},layer:3,track:false,act:()=>engravePanel(),
   imp:()=>state.currentPhase==='docked'&&!ENGR_OK(state.currentLocation),done:()=>state.currentPhase==='docked'&&ENGR_OK(state.currentLocation)},
  {id:'ot-lamp',scene:'observatory',name:()=>state.storyFlags.starLight?'星光・亮著（迷路的小光會跟上來）':'星光（打開會吸引迷路的小光）',at:{x:95.5,y:61},layer:2,track:false,act:()=>{ state.storyFlags.starLight=!state.storyFlags.starLight; if(state.storyFlags.starLight){ if(state.currentPhase==='voyage'&&state.voyage) state.voyage.light=1; sense('（星光亮起來了。航行的時候，迷路的小光會循著它跟上列車。）'); } else sense('（星光暗下來了。）'); SFX.tone(state.storyFlags.starLight?1318:659,0,.6,'sine',.03); save(); starLightSync(); hsRefresh(); }},
  {id:'ot-spot',scene:'observatory',name:()=>{ const e=spotEvent('observatory'); return e?e[1].title:'特殊觀察點'; },at:{x:28,y:40},layer:4,track:false,
@@ -8410,7 +8410,7 @@ const EVO=[
   hint:['連出星座、看一次星象……','連出更多星座，多看幾種星象。','讀懂星座完整的故事……',''],
   calc:()=>{ const c=(state.consts||[]).filter(id=>CONSTS.some(x=>x.id===id)).length, s=(state.skySeen||[]).length, deep=CONSTS.some(x=>constDeep(x.id)); return c>=7&&(deep||s>=4)?4:c>=4&&s>=2?3:c+s>=2?2:1; },
   prog:()=>`連出 ${(state.consts||[]).filter(id=>CONSTS.some(x=>x.id===id)).length} 座星座・看過 ${(state.skySeen||[]).length} 種星象`},
- {k:'repair',n:'列車修復',car:'cab',col:'#bff4ff',tone:[1046,1318,1568],stages:['受染','初步淨化','能量恢復','完整修復'],
+ {k:'repair',n:'列車修復',car:'cab',col:'#bff4ff',tone:[1046,1318,1568],stages:['受損','初步修補','能量恢復','完整修復'],
   got:['車窗暗暗的，水晶混濁，金色的裝飾失去了光澤。','車窗慢慢變透明，水晶裡出現了微弱的光。','車廂裡的光變亮了；穿越界壁時，列車替你擋下了一點界染。','車窗清澈，水晶恢復了原本的光澤。古代的能量重新在列車裡流動。'],
   hint:['列車也需要淨化：駕駛室的核心水晶在等。','淨化、日界的晨光、會吸收界染的生命，都會幫列車恢復。','',''],
   calc:()=>{ const t=trainT(); return t<7?4:t<17?3:t<27?2:1; },   /* 門檻跟著新的起始值（30）等比例調整 */
@@ -8541,8 +8541,10 @@ function otProj(){ const st=trainStage('sky'), done=CONSTS.filter(x=>constDone(x
  panel(`<div class="eyebrow">火車尾展望台・${EVO_K.sky.stages[st-1]}</div><h2>星空投影</h2><p>${st>=3?'連出的星座，完整地投影在天空上。':'投影的星光還很少。連出更多星座，它會慢慢亮起來。'}</p><div class="proj-grid">${done.map(c=>`<div class="pj">${constRound(c,true)}<b>${c.name}</b></div>`).join('')}${home.map(id=>`<div class="pj home"><b>${HOME_C[id].name}</b><small>${PASSENGERS[id].name}的家鄉</small></div>`).join('')}</div>${st>=4?`<p class="pur-done">投影跟著列車轉動。在${CONSTS.find(c=>constDeep(c.id))?CONSTS.find(c=>constDeep(c.id)).name:'星座'}的旁邊，有一條沒有走過的光：它指向月界很深的地方。</p>`:''}`,'care growov');
  if(st>=4&&!state.clues.includes('clue_r_wait')&&state.currentPhase==='voyage') setTimeout(()=>sense('（投影裡那條光……好像通往寂滅虛空的中央。）'),800); }
 function cabCore(){ const t=trainT(), st=trainStage('repair'), used=TAINT.used('p:core'), mats=Object.entries(MATS).filter(([m,M])=>M.use==='purify'&&matCount(m)>0);
- const ov=panel(`<div class="eyebrow">駕駛室・控制晶盤</div><h2>核心水晶</h2><p>${EVO_K.repair.got[st-1]}</p><p class="cs-rec">列車修復：${repairPct()}%（${EVO_K.repair.stages[st-1]}）<br>界染度：${TAINT.val()}</p>
-  ${used?'<p class="pur-done">今天已經把光注入過核心了。</p>':mats.length?`<div class="zask">${mats.map(([m,M])=>`<button class="btn ghost" data-core="${m}">把${M.name}的光注入核心（剩 ${matCount(m)}）</button>`).join('')}</div>`:'<p class="cs-rec">身上沒有可以注入的光。光苔片、花粉、星塵都可以。</p>'}`,'care growov');
+ const ov=panel(`<div class="eyebrow">駕駛室・控制晶盤</div><h2>核心水晶</h2><p>${EVO_K.repair.got[st-1]}</p><p class="cs-rec">列車的損傷：修好了 ${repairPct()}%（${EVO_K.repair.stages[st-1]}）<br>你身上的界染：${TAINT.val()}</p><h3 class="prep-h">注入核心：修復列車的損傷</h3>
+  ${used?'<p class="pur-done">今天已經把光注入過核心了。</p>':mats.length?`<div class="zask">${mats.map(([m,M])=>`<button class="btn ghost" data-core="${m}">把${M.name}的光注入核心（剩 ${matCount(m)}）</button>`).join('')}</div>`:'<p class="cs-rec">身上沒有可以注入的光。光苔片、花粉、星塵都可以。</p>'}
+  ${matButtons('purify')?`<h3 class="prep-h">點燃材料：淨化你身上的界染（每份 −8）</h3><div class="zask">${matButtons('purify')}</div>`:''}<div class="zask"><button class="btn ghost" data-growth>列車成長紀錄</button></div>`,'care growov');
+ ov.querySelector('[data-growth]').onclick=()=>{ closeOv(ov); setTimeout(()=>growthPanel(),280); };
  ov.querySelectorAll('[data-core]').forEach(b=>b.onclick=()=>{ if(!TAINT.once('p:core')) return; const m=b.dataset.core; state.materials[m]=matCount(m)-1; trainTAdd(-4,`把${MATS[m].name}的光注入了列車核心。`); save(); SFX.tone(1046,0,1,'sine',.03); fxBurstAt(b,'#bff4ff'); closeOv(ov); sense('（核心水晶把光吸了進去。車窗好像亮了一點點。）'); evoSync(); render(); }); }
 const GUARD_REC=[
  ['值勤日誌・最後一頁','今天又有一個世界熄滅了。我們趕到的時候，只來得及帶走一盆花、和一隻在樹洞裡睡著的小東西。……下一次，要再快一點。'],
@@ -8570,7 +8572,7 @@ function growthPanel(){ const L=(state.trainLog||[]).slice(-6).reverse(), U=(sta
 HSDEF.push(
  /* 列車成長紀錄：依需求移除 */
  /* 植物展示架：依需求移除 */
- {id:'mem-wall',scene:'memory',name:()=>trainStage('ancient')>=2?'牆上的古代文字':'模糊的刻痕',at:{x:38,y:22},layer:3,act:()=>memWall(),ver:()=>trainStage('ancient')},
+ {id:'mem-wall',scene:'memory',name:()=>trainStage('ancient')>=2?'牆上的古代文字（解讀）':'模糊的刻痕（還讀不出來）',at:{x:38,y:22},layer:3,act:()=>memWall(),ver:()=>trainStage('ancient')},
  {id:'mem-seal',scene:'memory',name:()=>trainStage('guard')>=3?'渡守的值勤室':trainStage('guard')>=2?'封印的門扉':'不尋常的痕跡',at:{x:13.5,y:30},layer:3,act:()=>guardEnter(),ver:()=>trainStage('guard'),imp:()=>trainStage('guard')>=3&&!state.storyFlags.guardRoomSeen},
  {id:'cab-core',scene:'cab',name:'列車核心',at:{x:74,y:84},layer:3,track:false,show:()=>false,act:()=>cabCore()});   /* 核心水晶就是控制晶盤中央的水晶：功能移到控制晶盤 */
 /* 熱點的鎖：沿用既有的「鎖定」狀態；點下去只會看到一句提示 */
@@ -9367,9 +9369,9 @@ function crPanel(){ const C=state.crisis, D=state.disaster, T=trainStatus(), E=C
   ${rest.length?`<details class="cr-more"><summary>其他做法（${rest.length}）</summary><div class="cr-acts cr-list">${rest.map(btn).join('')}</div></details>`:''}
   ${C.stage==='W4'?`<div class="zask"><button class="btn" data-cr-go>${C.acts.length?'就這樣應對':'什麼都不做，撐過去'}</button></div>`:''}<p class="cr-msg"></p>`; }
  else { const P=Object.entries(state.carPol||{}).filter(([c,v])=>v>0), R=(state.repairs||[]).map((r,i)=>[r,i]).filter(([r])=>!r.done), hurt=Object.keys(PASSENGERS).filter(id=>aboard(id)&&['hurt','care','polluted','scared'].includes(paxSt(id)));
-  body=`<p class="cr-how">這裡看得到列車哪裡需要照顧：混濁的車廂、要修的地方、需要照護的乘客。</p><h3 class="prep-h">列車狀態</h3><p class="prep-b">${TRAIN_RUN_N[T.run]}${T.shield?'・防護結界受損':''}${T.energyBad?'・能源異常':''}${T.offroute?'・偏離航線':''}<br>列車狀態：${CR_TIER[crTier()][1]}（修復 ${repairPct()}%）・能源 ${Math.round(state.energy==null?80:state.energy)}</p>
-  ${P.length?`<p class="cs-rec">混濁的車廂：${P.map(([c,v])=>`${CAR_N(c)}（${v>=60?'很重':v>=30?'有點重':'一點點'}）${crSealed(c)?'（封鎖中）':''}`).join('、')}</p><div class="cr-acts">${P.map(([c])=>`<button class="btn ghost" data-pur="${c}">淨化${CAR_N(c)}</button>`).join('')}${(state.sealed||[]).map(c=>`<button class="btn ghost" data-unseal="${c}">解除${CAR_N(c)}的封鎖</button>`).join('')}</div>`:(state.sealed||[]).length?`<div class="cr-acts">${state.sealed.map(c=>`<button class="btn ghost" data-unseal="${c}">解除${CAR_N(c)}的封鎖</button>`).join('')}</div>`:''}
-  ${R.length?`<h3 class="prep-h">需要修復</h3><div class="cr-acts">${R.map(([r,i])=>`<button class="btn ghost" data-rep="${i}">${r.t}<small>（${Object.entries(r.need).map(([k,v])=>k==='purify'?'淨化材料':MATS[k].name+' ×'+v).join('、')}）</small></button>`).join('')}</div>`:''}
+  body=`<p class="cr-how">這裡看得到列車需要照顧的地方。<br><small>・車廂的污濁：危機時車廂沾到的髒東西<br>・列車的損傷：列車本身壞掉的地方<br>・界染：沾在你自己身上的（看映心鏡）</small></p><h3 class="prep-h">列車狀態</h3><p class="prep-b">${TRAIN_RUN_N[T.run]}${T.shield?'・防護結界受損':''}${T.energyBad?'・能源異常':''}${T.offroute?'・偏離航線':''}<br>列車狀態：${CR_TIER[crTier()][1]}（修復 ${repairPct()}%）・能源 ${Math.round(state.energy==null?80:state.energy)}</p>
+  ${P.length?`<p class="cs-rec">車廂的污濁：${P.map(([c,v])=>`${CAR_N(c)}（${v>=60?'很重':v>=30?'有點重':'一點點'}）${crSealed(c)?'（封鎖中）':''}`).join('、')}</p><div class="cr-acts">${P.map(([c])=>`<button class="btn ghost" data-pur="${c}">淨化${CAR_N(c)}的污濁</button>`).join('')}${(state.sealed||[]).map(c=>`<button class="btn ghost" data-unseal="${c}">解除${CAR_N(c)}的封鎖</button>`).join('')}</div>`:(state.sealed||[]).length?`<div class="cr-acts">${state.sealed.map(c=>`<button class="btn ghost" data-unseal="${c}">解除${CAR_N(c)}的封鎖</button>`).join('')}</div>`:''}
+  ${R.length?`<h3 class="prep-h">列車的損傷（要修復）</h3><div class="cr-acts">${R.map(([r,i])=>`<button class="btn ghost" data-rep="${i}">${r.t}<small>（${Object.entries(r.need).map(([k,v])=>k==='purify'?'淨化材料':MATS[k].name+' ×'+v).join('、')}）</small></button>`).join('')}</div>`:''}
   ${hurt.length?`<h3 class="prep-h">需要照護的乘客</h3><div class="cr-acts">${hurt.map(id=>`<button class="btn ghost" data-care="${id}">${nm(id)}<small>・${PAX_ST_N[paxSt(id)]}</small></button>`).join('')}</div>`:''}<p class="cr-msg"></p>`; }
  const ov=panel(`<div class="eyebrow">駕駛室・控制晶盤</div><h2>${D&&D.st<4?'緊急狀態':C&&!C.done?'應變':'列車狀態'}</h2>${body}`,'small crov'); const msg=t=>{ const m=ov.querySelector('.cr-msg'); if(m) m.textContent=t; };
  const re=()=>{ closeOv(ov); setTimeout(()=>{ if(state.crisis||state.disaster||(state.repairs||[]).some(r=>!r.done)||trainStatus().run!=='normal') crPanel(); },320); };
@@ -16177,7 +16179,7 @@ setInterval(()=>{ try{ act4Tick(); }catch(e){ console.error(e); } },700);
    第四幕結束後，一團會發光的小生命從世界縫隙漂進車廂：星汐水母・索拉（第一位乘客）。
    讓玩家認識：乘客不是任務道具，而是各自有目的的生命。
    教學：對話（登車後的第一次聊天，發光的字句可以記下）、互動（調整牠住的那一區結界）、
-        筆記本（右上角）、乘客資料（記憶典藏車廂「生命誌」：把筆記整理進牠的欄位）
+        筆記本（右上角）、乘客資料（記憶典藏車廂「生命日誌」：把筆記整理進牠的欄位）
    引導：設備上的 ✦ 徽章＋精靈的念頭；順序不限（只有「打開筆記本」要先記下一句話）
    存檔：state.act5＝{boarded, nb, said:{}, done}
    ===================================================================== */
@@ -16228,7 +16230,7 @@ function act5Tick(){ if(!state||!state.act4||!state.act4.finished) return; if(!s
  /* 對話與筆記 */
  if(!A5.noted()&&!a.said.note&&c==='habitat'&&idle>1500) return a5say('note',[['self','剛才那些發光的字……還沒有記下來。'],['self','再找牠聊聊吧。']]);
  if(A5.noted()&&!a.said.noted&&!A5.filed()) return a5say('noted',[['self','記下來了。'],['self','筆記本……在右上角。剛才記下的話，會留在裡面。']]);
- if(ACT5P.nbJust){ ACT5P.nbJust=0; if(A5.filed()) return; return a5say('nbx',[['self','筆記可以帶回記憶典藏車廂，整理進「生命誌」。'],['self','那裡，就是每一位乘客的資料。']]); }
+ if(ACT5P.nbJust){ ACT5P.nbJust=0; if(A5.filed()) return; return a5say('nbx',[['self','筆記可以帶回記憶典藏車廂，整理進「生命日誌」。'],['self','那裡，就是每一位乘客的資料。']]); }
  /* 乘客資料 */
  if(A5.filed()&&!a.said.filed) return a5say('filed',[['self','索拉的資料……一點一點，變得完整了。'],['self','牠不是一件要完成的事。牠有自己的家，有自己想去的地方。']]);
  /* 完成：牠想回家 → 接第六幕 */
@@ -16442,7 +16444,7 @@ function questCats(){ const C=[], li=(t,st)=>({t,st:st||'on'});
  if(pods.some(c=>c&&c.st>=2)) G.push(li('培育艙裡有花開了：去收成吧'));
  if(seeds.length&&pods.some(c=>!c)&&HSDEF.find(h=>h.id==='nat-pod-a').show()) G.push(li(`種子典藏櫃裡有 ${seeds.length} 種種子可以種`));
  if(!proOn()&&(state.grown||[]).length) G.push(li(`已經種出 ${(state.grown||[]).length} 種植物（植物樣本架、植物生命圖鑑）`,'done'));
- if(!proOn()&&state.prologueDone) G.push(li(chapOn()?`收到的紀念品和心意：${endHave()} 份${endHave()>=endNeed()?'（已經夠了）':''}`:`乘客的紀念品：${keepsHave().length} 份${keepsHave().length>=END_KEEPS?'（已經夠了）':''}`,endHave()>=endNeed()?'done':'on'));
+ if(!proOn()&&state.prologueDone) G.push(li(`終點的光：${endHave()}／${endNeed()} 份${endHave()>=endNeed()?'（已經夠了）':''}（紀念品、心意、回憶水晶、小光都算）`,endHave()>=endNeed()?'done':'on'));
  if(G.length) C.push({k:'grow',n:'栽培與收集',L:G});
  const M=[]; if(state.trainMoon){ M.push(li('列車現在是月界的樣子：晨光照不進溫室、淨化效果減半、打開天窗偶爾會有月輝潮汐','on'));
   if(pods.some(c=>c&&c.st<2&&PLANTS[c.p].light==='dawn')) M.push(li('培育艙裡的晨光植物，要多陪陪才會長'));
@@ -16522,7 +16524,7 @@ function seedQCrystalItems(){ const L=[];
    ================================================================ */
 const MOON_VIS=['tidewisp','flicker','voidshape'];
 { const H=HSDEF.find(h=>h.id==='ot-msg'); if(H){ const oa=H.act; H.act=function(){ if(!state.trainMoon) return dialogueScript([['self','展望台的刻紋裡……好像留著什麼字。'],['self','可是太淡了，看不清楚。月光下，也許看得見。']],()=>render()); return typeof oa==='function'?oa.apply(this,arguments):runAct(oa); }; } }
-HSDEF.forEach(h=>{ const m=/^vis-(.+)$/.exec(h.id); if(!m||!MOON_VIS.includes(m[1])) return; const os=h.show; h.show=()=>!!state.trainMoon&&(os?os():true); });
+HSDEF.forEach(h=>{ const m=/^vis-(.+)$/.exec(h.id); if(!m||!MOON_VIS.includes(m[1])) return; const os=h.show; h.show=()=>!!state.trainMoon&&(os?os():true); if(typeof h.name==='string') h.name='月界的訪客・'+h.name; });
 HSDEF.push({id:'mem-moonwrit',scene:'memory',name:'月光下的字',at:{x:62,y:20},layer:3,track:false,show:()=>!!state.trainMoon&&state.prologueDone,imp:()=>!state.storyFlags.moonWrit,
  act:()=>dialogueScript([['self','月光照到的地方，牆上浮出一行字。'],['self','「列車在月界的時候，請把燈調暗。光，會把不好的東西引過來。」'],['self','……是渡守留下的嗎？']],()=>{ if(!state.storyFlags.moonWrit){ state.storyFlags.moonWrit=1; logJ('記憶典藏車廂的牆上，月光下浮出渡守的字：在月界，把燈調暗。','find'); save(); } render(); })});
 const SHADE_TO=['boundlessCorridor','timeriftSea','silentVoid'], SHADE=[.35,.6];
@@ -17311,7 +17313,7 @@ function finaleExtra(){ if(!chapOn()) return []; const H=heartHeroes().map(h=>`$
 
 /* ================================================================
    主角的深層故事（給了心意之後解鎖，一次聊一段）、那位渡守的七個稱呼、
-   曦淵的試探（半信半疑）、生命誌的「旅途中的故事」、索拉的彩蛋
+   曦淵的試探（半信半疑）、生命日誌的「旅途中的故事」、索拉的彩蛋
    精靈＝最後一位渡守「拾光」轉生；外表全然不同，沒有任何生命認得出來。
    存檔：state.chap.deep{id:n}、nick[id]、hunch{n}
    ================================================================ */
@@ -17360,7 +17362,7 @@ HSDEF.forEach(h=>{ const m=/^(hab-p-|rm-p-)(.+)$/.exec(h.id); if(!m||!DEEP[m[2]]
    const n=[7,6,5,4,3,2,1].find(k=>(k===7?chapCur()===7&&heartHeroes().every(h=>!aboard(h)||(S.bye7||{})[h]):S.ended.includes(k))&&!S.hunch[k]);
    if(n&&!(state.chap.legacy&&n<Math.max(...S.ended,0))) return dialogueScript(HUNCH[n],()=>{ S.hunch[n]=1; save(); render(); }); }
   return d0.apply(this,arguments); }; }
-/* 生命誌：旅途中的故事 */
+/* 生命日誌：旅途中的故事 */
 const STORY={
  treeling:['和晨曦森林最老的樹一起長大。小時候躲在樹後，聽年輕的渡守一邊哼歌一邊刻圓環。','大熄滅時牠變成樹躲起來，沒有搭上最後一班車，一直以為自己躲錯了。','拓下刻紋之後，牠明白自己替那個孩子守住了回程的記號。'],
  skywhale:['小時候在風暴裡和家人走散，跟著一排列車的燈和一個揮手的人飛了出來。','雲海一年比一年薄，牠怕有一天只剩自己，也沒人記得星鯨座。','星鯨座還在。牠要回去教小鯨們抬頭找星星。'],
@@ -17384,7 +17386,7 @@ function journeyStory(id){ if(!chapOn()||!STORY[id]||!state.chap) return ''; con
 
 /* ================================================================
    看故事的地方收成兩本：筆記本（筆記、任務、線索、月界典籍、值勤室紀錄、回憶）
-   與生命誌（生命、界域地誌、植物、星座與星象）。每一本的上方都有一排分頁，可以互相切換。
+   與生命日誌（生命、界域地誌、植物、星座與星象）。每一本的上方都有一排分頁，可以互相切換。
    月界典籍、界域地誌、觀星紀錄本、線索解讀台不再是車廂裡的獨立熱點。
    ================================================================ */
 function guardBook(){ const rd=state.storyFlags.guardRead||{};
@@ -17393,7 +17395,7 @@ function guardBook(){ const rd=state.storyFlags.guardRead||{};
  return journal({cls:'guardbook',title:'值勤室紀錄',pages,tabs:[['紀錄',0]]}); }
 const BOOKS={
  note:{n:'筆記本',L:[['筆記與任務',()=>notebookPanel()],['線索',()=>clueBook(),()=>state.clues.length>0],['月界典籍',()=>openBook('lore')],['值勤室紀錄',()=>guardBook(),()=>Object.keys(state.storyFlags.guardRead||{}).length>0],['回憶',()=>memoryPanel(),()=>memsHave().length>0||Object.keys(state.oldEcho||{}).length>0]]},
- life:{n:'生命誌',L:[['生命',()=>openBook('life')],['界域地誌',()=>atlasBook()],['植物',()=>codexPanel()],['星座與星象',()=>skyBook(),()=>sysOpen(2)]]}};
+ life:{n:'生命日誌',L:[['生命',()=>openBook('life')],['界域地誌',()=>atlasBook()],['植物',()=>codexPanel()],['星座與星象',()=>skyBook(),()=>sysOpen(2)]]}};
 function bookNav(fam,idx){ const ovs=[...document.querySelectorAll('#layer .ov:not(.closing)')], ov=ovs[ovs.length-1]; if(!ov||ov.querySelector('.booknav')) return;
  const B=BOOKS[fam], nav=document.createElement('nav'); nav.className='booknav'; nav.setAttribute('aria-label',B.n);
  nav.innerHTML=`<span class="bn-t">${B.n}</span>`+B.L.map(([t,,ok],k)=>(!ok||ok())?`<button type="button" data-bn="${k}" class="${k===idx?'on':''}">${t}</button>`:'').join('');
@@ -17603,7 +17605,7 @@ const CR_EAGER={sola:'「我來我來！」',cinder:'「哼。這種時候，還
    const b=document.createElement('button'); b.type='button'; b.className='btn ghost cs-otproj'; b.textContent='✦ 看投影的星空'; b.onclick=e=>{ e.stopPropagation(); closeAll(); setTimeout(otProj,300); }; ov.appendChild(b); },0);
   return r; }; }
 /* ================================================================
-   植物精簡：拿掉雜交、天象催花、把植物擺到休息區；樣本架收進生命誌
+   植物精簡：拿掉雜交、天象催花、把植物擺到休息區；樣本架收進生命日誌
    （舊存檔裡已經有的植物、雜交種子、擺在休息區的植物，都照樣保留）
    ================================================================ */
 Object.keys(HYB).forEach(k=>delete HYB[k]);
@@ -17619,7 +17621,7 @@ BOOKS.life.L.push(['植物樣本',()=>samplePanel(),()=>(state.grown||[]).length
    列車修復／溫室與生命（自然＋歸宿）／拾光的記憶（古代＋渡守＋星界）
    底下原本的六條照樣計算（解鎖不變，已經解開的不會收回）
    ================================================================ */
-const EVO_LINE=[{k:'repair',n:'列車修復',sub:['repair'],stages:['受染','初步淨化','能量恢復','完整修復']},
+const EVO_LINE=[{k:'repair',n:'列車修復',sub:['repair'],stages:['受損','初步修補','能量恢復','完整修復']},
  {k:'life',n:'溫室與生命',sub:['nature','sanct'],stages:['安靜的車廂','第一株花、第一盞燈','花和燈都多了','活起來的列車']},
  {k:'mem',n:'拾光的記憶',sub:['ancient','guard','sky'],stages:['沉睡的痕跡','記憶浮現','記憶迴響','拾光的真相']}];
 function evoLineOf(k){ return EVO_LINE.find(L=>L.sub.includes(k))||EVO_LINE[0]; }
@@ -17787,7 +17789,7 @@ setInterval(()=>{ if(!RUNNING||(navigator.webdriver&&!window.ARC_TEST)) return; 
 { const rb2=rollBoarders; rollBoarders=function(){ const out=rb2.apply(this,arguments); if(typeof chapOn!=='function'||!chapOn()||!state.chap) return out;
   ARC_IDS.forEach(id=>{ const A=ARC[id], e='board_'+id; if(!A.board||!EVENTS[e]||done(e)||state.discoveredLifeforms.includes(id)||(state.boardQ||[]).includes(e)||out.includes(e)) return;
    if(state.currentLocation===A.board.loc&&(state.chap.ended||[]).length>=A.board.ended) out.push(e); }); return out; }; }
-/* 生命誌：旅途中的故事 */
+/* 生命日誌：旅途中的故事 */
 { const js2=journeyStory; journeyStory=function(id){ const r=js2.apply(this,arguments); if(!ARC[id]||!state.chap) return r; const b=arcAt(id); if(!b) return r;
   const told=((state.chap.arc||{})[id]||{}).told||Array.from({length:b},(_,k)=>k); return (r||`<h5>${GLYPH.leaf}旅途中的故事</h5>`)+told.map(k=>`<p>${ARC[id].B[k].s}</p>`).join(''); }; }
 /* 筆記本（收藏）：乘客的小故事 */
@@ -17914,7 +17916,7 @@ NPCS.vine.image='vine.webp';
 const EMB=[
  {id:'em-repair',scene:'cab',img:'em-repair.webp',name:'列車成長',at:{x:27,y:76},h:13,rx:18,ry:22,lv:()=>trainStage('repair'),go:()=>growthPanel()},
 ];
-const EMB_BY={}; EMB.forEach(e=>{ EMB_BY[e.id]=e; HSDEF.push({id:e.id,scene:e.scene,name:e.name,at:e.at,shape:'emblem',track:false,layer:2,act:e.go}); });
+const EMB_BY={}; EMB.forEach(e=>{ EMB_BY[e.id]=e; HSDEF.push({id:e.id,scene:e.scene,name:e.name,at:e.at,shape:'emblem',track:false,layer:2,act:e.go,show:()=>false}); });   /* 2026-12-06：列車成長併進列車核心 */
 const embL=e=>Math.max(1,Math.min(4,e.lv()||1)), embO=e=>(.82+.06*(embL(e)-1)).toFixed(2);
 { const hb=hsBtn; hsBtn=function(h,pano){ const e=EMB_BY[h.id]; if(!e) return hb.apply(this,arguments);
   const st=`${pano?'visibility:hidden':`left:${h.at.x}%;top:${h.at.y}%`};--emh:${e.h}vh;--rx:${e.rx||0}deg;--ry:${e.ry||0}deg;--eo:${embO(e)};--eg:${embL(e)<=1?.35:0};--eglow:${(.15+.2*(embL(e)-1)).toFixed(2)}`;
@@ -18310,7 +18312,7 @@ setTimeout(()=>{ const t5=act5Tick; act5Tick=function(){ try{ if(state&&state.ac
    開玩 10 分鐘內做到第一次值勤（2026-11-25）
    ・列車教學（四節車廂的裝置）不再是出發前的關卡：曦淵導覽完就算認識了；各裝置第一次用到時，原本的那句說明照樣會出現
    ・曦淵不離開；索拉在導覽結束後馬上漂進來，自動開始第一次對話，說完就說出想回家的心願
-   ・照顧牠的區域、記筆記、整理生命誌：之後再教（筆記本的任務裡有）
+   ・照顧牠的區域、記筆記、整理生命日誌：之後再教（筆記本的任務裡有）
    ================================================================ */
 function act4Skip(){ const a=state.act4; if(!a||a.finished) return; Object.keys(ACT4).forEach(k=>{ a.done[k]=a.done[k]||false; }); a.finished=true; a.said=Object.assign(a.said||{},{cab:1,deck:1,fin:1}); a.quick=1; save(); }
 /* 舊存檔：見過曦淵、還在第四幕的，也一樣直接往下 */
@@ -18557,7 +18559,7 @@ function collPages(){ const g=qsGroups(), ch=qsChapList(), L=(ch?[ch]:[]).concat
    筆記本重新排（2026-12-05）：只放「跟目標、結局有關」和支線任務
    ・三個分頁：任務（現在的目標、主線這一章、終章的準備、列車的日常、正在發生的事、章節進度）
               支線（乘客的請求、乘客的小故事、植物的旅程、栽培與收集；想做再做）
-              乘客筆記（聽到的字句，放進生命誌用；每位乘客一個下拉）
+              乘客筆記（聽到的字句，放進生命日誌用；每位乘客一個下拉）
    ・每一類都是下拉：標題列寫著幾件，點一下展開
    ・不放進筆記本：危機紀錄、拾光的記憶（記憶車廂「列車的變化」）、月界的說明；
      線索、值勤室紀錄、那位渡守 → 記憶車廂的回憶水晶
@@ -18704,7 +18706,7 @@ function nbPages(){ QS.go={}; const C=questCats(), F=k=>C.find(c=>c.k===k), G=go
     return `<li class="${fl?'filed':''}"><span>${x.n}</span>${fl?`<em>已整理・${NOTE_SEC[Object.keys(f).find(k=>f[k]===i)]}</em>`:`<button class="nb-x" data-erase="${id}:${i}" aria-label="擦掉這則">擦掉</button>`}</li>`; }).join('')}</ul>`:`<p class="nb-empty">${on?'還沒有筆記。去和牠說說話吧。':'沒有留下筆記。'}</p>`);
   return nbDrop('w_'+id,PASSENGERS[id].name,0,body,left>0,a.length?`${a.length} 則${left?`・${left} 則還沒整理`:'・都整理好了'}`:'還沒有'); };
  const W=ids.slice().sort((a,b)=>(aboard(b)?1:0)-(aboard(a)?1:0)), half=Math.ceil(W.length/2);
- const p4=`<h3 class="jr-h">乘客筆記</h3><p class="jr-sub">聽乘客說話時，點發光的字句就會記在這裡；到記憶典藏車廂的「生命誌」放進對應的欄位</p>`+(W.length?W.slice(0,half).map(who).join(''):'<p class="nb-empty">還沒有遇見任何乘客。</p>');
+ const p4=`<h3 class="jr-h">乘客筆記</h3><p class="jr-sub">聽乘客說話時，點發光的字句就會記在這裡；到記憶典藏車廂的「生命日誌」放進對應的欄位</p>`+(W.length?W.slice(0,half).map(who).join(''):'<p class="nb-empty">還沒有遇見任何乘客。</p>');
  const p5=`<h3 class="jr-h nb-h2">　</h3>`+W.slice(half).map(who).join('');
  return [p0,p1,p2,p3,p4,p5]; }
 notebookPanel=function(go){ QS.open=null; NBX.open={};
@@ -18858,7 +18860,7 @@ const MOONLINGS={
   {k:'lamp',n:'歸宿之燈的由來',need:()=>typeof trainStage==='function'&&trainStage('sanct')>=2,a:[['ml_fluff','每一位下車的乘客，渡守都會點一盞燈。'],['ml_fluff','祂說，這樣牠們回頭的時候，就看得到列車在哪裡。']],o:[['牠們會回頭嗎？','會。有時候，在很遠的地方，對著燈揮手。'],['燈會熄嗎？','只要還有人記得牠們，就不會。']]},
   {k:'dragon',n:'曦淵小時候',need:()=>mlLv()>=2,a:[['ml_fluff','曦淵是第一個上車的。'],['ml_fluff','那時候祂好小，很愛哭。每次列車穿過界壁，都會躲到渡守的袖子裡。']],o:[['真的嗎？！','真的。不過你不要跟祂說是我講的。'],['祂現在好勇敢。','嗯。因為後來，換祂保護大家了。']]},
   {k:'stay',n:'有沒有乘客一直沒下車？',a:[['ml_fluff','有一位。'],['ml_fluff','牠說，牠的家在列車上。所以哪裡都不去。']],o:[['那是誰？','……就是我呀。'],['列車也可以是家嗎？','可以呀。有人等你的地方，就是家。']]}]},
- gear:{car:'observation',name:'晶光小靈・弟弟',at:{x:61,y:61},hi:['……亮。……亮亮。','月光下，我們才看得見彼此。','你好，值勤的！哥哥在那邊說故事，我說天空的事。'],
+ gear:{car:'observation',name:'晶光小靈・亮亮',at:{x:61,y:61},hi:['……亮。……亮亮。','月光下，我們才看得見彼此。','你好，值勤的！哥哥在那邊說故事，我說天空的事。'],
   T:[
   {k:'sunmoon',n:'日界和月界，差在哪裡？',a:[['ml_gear','日界的光是暖的，月界的光是涼的。'],['ml_gear','列車可以換成任何一邊的樣子。換成月界，車廂會暗下來，我們這些小東西才敢出來。']],o:[['換成月界有什麼不一樣？','光暗了，暗影裡的壞東西就看不到列車；停在月界的時候，界染也沾得比較慢。可是晨光照不進溫室，靈泉和沙發的淨化也只剩一半。'],['什麼時候該換？','走暗影航段的時候、停在月界的時候。想讓晨光的花長大，就換回日界。']]},
   {k:'moonthing',n:'月界才看得到的東西',a:[['ml_gear','月光下，列車會露出一些祕密。'],['ml_gear','記憶車廂牆上的字、展望台刻紋裡的留言，還有我們這些小生物。']],o:[['還有別的嗎？','有些乘客在月光下比較有精神，會想多聊一點。日界來的乘客，就會想睡覺。'],['為什麼要藏起來？','不是藏。是太亮的時候，大家只看得到亮的東西。']]},
@@ -19030,11 +19032,12 @@ INTERACT['obs:coord']=()=>{ const n=state.journeyCount*7+5, c=(()=>{ try{ return
 
 /* 5／9／10／16：終點的光——紀念品＋心意之外，回憶水晶（每 4 顆算一份，最多 2 份）和跟過列車的小光（5 次以上算一份）也算進去 */
 const lightsFollowed=()=>state.snailFriend||0;
-function lightBonus(){ return Math.min(2,Math.floor(memsHave().length/4))+(lightsFollowed()>=5?1:0); }
-const endLightHTML=()=>`<p class="end-light">✦ 終點的光：${endHave()}／${endNeed()} 份<small>（紀念品與心意 ${endHave()-lightBonus()}・回憶水晶 ${Math.min(2,Math.floor(memsHave().length/4))}・小光 ${lightsFollowed()>=5?1:0}）</small></p>`;
+const memAll=()=>memsHave().length+((state.sharedMem||[]).length);
+function lightBonus(){ return Math.min(2,Math.floor(memAll()/4))+(lightsFollowed()>=5?1:0); }
+const endLightHTML=()=>`<p class="end-light">✦ 終點的光：${endHave()}／${endNeed()} 份<small>（紀念品 ${keepsHave().length}・心意 ${chapOn()?heartN():0}・回憶水晶 ${Math.min(2,Math.floor(memAll()/4))}・小光 ${lightsFollowed()>=5?1:0}）</small></p>`;
 { const fe=finaleExtra; finaleExtra=function(){ const L=fe.apply(this,arguments)||[], m=memsHave().length, n=lightsFollowed();
   return L.concat(m?[`收在記憶車廂的 ${m} 顆回憶水晶，一顆一顆浮了起來，照亮了四周。`]:[]).concat(n?[`車尾，跟過列車的小光們${n>=5?'一起':''}飛了過來。${n>=5?'牠們記得這列車。':''}`]:[]); }; }
-{ const ann=(fn,sel)=>{ const f0=window[fn]; window[fn]=function(){ const r=f0.apply(this,arguments); setTimeout(()=>{ const ov=[...document.querySelectorAll(`#layer .ov.${sel}:not(.closing)`)].pop(); if(!ov||ov.querySelector('.end-light')) return; const h=ov.querySelector('h2,.fl-title,.fl-head')||ov.firstElementChild; if(h) h.insertAdjacentHTML('afterend',endLightHTML()+(fn==='memoryPanel'?'<p class="end-light sub">每 4 顆回憶水晶，到終點時會化成一份光。</p>':'<p class="end-light sub">乘客的紀念品，每一件都是一份光。</p>')); },30); return r; }; };
+{ const ann=(fn,sel)=>{ const f0=window[fn]; window[fn]=function(){ const r=f0.apply(this,arguments); setTimeout(()=>{ const ov=[...document.querySelectorAll(`#layer .ov.${sel}:not(.closing)`)].pop(); if(!ov||ov.querySelector('.end-light')) return; const h=ov.querySelector('h2,.fl-title,.fl-head')||ov.firstElementChild; if(h) h.insertAdjacentHTML('afterend',endLightHTML()+(fn==='memoryPanel'?'<p class="end-light sub">回憶水晶也是光：每 4 顆，到終點時算一份。</p>':'<p class="end-light sub">紀念品也是光：每一件，到終點時算一份。</p>')); },30); return r; }; };
   ann('memoryPanel','mems'); ann('itemsPanel','items'); }
 /* 終點前的準備：下一站是寂滅虛空時，控制晶盤先列出準備好了沒 */
 { const dp=discPanel; discPanel=function(){ const r=dp.apply(this,arguments); try{ const to=state.currentPhase==='voyage'?null:nextStop(); if(to!=='silentVoid') return r; const ov=[...document.querySelectorAll('#layer .ov.discov')].pop(); if(!ov||ov.querySelector('.final-prep')) return r;
@@ -19221,4 +19224,31 @@ setInterval(()=>{ try{ let el=document.getElementById('crpill'); const C=state&&
 { const st=document.createElement('style'); st.textContent=`#crpill{position:fixed;right:16px;top:calc(env(safe-area-inset-top,0px) + 118px);z-index:56;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,150,120,.55);background:rgba(40,14,24,.82);color:#ffd9c8;font:inherit;font-size:13px;letter-spacing:.06em;cursor:pointer}#crpill.now{animation:crp 1.4s ease-in-out infinite}@keyframes crp{50%{box-shadow:0 0 16px 4px rgba(255,110,80,.5)}}
 .crs-l{list-style:none;padding:0;margin:4px 0 8px}.crs-l li{padding:4px 0 4px 18px;position:relative;font-size:14px}.crs-l li::before{content:'・';position:absolute;left:2px}.crs-l li.ok{color:#a8e0b0}.crs-l li.go{color:#ffc79a}.crs-l li.find{color:#f3dca0}
 #scene .cr-self .mk,#phs .cr-self .mk{background:radial-gradient(circle,#e8fbff,#7fd6ff 60%,transparent 72%)!important;box-shadow:0 0 16px 5px rgba(120,200,255,.6)!important}`; document.head.appendChild(st); }
+
+/* 13. 收藏櫃：點乘客的紀念品，看得到牠最後說的話、回家以後的近況 */
+function keepNews(p){ const s=state.passengers[p], P=PASSENGERS[p]; if(!s||!P) return ''; const last=(s.records||[]).slice(-1)[0];
+ const news=s.left?`<p class="keep-news"><b>${P.name}在${LOCATIONS[s.leftAt]?LOCATIONS[s.leftAt].name:'家鄉'}的近況</b>${(typeof SIGN!=='undefined'&&SIGN[p])||(typeof TRACE!=='undefined'&&TRACE[p])||'聽說牠過得很好。'}</p>`:`<p class="keep-news"><b>${P.name}現在</b>還在車上。${aboard(p)?'在'+(paxWhere(p)||'車上'):''}</p>`;
+ return (last?`<p class="keep-news"><b>最後的紀錄</b>第 ${last.j} 趟・${esc(last.t)}</p>`:'')+news; }
+/* 14／15. 一起撐過危機：凝結成回憶水晶；一起幫忙的乘客彼此更熟，之後在棲息車廂聊起那一次 */
+{ const rs=crResolve; crResolve=function(){ const C=state.crisis, E=C&&CRISES[C.id]; const who=C?Object.entries(C.helpers||{}).filter(([id,h])=>h.mode==='auto'||h.mode==='done').map(([id])=>id).concat((C.pax||[]).filter(x=>x.k!=='refuse'&&x.k!=='none'&&x.k!=='info').map(x=>x.id)):[]; const W=[...new Set(who)];
+  const r=rs.apply(this,arguments); try{ if(r&&E&&W.length){ shareMem('cr_'+C.id+'_'+state.journeyCount,`一起撐過的${E.n}`,W.slice(0,3),`${E.n}的時候，${W.map(id=>PASSENGERS[id].name).join('、')}和我一起撐了過去。${r.res==='succ'?'列車一點傷也沒有。':'列車受了點傷，可是大家都在。'}`);
+   for(let i=0;i<W.length;i++) for(let j=i+1;j<W.length;j++){ relAdd(W[i],W[j],2); state.crPairs=state.crPairs||[]; state.crPairs.push({a:W[i],b:W[j],n:E.n,j:state.journeyCount}); }
+   save(); setTimeout(()=>noteTop(`凝結成了一顆回憶水晶：一起撐過的${E.n}`),5200); } }catch(e){ console.error(e); } return r; }; }
+setInterval(()=>{ try{ if(!RUNNING||!state||state.currentCarriage!=='habitat'||state.currentPhase==='outside'||state.crisis) return; if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing)')) return;
+ const L=state.crPairs||[], k=L.findIndex(x=>!x.told&&x.j<state.journeyCount&&aboard(x.a)&&aboard(x.b)); if(k<0) return; const x=L[k]; x.told=1; save();
+ const A=[`……上次的${x.n}，你還記得嗎？`,`那次的${x.n}……我到現在還會夢到。`][x.j%2], B=['記得。你擋在前面的樣子。','嗯。……還好，那時候你在。','記得。之後我就不太怕了。'][(x.j+x.a.length)%3];
+ dialogueScript([['self',`（${PASSENGERS[x.a].name}和${PASSENGERS[x.b].name}在聊天。）`],[x.a,A],[x.b,B]],()=>render()); }catch(e){} },4000);
+/* 16. 守望藤：說你種回大地、送回去的植物，在外面過得怎樣 */
+VINE_TOPIC.push({k:'world',n:'外面的植物',s:3,need:()=>Object.values(bank().sown||{}).some(a=>a.length)||(bank().deliv||[]).length>0,v:[
+ {t:()=>{ const B=bank(), L=[]; Object.entries(B.sown||{}).forEach(([l,a])=>a.forEach(x=>L.push([l,x.p]))); (B.deliv||[]).forEach(d=>L.push([d.loc,d.p])); const [l,p]=L[L.length-1]; return `你種在${LOCATIONS[l].name}的${PLANTS[p].name}……我的根，好像聽得見它。它在那裡，長得很好。`; },
+  o:[['你聽得見？','聽得見。所有從這裡出去的植物，都還連著一點點。……像一條很細很細的根。'],['我替你去看過了。','嗯。……我說過，我的根在這裡。你替我去看看。現在，你真的去了。']]},
+ {t:()=>'外面的土，跟車上的不一樣。有風、有雨、有不認識的蟲。',o:[['它們會不習慣嗎？','一開始會。可是它們本來就是從外面來的。……只是終於回家了。'],['你想去外面嗎？','……想過。不過我留在這裡，它們回來的時候，才找得到路。']]}]});
+/* 17. 回憶水晶夠多的時候：桌燈的殘影，是渡守和乘客的回憶，對照你自己的 */
+{ const gl2=guardLamp; guardLamp=function(){ const G=state.storyFlags, n=memAll(), lv=n>=12?2:n>=6?1:0;
+  if(G.gLamp&&lv>(G.gLampMem||0)&&!state.trainMoon){ G.gLampMem=lv; save(); const sm=(state.sharedMem||[]).slice(-1)[0];
+   return dialogueScript([['self','燈光照在回憶水晶的倒影上，影子比平常多了好幾個。'],['self',lv===1?'渡守坐在展望台的欄杆邊，旁邊擠著好幾個乘客，一起數星星。':'渡守站在棲息車廂的中間，大家圍著祂，好像在為誰慶祝。'],['self',sm?`……跟我和${sm.who.map(id=>PASSENGERS[id]?PASSENGERS[id].name:'').filter(Boolean).join('、')}的那一次，好像。`:'……跟我們，好像。'],['self','原來祂的旅途，也是這樣過來的。']],()=>render()); }
+  return gl2.apply(this,arguments); }; }
+/* 18. 連出乘客的家鄉星座之後：渡守的羅盤也多了指向牠家鄉的細針 */
+{ const gc2=guardCompass; guardCompass=function(){ const r=gc2.apply(this,arguments); const H=(state.homeConsts||[]).filter(id=>PASSENGERS[id]); if(H.length){ const p=[...document.querySelectorAll('#layer .ov .prep-b')].pop(); if(p) p.insertAdjacentHTML('beforeend',`<br><br><span style="color:#cfe0ff">羅盤上，還多了 ${H.length} 根很細的針：${H.map(id=>`一根指著${PASSENGERS[id].name}的家鄉`).join('、')}。……是星座盤上連起來的那些星座。</span>`); } return r; }; }
+{ const st=document.createElement('style'); st.textContent=`.keep-news{max-width:460px;margin:8px auto 0;font-size:13.5px;line-height:1.8;opacity:.92}.keep-news b{display:block;color:#f3dca0;font-size:12.5px;letter-spacing:.1em}`; document.head.appendChild(st); }
 </script>
