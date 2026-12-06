@@ -3752,11 +3752,11 @@ const ANOM_RES={
  anom_turb:{clue:'clue_r_hands',lines:[['self','（把亂流的紋路描下來，一圈一圈對齊。）'],['self','這些波紋的間隔……完全一樣。不是自然的亂流。'],['self','像是有人在界壁的另一邊，用手撐著。手稍微一鬆，這邊就起了波紋。'],['self','……那個人，還在那裡嗎？']]},
  anom_void:{clue:'clue_r_wait',lines:[['self','（把觀測儀的紀錄調出來，一格一格放大那一點光。）'],['self','它不是星星，也不是生命的影子。'],['self','它的光……和我身上的光，顏色一樣。'],['self','它在等誰呢？']]}
 };
-const resDone=id=>state.clues.includes(ANOM_RES[id].clue);
+const resDone=id=>!!ANOM_RES[id]&&state.clues.includes(ANOM_RES[id].clue);
 function anomResearch(id,book){ const R=ANOM_RES[id]; if(!R||resDone(id)) return; if(book) closeOv(book);
  setTimeout(()=>dialogueScript(R.lines,()=>{ addClue(R.clue); logJ(`研究了異象「${ANOMS.find(a=>a.id===id).name}」。`,'find'); save(); SFX.chime(); toast(`✦ 解讀出新線索：${CLUES[R.clue].title}`); render(); }),300); }
 function resPage(){ const f=anomFound(); if(!f.length) return null;
- return `<h3 class="jr-h">異象研究</h3><p class="jr-sub">旅途中記錄到的異象，可以在這裡仔細研究</p><ul class="res-list">${f.map(a=>`<li><b>${a.name}</b><span>${a.where}</span>${resDone(a.id)?`<em>已解讀 → ${CLUES[ANOM_RES[a.id].clue].title}</em>`:`<button class="res-go" data-rs="${a.id}">研究</button>`}</li>`).join('')}</ul>
+ return `<h3 class="jr-h">異象研究</h3><p class="jr-sub">旅途中記錄到的異象，可以在這裡仔細研究</p><ul class="res-list">${f.map(a=>`<li><b>${a.name}</b><span>${a.where}</span>${!ANOM_RES[a.id]?'<em>已記錄</em>':resDone(a.id)?`<em>已解讀 → ${CLUES[ANOM_RES[a.id].clue].title}</em>`:`<button class="res-go" data-rs="${a.id}">研究</button>`}</li>`).join('')}</ul>
   ${ANOMS.length>f.length?`<p class="jr-p" style="opacity:.6">（還有 ${ANOMS.length-f.length} 種異象沒有記錄到。）</p>`:''}`; }
 
 /* ================================================================
@@ -4744,7 +4744,7 @@ body:has(#layer .ov:not(.closing)) #msglane,body:has(#layer .cine:not(.clear)) #
 #msglane .ml-ic{flex:none;width:18px;text-align:center;color:var(--mc);font-weight:700}#msglane .ml-x{flex:1;min-width:0}
 #msglane .ml-lb{color:var(--mc);margin-right:8px;font-size:12.5px;letter-spacing:.14em}
 #msglane .k-duty{--mc:#f0a05a}#msglane .k-warn{--mc:#f07a7a}#msglane .k-ann{--mc:#e8c983}#msglane .k-mood{--mc:#9fd88a}#msglane .k-get{--mc:#7fd6cf}#msglane .k-moon{--mc:#b9c6ff}
-@media (max-width:560px){#msglane{right:12px;top:calc(env(safe-area-inset-top,0px) + 58px);width:calc(100vw - 24px)}#msglane .ml-it{font-size:13px}}
+@media (max-width:560px){#msglane{right:12px;top:calc(env(safe-area-inset-top,0px) + 96px);width:calc(100vw - 24px)}#msglane .ml-it{font-size:13px}body:has(#pabar.on) #msglane{top:calc(env(safe-area-inset-top,0px) + 168px)}}
 `; document.head.appendChild(st); }
 function locSvg(id){ return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${ART.defs}${LOCATIONS[id].art()}</svg>`; }
 
@@ -16436,7 +16436,7 @@ function mainQuest(){ const f=state.storyFlags, j=state.journeyCount||0, op=k=>s
   {k:'a',t:SEEDQ.a.goal[Math.min(sq('a'),2)],done:op('a'),sub:SEEDQ.a.sub[Math.min(sq('a'),2)]},
   {k:'b',t:SEEDQ.b.goal[Math.min(sq('b'),2)],done:op('b'),sub:SEEDQ.b.sub[Math.min(sq('b'),2)]},
   {k:'c',t:SEEDQ.c.goal[Math.min(sq('c'),2)],done:op('c'),sub:SEEDQ.c.sub[Math.min(sq('c'),2)]},
-  {k:'end',t:chapOn()?`帶著紀念品與心意（${Math.min(endHave(),endNeed())}/${endNeed()}），前往寂滅虛空`:`帶著乘客的紀念品（${Math.min(keeps,END_KEEPS)}/${END_KEEPS}），前往寂滅虛空`,done:ended,sub:'出發前，讓身上的界染度保持在 20 以下'}]; }
+  {k:'end',t:chapOn()?`帶著終點的光（${Math.min(endHave(),endNeed())}/${endNeed()}），前往寂滅虛空`:`帶著乘客的紀念品（${Math.min(keeps,END_KEEPS)}/${END_KEEPS}），前往寂滅虛空`,done:ended,sub:'出發前，讓身上的界染度保持在 20 以下'}]; }
 /* 筆記本的任務頁：分類 —— 主線／列車的日常／乘客的請求／栽培與收集／月界的事 */
 function questCats(){ const C=[], li=(t,st)=>({t,st:st||'on'});
  if(!proOn()&&state.prologueDone){ const S=SIDE_GOALS.filter(x=>!x.done()).slice(0,3); if(S.length) C.push({k:'side',n:'旅途的小目標',L:S.map(x=>li(x.t+'（'+x.sub+'）'))}); }
@@ -18519,7 +18519,7 @@ const DEEP_IN={2:['treeling'],3:['skywhale'],4:['sirenora'],6:['titan','grinfox'
     else if(chapReached(n)){ if(n===cur){ L.push(li(nm)); chapSteps(n).forEach(x=>L.push(li('　・'+x.t,x.done?'done':'on'))); } else L.push(li(`${nm}（也可以先做：往${LOCATIONS[H.to].name}）`)); }
     else L.push(li(`${chapLabel(n)}　……`,'lock')); }
    m.L=L; }
-  if(ch&&m&&chapCur()!==7&&state.prologueDone) m.L.push({t:`終章要帶的紀念品與心意：${Math.min(endHave(),endNeed())}／${endNeed()}（主角的心意＋下車乘客留下的紀念品）`,st:endHave()>=endNeed()?'done':'on'});
+  if(ch&&m&&chapCur()!==7&&state.prologueDone) m.L.push({t:`終章要帶的紀念品與心意：${Math.min(endHave(),endNeed())}／${endNeed()}`,st:endHave()>=endNeed()?'done':'on'});
   return C; }; }
 
 /* =====================================================================
@@ -18690,7 +18690,7 @@ function nbPages(){ QS.go={}; const C=questCats(), F=k=>C.find(c=>c.k===k), G=go
  if(mn) p0+=nbDrop('main',mn.n.replace(/^主線・/,'主線　'),nbOn(mn),nbList(mn),true);
  let p1=`<h3 class="jr-h nb-h2">值勤</h3>`;
  if(kp){ const hN=typeof heartN==='function'?heartN():0, kN=keepsHave().length, need=endNeed(), have=Math.min(endHave(),need);
-  p1+=nbDrop('end','終章的準備',0,`<ul class="nb-list"><li class="${have>=need?'filed':''}"><span>紀念品與心意：${have}／${need}</span><em>${have>=need?'已經夠了 ✦':'還差 '+(need-have)+' 份'}</em></li></ul><p class="jr-p" style="font-size:14px;line-height:1.7">主角給你的心意 ${hN} 份，加上下車的乘客留下的紀念品 ${kN} 份。<br>出發去寂滅虛空之前，身上的界染度也要在 20 以下。</p>`,true,`${have}／${need}`); }
+  p1+=nbDrop('end','終章的準備',0,`<ul class="nb-list"><li class="${have>=need?'filed':''}"><span>終點的光：${have}／${need} 份</span><em>${have>=need?'已經夠了 ✦':'還差 '+(need-have)+' 份'}</em></li></ul><p class="jr-p" style="font-size:14px;line-height:1.7">心意 ${hN}・紀念品 ${kN}・回憶水晶 ${Math.min(2,Math.floor(memAll()/4))}・小光 ${lightsFollowed()>=5?1:0}<br>出發前，界染要在 20 以下。</p>`,true,`${have}／${need}`); }
  p1+=nbDrop('daily','列車的日常',nbOn(daily),daily.L.length?nbList(daily):'',true);
  if(now) p1+=nbDrop('now','正在發生的事',nbOn(now),nbList(now),true);
  if(chl) p1+=nbDrop('chaps','章節進度',0,nbList(chl),false,`${[1,2,3,4,5,6,7].filter(n=>chapDone(n)).length}／7 章`);
@@ -19044,13 +19044,13 @@ function lightBonus(){ return Math.min(2,Math.floor(memAll()/4))+(lightsFollowed
 const endLightHTML=()=>`<p class="end-light">✦ 終點的光：${endHave()}／${endNeed()} 份<small>（紀念品 ${keepsHave().length}・心意 ${chapOn()?heartN():0}・回憶水晶 ${Math.min(2,Math.floor(memAll()/4))}・小光 ${lightsFollowed()>=5?1:0}）</small></p>`;
 { const fe=finaleExtra; finaleExtra=function(){ const L=fe.apply(this,arguments)||[], m=memsHave().length, n=lightsFollowed();
   return L.concat(m?[`收在記憶車廂的 ${m} 顆回憶水晶，一顆一顆浮了起來，照亮了四周。`]:[]).concat(n?[`車尾，跟過列車的小光們${n>=5?'一起':''}飛了過來。${n>=5?'牠們記得這列車。':''}`]:[]); }; }
-{ const ann=(fn,sel)=>{ const f0=window[fn]; window[fn]=function(){ const r=f0.apply(this,arguments); setTimeout(()=>{ const ov=[...document.querySelectorAll(`#layer .ov.${sel}:not(.closing)`)].pop(); if(!ov||ov.querySelector('.end-light')) return; const h=ov.querySelector('h2,.fl-title,.fl-head')||ov.firstElementChild; if(h) h.insertAdjacentHTML('afterend',endLightHTML()); },30); return r; }; };
+{ const ann=(fn,sel)=>{ const f0=window[fn]; window[fn]=function(){ const r=f0.apply(this,arguments); setTimeout(()=>{ const ov=[...document.querySelectorAll(`#layer .ov.${sel}:not(.closing)`)].pop(); if(!ov||ov.querySelector('.end-light')) return; ov.insertAdjacentHTML('beforeend','<div class="end-light-wrap">'+endLightHTML()+'</div>'); if(0) h.insertAdjacentHTML('afterend',endLightHTML()); },30); return r; }; };
   ann('memoryPanel','mems'); ann('itemsPanel','items'); }
 /* 終點前的準備：下一站是寂滅虛空時，控制晶盤先列出準備好了沒 */
 { const dp=discPanel; discPanel=function(){ const r=dp.apply(this,arguments); try{ const to=state.currentPhase==='voyage'?null:nextStop(); if(to!=='silentVoid') return r; const ov=[...document.querySelectorAll('#layer .ov.discov')].pop(); if(!ov||ov.querySelector('.final-prep')) return r;
   const v=TAINT.val(), h=endHave(), n=endNeed(), ok1=v<20, ok2=h>=n;
   const pn=ov.querySelector('.panel')||ov; pn.insertAdjacentHTML('afterbegin',`<div class="final-prep"><b>出發去寂滅虛空之前</b><ul><li class="${v<35?(ok1?'ok':'mid'):'ng'}">界染度 ${v}${v>=35?'：太高了，光會被吞掉。先去淨化（35 以下才過得去，20 以下最好）':ok1?'：很乾淨':'：過得去，但降到 20 以下更好'}</li><li class="${ok2?'ok':'mid'}">終點的光 ${h}／${n} 份${ok2?'：足夠照亮那裡':'：還不太夠。多陪陪乘客、收集回憶水晶，或讓迷路的小光跟上來'}</li></ul><small>不夠也可以出發，曦淵會把列車拉回來。</small></div>`); }catch(e){ console.error(e); } return r; }; }
-{ const st=document.createElement('style'); st.textContent=`.end-light{margin:4px 0 8px;font-size:13.5px;color:#f3dca0;text-align:center}.end-light small{display:block;opacity:.7;font-size:11.5px}.end-light.sub{color:#d9cfb6;opacity:.75;font-size:12px;margin-top:-4px}
+{ const st=document.createElement('style'); st.textContent=`.end-light{margin:4px 0 8px;font-size:13.5px;color:#f3dca0;text-align:center}.end-light-wrap{position:fixed;left:50%;bottom:max(64px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;padding:6px 16px;border-radius:12px;background:rgba(10,12,34,.7);pointer-events:none}.end-light-wrap .end-light{margin:0}.end-light small{display:block;opacity:.7;font-size:11.5px}.end-light.sub{color:#d9cfb6;opacity:.75;font-size:12px;margin-top:-4px}
 .final-prep{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:rgba(10,12,34,.7);border:1px solid rgba(232,201,131,.4);font-size:13.5px}.final-prep ul{margin:6px 0;padding-left:18px}.final-prep li.ok{color:#9fe0a8}.final-prep li.mid{color:#f3dca0}.final-prep li.ng{color:#f29a9a}.final-prep small{opacity:.7}`; document.head.appendChild(st); }
 /* 10：跟過列車的小光，留在展望台上（一盞一盞） */
 { const el=evoLayer; evoLayer=function(c){ let h=el.apply(this,arguments); const n=Math.min(12,lightsFollowed()); if(c==='observatory'&&n) h+=`<div class="lost-lights" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i style="left:${8+((i*29)%84)}%;top:${18+((i*17)%34)}%;animation-delay:-${(i*.7).toFixed(1)}s"></i>`).join('')}</div>`; return h; };
@@ -19228,7 +19228,7 @@ setInterval(()=>{ try{ let el=document.getElementById('crpill'); const C=state&&
  if(!on){ if(el&&!(state&&state.disaster)) el.remove(); return; } if(!el){ el=document.createElement('button'); el.id='crpill'; el.type='button'; el.onclick=e=>{ e.stopPropagation(); crSummary(); }; document.body.appendChild(el); }
  const E=CRISES[C.id], H=crH()||{}, n=Object.values(H).filter(h=>h.mode==='auto'||h.mode==='done').length, W4=C.stage==='W4';
  const t=`⚠ ${C.intel>=3?E.n:C.intel>=2?CR_CAT[E.cat]:'不對勁'}`; if(el.textContent!==t) el.textContent=t; el.classList.toggle('now',W4); }catch(e){} },1000);
-{ const st=document.createElement('style'); st.textContent=`#crpill{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);z-index:56;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,150,120,.55);background:rgba(40,14,24,.82);color:#ffd9c8;font:inherit;font-size:13px;letter-spacing:.06em;cursor:pointer}#crpill.now{animation:crp 1.4s ease-in-out infinite}@keyframes crp{50%{box-shadow:0 0 16px 4px rgba(255,110,80,.5)}}
+{ const st=document.createElement('style'); st.textContent=`#crpill{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);z-index:56;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,150,120,.55);background:rgba(40,14,24,.82);color:#ffd9c8;font:inherit;font-size:13px;letter-spacing:.06em;cursor:pointer}#crpill.now{animation:crp 1.4s ease-in-out infinite}body:has(#layer .ov:not(.closing)) #crpill,body:has(#layer .cine) #crpill{opacity:0;pointer-events:none}@keyframes crp{50%{box-shadow:0 0 16px 4px rgba(255,110,80,.5)}}
 .crs-l{list-style:none;padding:0;margin:4px 0 8px}.crs-l li{padding:4px 0 4px 18px;position:relative;font-size:14px}.crs-l li::before{content:'・';position:absolute;left:2px}.crs-l li.ok{color:#a8e0b0}.crs-l li.go{color:#ffc79a}.crs-l li.find{color:#f3dca0}
 #scene .cr-self .mk,#phs .cr-self .mk{background:radial-gradient(circle,#e8fbff,#7fd6ff 60%,transparent 72%)!important;box-shadow:0 0 16px 5px rgba(120,200,255,.6)!important}`; document.head.appendChild(st); }
 
@@ -19337,7 +19337,8 @@ function trkNoteAdd(t){ t=String(t).replace(/^✦\s*/,''); const pre=(t.match(/^
   el.querySelectorAll('[data-trkn]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); state.trkNote.splice(+b.dataset.trkn,1); save(); trkRender(true); }); }catch(e){} return r; }; }
 { const st=document.createElement('style'); st.textContent=`#pabar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 54px);transform:translate(-50%,-8px);z-index:57;max-width:min(720px,calc(100vw - 32px));display:flex;align-items:baseline;gap:8px;padding:8px 18px;border-radius:999px;background:linear-gradient(90deg,rgba(8,10,28,.0),rgba(8,10,28,.78) 12%,rgba(8,10,28,.78) 88%,rgba(8,10,28,0));color:#fff6e0;font-family:var(--f-display);font-size:15px;letter-spacing:.06em;line-height:1.6;pointer-events:none;opacity:0;transition:opacity .45s,transform .45s}
 #pabar.on{opacity:1;transform:translate(-50%,0)}#pabar .pa-ic{font-size:13px}#pabar .pa-lb{color:#e8c983;font-size:12px;letter-spacing:.24em;white-space:nowrap}#pabar .pa-cur{display:inline-block;width:2px;height:1em;background:#f3dca0;margin-left:2px;animation:pacur .8s steps(1) infinite;vertical-align:-2px}#pabar.done .pa-cur{display:none}@keyframes pacur{50%{opacity:0}}
-body:has(#layer .ov:not(.closing)) #pabar{opacity:0}`; document.head.appendChild(st); }
+body:has(#layer .ov:not(.closing)) #pabar{opacity:0}
+@media (max-width:560px){#pabar{top:calc(env(safe-area-inset-top,0px) + 96px);width:calc(100vw - 24px);max-width:none;flex-wrap:wrap;border-radius:12px;background:rgba(8,10,28,.86);font-size:14px;padding:8px 14px}#crpill{top:calc(env(safe-area-inset-top,0px) + 54px)!important;font-size:12px;padding:5px 12px}}`; document.head.appendChild(st); }
 
 /* 星象預報：打開月界導航裝置（看得到界壁的那個），右下角有一張預報卡 */
 function fcCard(){ const voy=state.currentPhase==='voyage'&&state.voyage, to=voy?state.voyage.to:nextStop(); if(!to) return '';
