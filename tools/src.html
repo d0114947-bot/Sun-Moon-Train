@@ -3998,7 +3998,7 @@ function actCheck(){ ACTS.forEach(a=>{ if(!a.need()) return; const nw=a.locs.fil
 /* 結局判定：界染度＋紀念品數量 */
 const END_KEEPS=6;
 /* 界染度 50 以上不能出發，所以用「出發前往寂滅虛空那一刻」的數值判定：純淨（20 以下）＋紀念品足夠 → 晨曦；35 以上 → 長夜 */
-function endingType(){ const d=state.storyFlags.departTaint, t=typeof d==='number'?d:TAINT.val(), k=keepsHave().length; return t>=35?'night':(t<20&&(k+(typeof heartN==='function'&&chapOn()?heartN():0))>=(chapOn()?8:END_KEEPS)?'dawn':'return'); }
+function endingType(){ const d=state.storyFlags.departTaint, t=typeof d==='number'?d:TAINT.val(), k=keepsHave().length+(typeof lightBonus==='function'?lightBonus():0); return t>=35?'night':(t<20&&(k+(typeof heartN==='function'&&chapOn()?heartN():0))>=(chapOn()?8:END_KEEPS)?'dawn':'return'); }
 const FINALE=['窗外全黑了。車廂的燈，一盞一盞熄滅。','只剩車尾的星光，照亮一小圈。','漂浮的碎片從光圈邊緣經過。每一片，都是一個世界最後的那一刻。','你沒有去修好它們。你只是看著。碎片就一片一片安靜下來。',
  '空白的正中央，有一點很小、很暗的光。它在等。','光的周圍，是層層疊疊的深色羽翼。羽翼的正中央，一隻翠綠的大眼睛慢慢睜開。','羽翼上的小眼睛，一隻一隻跟著睜開。每一隻裡面，都映著一點光——和你身上的一模一樣。','「列車會回來。」……它等的，就是這一句話。','它展開羽翼，帶著你穿過碎片，走到空白的邊緣。',
  '那裡，看不見的牆上，按著一排光做的手印。','很久很久以前，有誰在這裡撐住了牆。手印到現在還亮著。','手印的形狀和你不一樣。可是它的溫度，和你身上的光一模一樣。','三枚古種落進空白。乘客們留下的東西，一件一件放在種子旁邊。','像第一道晨曦落進渾沌之海那樣，空白裡長出了一棵樹。','樹亮了一下。……還差一點光。'];
@@ -5603,7 +5603,7 @@ function voyPlan(v){ if(v.haps) return v.haps; if(proQuiet()){ v.haps=[]; return
  /* 航行交會事件：最多一件，取代同一節車廂（或最後一件）的普通事件，維持每趟 2～3 件的節奏 */
  const x=xevPick(v); if(x){ const car=xevCar(x), i=v.haps.findIndex(h=>VOY_HAPS[h.id].car===car), k=i>=0?i:v.haps.length-1; v.haps[k]={id:x,at:v.haps[k].at,on:false,done:false,car}; v.xev=x; }
  return v.haps; }
-const hapActive=car=>{ const v=state.voyage; if(state.currentPhase!=='voyage'||!v||!v.haps) return null; return v.haps.find(h=>h.on&&!h.done&&VOY_HAPS[h.id].car===car)||null; };
+const hapActive=car=>{ const v=state.voyage; if(state.currentPhase!=='voyage'||!v||!v.haps) return null; return v.haps.find(h=>h.on&&!h.done&&VOY_HAPS[h.id]&&VOY_HAPS[h.id].cross&&VOY_HAPS[h.id].car===car)||null; };   /* 2026-12-06：航行中的小事取消，只留特殊事件 */
 function hapRun(car){ const h=hapActive(car); if(!h) return; const H=VOY_HAPS[h.id]; if(H.run){ h.done=true; save(); hsRefresh(); return H.run(h); } h.done=true; state.hapSeen=state.hapSeen||[]; if(!state.hapSeen.includes(h.id)) state.hapSeen.push(h.id); logJ(H.log); save(); SFX.chime();
  const extra=(traitN('star')&&Math.random()<Math.min(.85,.35+.15*traitN('star')))||(vmods().clue&&Math.random()<.45)?[['self','……溫室的星輝植物在發光。它的光，讓我多注意到了一點東西。'],['self',STAR_CLUE[(state.journeyCount+h.id.length)%STAR_CLUE.length]]]:null;
  dialogueScript(H.lines.concat(extra||[]),()=>{ if(extra){ state.materials=state.materials||{}; state.materials.stardust=matCount('stardust')+1; logJ('星輝植物的光：在航行中多發現了一點線索。','find'); toast('✦ 星輝植物：發現了特殊線索・星塵 +1'); save(); } render(); }); hsRefresh(); }
@@ -5618,7 +5618,7 @@ function senseShow(t){ let el=$('#sense'); if(!el){ el=document.createElement('d
 /* 航行中的背景廣播：只是車上的聲音，說說路上遇到的狀況 */
 const VOY_ANN=['各位旅客，列車正通過一段星塵帶，車身可能會輕微晃動，請扶好扶手。','各位旅客，前方的光軌有些微弱，列車將稍微減速慢行。','各位旅客，窗外可以看見一片發光的星雲，想看的旅客可以到星月觀測車廂。','各位旅客，列車正經過界壁比較薄的地方，耳朵可能會有一點悶悶的感覺。','各位旅客，車廂的溫度稍微降低了，需要毯子的旅客，棲息車廂有準備。','各位旅客，剛才的晃動是光軌的接縫，請不用擔心。','各位旅客，列車已經回到平穩的航道，謝謝大家的耐心。'];
 const VOY_ANN_P=[.28,.52,.78];
-function voyTasksLeft(v){ const haps=(v.haps||[]).some(h=>!h.done), k=v.sky, sky=!!(k&&!k.watched&&!k.ended), timed=Object.entries(EVENTS).some(([id,e])=>e.trigger==='voyage'&&e.at&&!done(id)&&(!e.need||e.need())); return haps||sky||timed||!!(state.crisis&&state.crisis.burst&&!state.crisis.done); }
+function voyTasksLeft(v){ const haps=(v.haps||[]).some(h=>!h.done&&VOY_HAPS[h.id]&&VOY_HAPS[h.id].cross), k=v.sky, sky=!!(k&&!k.watched&&!k.ended), timed=Object.entries(EVENTS).some(([id,e])=>e.trigger==='voyage'&&e.at&&!done(id)&&(!e.need||e.need())); return haps||sky||timed||!!(state.crisis&&state.crisis.burst&&!state.crisis.done); }
 setInterval(()=>{
  if(!RUNNING||state.currentPhase!=='voyage'||!state.voyage) return;
  if(document.hidden||document.querySelector('#layer .cine,#layer .board,#layer .dlg,#layer .dustgame')) return;  /* 過場演出、接星塵時暫停，避免事件重疊 */
@@ -5635,7 +5635,7 @@ setInterval(()=>{
  /* 航行中的事：到了就出現，精靈先感覺到 */
  const pace=paceOk(10000);
  if(pace) try{ crVoyTick(v); }catch(e){}
- if(pace){ const h=(v.haps||[]).find(h=>!h.on&&v.progress>=h.at&&v.fin==null); if(h){ h.on=true; save(); paceMark(); sense(VOY_HAPS[h.id].sense); if(state.currentCarriage===VOY_HAPS[h.id].car) render(); else hsRefresh(); } }
+ if(pace){ const h=(v.haps||[]).find(h=>!h.on&&v.progress>=h.at&&v.fin==null&&VOY_HAPS[h.id]&&VOY_HAPS[h.id].cross); if(h){ h.on=true; save(); paceMark(); sense(VOY_HAPS[h.id].sense); if(state.currentCarriage===VOY_HAPS[h.id].car) render(); else hsRefresh(); } }
  /* 背景廣播 */
  v.annK=v.annK||0; if(v.fin==null&&v.annK<VOY_ANN_P.length&&v.progress>=VOY_ANN_P[v.annK]){ const t=VOY_ANN[((state.journeyCount||0)*3+v.annK)%VOY_ANN.length]; v.annK++; save(); announceNow(t); }
  if(lureTick(v)) save();
@@ -8939,17 +8939,18 @@ function bankForagePool(loc,pool){ const W=(bank().world||{})[loc]||[]; return W
 const SOW_AT={dawnForest:[40,76],starIslands:[44,70],reverseRealm:[42,72],timeriftSea:[40,78],boundlessCorridor:[46,76]};
 const sowFit=(p,loc)=>{ const L=LOCATIONS[loc]; if(!L||!SOW_AT[loc]) return false; const t=traitOf(p); return t==='dawn'?L.realm==='日界':t==='moon'?L.realm==='月界':true; };
 const sowDone=loc=>((bank().sown||{})[loc]||[]);
-const sowList=loc=>Object.keys(PLANTS).filter(p=>sowFit(p,loc)&&!sowDone(loc).some(x=>x.p===p)&&(plantN(p)>0||(seedN(p)>0&&vitOf(p)>=2)));
+const sowHome=loc=>{ const H=state.homeSow; return H&&!H.done&&H.loc===loc?H:null; };
+const sowList=loc=>Object.keys(PLANTS).filter(p=>(bankOn(4)||(sowHome(loc)&&sowHome(loc).p===p))&&sowFit(p,loc)&&!sowDone(loc).some(x=>x.p===p)&&(plantN(p)>0||(seedN(p)>0&&vitOf(p)>=2)));
 function sowPanel(){ const loc=state.currentLocation, L=LOCATIONS[loc], can=sowList(loc), done=sowDone(loc);
  const ov=panel(`<div class="eyebrow">${L.name}・種回大地</div><h2>在這裡種下什麼？</h2><p class="pxc-sub">只列出適合${L.name}的植物。種下去的植物會在這裡扎根，以後這裡也採得到它的種子。</p>
   ${can.length?`<div class="sow-g">${can.map(p=>{ const P=PLANTS[p], usePl=plantN(p)>0; return `<button class="sow-c" data-sow="${p}">${PLANT_IMG[p]?`<img src="${PLANT_IMG[p]}" alt="">`:`<span class="sow-dot" style="background:${P.color}"></span>`}<b>${P.name}</b><small>${usePl?`長成的植物・剩 ${plantN(p)} 株`:`種子・剩 ${seedN(p)} 顆`}</small></button>`; }).join('')}</div>`:'<p class="pxc-empty">身上沒有適合這裡、又還沒種過的植物。</p>'}
   ${done.length?`<h3 class="prep-h">已經種在這裡的</h3><p>${done.map(x=>`${PLANTS[x.p].name}<small>（第 ${x.j} 趟${state.journeyCount>x.j?'・已經長大了':'・剛種下'}）</small>`).join('、')}</p>`:''}`,'small sowov');
  ov.querySelectorAll('[data-sow]').forEach(b=>b.onclick=()=>{ const p=b.dataset.sow, P=PLANTS[p], usePl=plantN(p)>0; if(usePl) plantAdd(p,-1); else seedAdd(p,-1);
   const B=bank(); B.sown=B.sown||{}; (B.sown[loc]=B.sown[loc]||[]).push({p,j:state.journeyCount,kind:usePl?'plant':'seed'}); B.world[loc]=B.world[loc]||[]; if(!B.world[loc].includes(p)) B.world[loc].push(p);
-  TAINT.add(-3); logJ(`在${L.name}種下了${P.name}，讓它回到大地。`,'grow'); save(); SFX.chime&&SFX.chime(); closeOv(ov);
+  TAINT.add(-3); logJ(`在${L.name}種下了${P.name}，讓它回到大地。`,'grow'); const hs=sowHome(loc); if(hs&&hs.p===p) sowHomeDone(hs); save(); SFX.chime&&SFX.chime(); closeOv(ov);
   dialogueScript([['self',usePl?`把${P.name}從盆裡輕輕取出來，放進${L.name}的土裡。`:`把一顆${P.seed}按進${L.name}的土裡。`],['self',`根碰到土的那一刻，${P.name}好像鬆了一口氣。`],['self',['……在這裡，好好長大吧。','下次來的時候，再來看你。','這裡，以後就是你的家了。'][(state.journeyCount+done.length)%3]]],()=>{ hsRefresh&&hsRefresh(); render(); }); }); }
 Object.keys(SOW_AT).forEach(loc=>HSDEF.push({id:'out-sow-'+loc,scene:'out:'+loc,get name(){ return sowList(loc).length?'可以種下植物的地方':'你種下的植物'; },at:{x:SOW_AT[loc][0],y:SOW_AT[loc][1]},layer:3,track:false,
- show:()=>bankOn(4)&&state.currentLocation===loc&&(sowList(loc).length>0||sowDone(loc).length>0),imp:()=>false,act:()=>sowPanel()}));
+ show:()=>(bankOn(4)||!!sowHome(loc))&&state.currentLocation===loc&&(sowList(loc).length>0||sowDone(loc).length>0),imp:()=>false,act:()=>sowPanel()}));
 { const st=document.createElement('style'); st.textContent=`.sow-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.sow-c{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px;border-radius:12px;border:1px solid rgba(160,214,140,.35);background:rgba(20,40,30,.45);color:#eaf6e0;cursor:pointer;font:inherit}.sow-c:hover{border-color:#9fd68a}.sow-c img{height:80px;object-fit:contain}.sow-c b{font-size:14px}.sow-c small{font-size:11.5px;opacity:.75}.sow-dot{width:40px;height:40px;border-radius:50%;margin:20px 0}`; document.head.appendChild(st); }
 function bankAtlas(loc){ const W=(bank().world||{})[loc]||[]; if(!W.length) return ''; return `<p class="jr-p"><b>復育：</b>${W.map(p=>PLANTS[p].name).join('、')}在這裡重新長了出來。${W.length>=2?(loc==='dawnForest'?'森林的邊緣，又變回了一片晨光的花海。':'星河上空出來的位置，開始有島慢慢漂回來。'):''}</p>`; }
 /* ---------- 第二階段後，回到溫室時播放待處理的事件 ---------- */
@@ -17304,7 +17305,7 @@ setInterval(()=>{ try{ if(!RUNNING||!chapOn()) return; const k=skyNow(); if(!k||
 { const C6=CHAP[5]; Object.defineProperty(C6,'end',{configurable:true,get:()=>['記憶車廂的牆後面，那道門打開了一條縫。'].concat(heartHeroes().filter(h=>aboard(h)&&DOOR6[h]).map(h=>`${PASSENGERS[h].name}：「${DOOR6[h]}」`),['渡守的記憶，回到了列車上。'])}); }
 /* 結局：紀念品＋心意 */
 const END_NEED_CH=8;
-const endHave=()=>keepsHave().length+(chapOn()?heartN():0), endNeed=()=>chapOn()?END_NEED_CH:END_KEEPS;
+const endHave=()=>keepsHave().length+(chapOn()?heartN():0)+(typeof lightBonus==='function'?lightBonus():0), endNeed=()=>chapOn()?END_NEED_CH:END_KEEPS;
 function finaleExtra(){ if(!chapOn()) return []; const H=heartHeroes().map(h=>`${PASSENGERS[h].name}的心意，亮了起來。`), K=(state.consts||[]).length;
  return H.concat(K?[`窗外，你連起來的 ${K} 個星座，一個一個亮起。`,'最後亮起的，是古列車座。']:[]); }
 
@@ -18916,19 +18917,20 @@ try{ Object.defineProperty(DUTY_STEPS[0],1,{get(){ return scanFirstDone()?(TAINT
    結局後信的背面多一行字、在日誌最後一頁留一句話給下一位醒來的值勤者（二週目讀得到）
    ================================================================ */
 const GLOG=[
+ [0,'又一次醒來','列車又醒了。這一次醒來的，好像是一個認得路的人。……拾光，你也在看嗎？（這一頁的字，是新的。）'],
  [1,'晨曦森林','第一次停在晨曦森林。古樹問我是誰，我說我只是路過。它說，路過的人不會在樹上畫圓。……所以我畫了。'],
  [2,'星河浮島','星河裡有一頭很小的鯨魚，一直跟著列車游。我在車尾對牠揮手。牠學我，用尾巴揮了回來。'],
  [3,'回到晨曦森林','今天撿到一條小龍。一半是晨光，一半是深淵，哭得很大聲。我叫牠曦淵。牠躲在我的袖子裡睡著了。'],
  [4,'逆生之境','這裡的樹在變回種子。我收了一顆最小的，封起來。等哪天有人找到倒著流的光，再叫醒它。'],
  [5,'無界迴廊','迴廊的牆上畫著我自己。畫裡的我，比現在老。……我不太想知道，那是哪一天。'],
  [6,'時隙之海','時間打了一個結。我在結裡，看見一個小小的精靈，穿著和我一樣的衣服，在列車上值勤。……原來，你會來。']];
-const glogOpen=n=>{ try{ if(chapOn()) return chapDone(n); }catch(e){} return (state.journeyCount||0)>=n*2; };
+const glogOpen=n=>{ if(n===0) return !!state.ngPlus; try{ if(chapOn()) return chapDone(n); }catch(e){} return (state.journeyCount||0)>=n*2; };
 const GNOTE_KEY='xyd_guard_notes';
 const gNotes=()=>{ try{ return JSON.parse(localStorage.getItem(GNOTE_KEY)||'[]'); }catch(e){ return []; } };
 function guardLog(){ const G=state.storyFlags; G.guardRead=G.guardRead||{}; G.guardRead[0]=1; save();
  const L=GLOG.filter(x=>glogOpen(x[0])), prev=gNotes().filter(n=>n.ng!==(state.ngPlus||0)||n.at!==G.myNoteAt);
  const pages=[`<h3 class="jr-h">值勤日誌</h3><p class="jr-sub">拾光的字，有點潦草</p><p class="jr-p">${L.length?`讀得出來的有 ${L.length} 頁。`:'大部分的字都太淡了。'}走得越遠，越多頁會亮起來。</p>${prev.length?`<p class="jr-no">夾在封面裡的紙條</p>${prev.slice(-3).map(n=>`<p class="jr-p jr-lore">「${esc(n.t)}」<br><small>——前一位值勤者・第 ${n.ng+1} 次旅程</small></p>`).join('')}`:''}`]
-  .concat(GLOG.map(x=>glogOpen(x[0])?`<p class="jr-no">第 ${x[0]} 頁・${x[1]}</p><p class="jr-p">${x[2]}</p>`:`<p class="jr-no">第 ${x[0]} 頁</p><p class="jr-p" style="opacity:.45">字還很淡。……要走到那裡，才讀得出來。</p>`))
+  .concat(GLOG.filter(x=>x[0]>0||state.ngPlus).map(x=>glogOpen(x[0])?`<p class="jr-no">第 ${x[0]} 頁・${x[1]}</p><p class="jr-p">${x[2]}</p>`:`<p class="jr-no">第 ${x[0]} 頁</p><p class="jr-p" style="opacity:.45">字還很淡。……要走到那裡，才讀得出來。</p>`))
   .concat([`<p class="jr-no">${GUARD_REC[0][0]}</p><p class="jr-p">${GUARD_REC[0][1]}</p>`,
    state.ending?`<p class="jr-no">空白的一頁</p><p class="jr-p">最後一頁後面，還有一頁空白。……可以留一句話，給下一位醒來的值勤者。</p>${G.myNote?`<p class="jr-p jr-lore">你寫下的：「${esc(G.myNote)}」</p>`:''}<textarea class="gnote-in" maxlength="60" placeholder="想對下一位說的話（60 字以內）">${esc(G.myNote||'')}</textarea><button class="btn gnote-sv" type="button">寫下來</button>`:`<p class="jr-no">空白的一頁</p><p class="jr-p" style="opacity:.55">最後還有一頁空白。……現在還不知道要寫什麼。</p>`]);
  if(pages.length%2) pages.push('');
@@ -18985,4 +18987,113 @@ guardChair=function(){ const G=state.storyFlags; G.gChairHeard=G.gChairHeard||0;
  save(); if(isNew) logJ('坐在渡守的椅子上，聽見了以前列車的聲音。','find');
  dialogueScript([['self','在渡守的椅子上坐下來，閉上眼睛。']].concat(lines.map(t=>['self',t])).concat([['self','睜開眼睛。房間裡，只有我一個。']]),()=>render()); };
 HSDEF.forEach(h=>{ if(h.id==='guard-chair') h.imp=()=>{ const G=state.storyFlags; return (G.gChairHeard||0)<gChairN()&&G.gChairJ!==state.journeyCount; }; });
+
+/* ================================================================
+   2026-12-06 第二輪整理
+   ================================================================ */
+/* 1. 車內廣播：出發前有三種說法可以選，會小小影響這一趟 */
+const ANN_PICK=[
+ {k:'plain',t:null,s:'照平常的方式說。'},
+ {k:'deck',t:'邀請大家到展望台',a:L=>`各位旅客，列車即將從${L}發車。航行的途中，歡迎大家到火車尾展望台，一起看看窗外。`,s:'乘客們這一趟更容易聊在一起（彼此更熟一點）'},
+ {k:'calm',t:'提醒大家坐穩',a:L=>`各位旅客，列車即將從${L}發車。前方的航道可能會有一點擾動，請大家留在座位上，扶好扶手。`,s:'這一趟如果遇到危機，會輕一級'},
+ {k:'me',t:'說一句自己的話',a:L=>`各位旅客，我是值勤精靈。這一趟，也請大家多多指教。……我們一起，平安地到下一站。`,s:'說完心裡輕鬆了一點（界染 −2）'}];
+micDrawer=function(){ const voy=state.currentPhase==='voyage', d=state.duty, w=sigWhy(), L=LOCATIONS[state.currentLocation].name;
+ if(voy||d.mic){ const opts=voy?[['旅途廣播','各位旅客，列車正平穩地航行中。想看看窗外的旅客，歡迎到火車尾展望台。'],['安靜的夜','各位旅客，窗外是很深的夜。想休息的旅客，棲息車廂已經把燈調暗了。']]:[['發車預告','各位旅客，列車即將發車。請回到車廂，留意車門。']];
+  return hsDrawer('cab-mic',api=>api.set({note:'',items:opts.map(([t,a])=>({t,s:a,cls:'mic',on:api=>{ api.close(); SFX.chime(); setTimeout(()=>announceNow(a),350); }}))})); }
+ const base=w.k==='clear'?'發車廣播':w.k==='dwell'?'停車廣播':'延誤廣播', can=w.k==='clear';
+ const items=ANN_PICK.filter(x=>x.k==='plain'||can).map(x=>{ const a=x.t?x.a(L):w.ann(L), t=x.t||base; return {t,s:`${a}<br><small class="ann-eff">✦ ${x.s}</small>`,cls:'mic',on:api=>{ api.close(); SFX.chime();
+  setTimeout(()=>{ announceNow(a); d.mic=true; d.sigAt=Date.now()+w.sec*1000; d.annK=x.k; logJ(`車內廣播：${t}。`);
+   if(x.k==='deck'){ const A=Object.keys(PASSENGERS).filter(aboard).slice(0,5); for(let i=0;i<A.length;i++) for(let j=i+1;j<A.length;j++) relAdd(A[i],A[j],1); if(A.length>1) setTimeout(()=>sense('（棲息車廂那邊傳來說話聲。大家好像在約著去展望台。）'),2600); }
+   if(x.k==='calm') state.annCalm=1;
+   if(x.k==='me') TAINT.purify('ann_'+state.journeyCount,2,null,'在車內廣播說了自己的話');
+   save(); CAB.sched(); render(); if(w.sec) setTimeout(()=>waitHint(w),2500); },350); }}; });
+ return hsDrawer('cab-mic',api=>api.set({note:`<i class="sig-dot red"></i>號誌紅光：${w.t}${can?'<br><small>要怎麼說，會小小影響這一趟。</small>':''}`,items})); };
+{ const cs=crStart; crStart=function(id,opts){ if(state.annCalm&&state.currentPhase==='voyage'&&id!=='T01'){ state.annCalm=0; opts=Object.assign({},opts||{}); const E=CRISES[id]; const sv=opts.sev||(E?crSevOf(E):1); if(sv>1){ opts.sev=sv-1; setTimeout(()=>sense('（大家都坐穩了。這一次的晃動，沒有想像中那麼大。）'),1200); } } return cs.call(this,id,opts); }; }
+{ const st=document.createElement('style'); st.textContent=`.ann-eff{color:#f3dca0;opacity:.9}`; document.head.appendChild(st); }
+
+/* 2. 航行中的小事取消（保留有內容的特殊事件） */
+{ const vp=voyPlan; voyPlan=function(v){ const had=!!v.haps; const r=vp.apply(this,arguments); if(!had&&v.haps) v.haps=v.haps.filter(h=>VOY_HAPS[h.id]&&VOY_HAPS[h.id].cross); return v.haps; }; }
+
+/* 3. 座標顯示器：第三段數字在數渡守留下的光；終章揭曉 */
+INTERACT['obs:coord']=()=>{ const n=state.journeyCount*7+5, c=(()=>{ try{ return chapOn()?chapCur():0; }catch(e){ return 0; } })(), late=c===7||state.ending||(typeof chapDone==='function'&&chapOn()&&chapDone(6));
+ panel(`<div class="eyebrow">空間座標顯示器</div><h2>${LOCATIONS[state.currentLocation].coord}・${String(n).padStart(3,'0')}</h2>${meSay(late
+  ?`第三段數字，又變大了。現在是 ${String(n).padStart(3,'0')}。<br>……我知道它在數什麼了。它在數，渡守留下來的光，列車用掉了多少。<br>每走一趟，就用掉一點。剩下的，要靠我們自己的光。`
+  :`座標有三段數字。前兩段跟著停靠站改變……第三段每航行一次就會變大，現在是 ${String(n).padStart(3,'0')}。<br>它好像在數著什麼剩下的東西。${state.trainMoon?'<br><small>……晶光小靈好像知道。</small>':''}`)}`); };
+
+/* 4. 外景的古樹、光苔、星河：跟著你做過的事變化 */
+{ const ext={'out:tree':()=>{ const B=bank(), D=(B.deliv||[]).filter(d=>d.rcv==='tree'), S=((B.sown||{}).dawnForest||[]);
+   return D.length||S.length?`<p>樹冠裡數數的聲音，數到一半停了下來，換成了一個名字：${[...D.map(d=>PLANTS[d.p].name),...S.map(x=>PLANTS[x.p].name)].slice(0,3).join('、')}。……它在數你帶回來的花。</p>`:(state.visitedLocations||[]).length>=3?'<p>數數的聲音，好像比上次快了一點。……它記得你來過幾次。</p>':''; },
+  'out:moss':()=>{ const S=((bank().sown||{}).dawnForest||[]); return state.trainMoon?'<p>月界的列車停在旁邊，光苔不亮。它們只認得晨光。</p>':S.length?`<p>光苔一路亮到了空地那邊。你種下的${PLANTS[S[0].p].name}，就在光苔的盡頭。</p>`:''; },
+  'out:river':()=>{ const B=bank(), D=(B.deliv||[]).filter(d=>d.rcv==='river'), S=((B.sown||{}).starIslands||[]);
+   return D.length||S.length?`<p>漂走的浮島留下的空位上，${[...D.map(d=>PLANTS[d.p].name),...S.map(x=>PLANTS[x.p].name)].slice(0,2).join('和')}在發光。星河繞過它們的時候，流得特別慢。</p>`:'<p>守潮者的小光，還在空位旁邊守著。</p>'; }};
+ Object.keys(ext).forEach(k=>{ const o=INTERACT[k]; INTERACT[k]=function(){ const n0=document.querySelectorAll('#layer .ov').length; const r=o.apply(this,arguments); const ovs=document.querySelectorAll('#layer .ov'); if(ovs.length>n0){ const t=ext[k](); if(t){ const pn=ovs[ovs.length-1].querySelector('.panel'); if(pn) pn.insertAdjacentHTML('beforeend',t); } } return r; }; }); }
+
+/* 5／9／10／16：終點的光——紀念品＋心意之外，回憶水晶（每 4 顆算一份，最多 2 份）和跟過列車的小光（5 次以上算一份）也算進去 */
+const lightsFollowed=()=>state.snailFriend||0;
+function lightBonus(){ return Math.min(2,Math.floor(memsHave().length/4))+(lightsFollowed()>=5?1:0); }
+const endLightHTML=()=>`<p class="end-light">✦ 終點的光：${endHave()}／${endNeed()} 份<small>（紀念品與心意 ${endHave()-lightBonus()}・回憶水晶 ${Math.min(2,Math.floor(memsHave().length/4))}・小光 ${lightsFollowed()>=5?1:0}）</small></p>`;
+{ const fe=finaleExtra; finaleExtra=function(){ const L=fe.apply(this,arguments)||[], m=memsHave().length, n=lightsFollowed();
+  return L.concat(m?[`收在記憶車廂的 ${m} 顆回憶水晶，一顆一顆浮了起來，照亮了四周。`]:[]).concat(n?[`車尾，跟過列車的小光們${n>=5?'一起':''}飛了過來。${n>=5?'牠們記得這列車。':''}`]:[]); }; }
+{ const ann=(fn,sel)=>{ const f0=window[fn]; window[fn]=function(){ const r=f0.apply(this,arguments); setTimeout(()=>{ const ov=[...document.querySelectorAll(`#layer .ov.${sel}:not(.closing)`)].pop(); if(!ov||ov.querySelector('.end-light')) return; const h=ov.querySelector('h2,.fl-title,.fl-head')||ov.firstElementChild; if(h) h.insertAdjacentHTML('afterend',endLightHTML()+(fn==='memoryPanel'?'<p class="end-light sub">每 4 顆回憶水晶，到終點時會化成一份光。</p>':'<p class="end-light sub">乘客的紀念品，每一件都是一份光。</p>')); },30); return r; }; };
+  ann('memoryPanel','mems'); ann('itemsPanel','items'); }
+/* 終點前的準備：下一站是寂滅虛空時，控制晶盤先列出準備好了沒 */
+{ const dp=discPanel; discPanel=function(){ const r=dp.apply(this,arguments); try{ const to=state.currentPhase==='voyage'?null:nextStop(); if(to!=='silentVoid') return r; const ov=[...document.querySelectorAll('#layer .ov.discov')].pop(); if(!ov||ov.querySelector('.final-prep')) return r;
+  const v=TAINT.val(), h=endHave(), n=endNeed(), ok1=v<20, ok2=h>=n;
+  const pn=ov.querySelector('.panel')||ov; pn.insertAdjacentHTML('afterbegin',`<div class="final-prep"><b>出發去寂滅虛空之前</b><ul><li class="${v<35?(ok1?'ok':'mid'):'ng'}">界染度 ${v}${v>=35?'：太高了，光會被吞掉。先去淨化（35 以下才過得去，20 以下最好）':ok1?'：很乾淨':'：過得去，但降到 20 以下更好'}</li><li class="${ok2?'ok':'mid'}">終點的光 ${h}／${n} 份${ok2?'：足夠照亮那裡':'：還不太夠。多陪陪乘客、收集回憶水晶，或讓迷路的小光跟上來'}</li></ul><small>不夠也可以出發，曦淵會把列車拉回來。</small></div>`); }catch(e){ console.error(e); } return r; }; }
+{ const st=document.createElement('style'); st.textContent=`.end-light{margin:4px 0 8px;font-size:13.5px;color:#f3dca0;text-align:center}.end-light small{display:block;opacity:.7;font-size:11.5px}.end-light.sub{color:#d9cfb6;opacity:.75;font-size:12px;margin-top:-4px}
+.final-prep{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:rgba(10,12,34,.7);border:1px solid rgba(232,201,131,.4);font-size:13.5px}.final-prep ul{margin:6px 0;padding-left:18px}.final-prep li.ok{color:#9fe0a8}.final-prep li.mid{color:#f3dca0}.final-prep li.ng{color:#f29a9a}.final-prep small{opacity:.7}`; document.head.appendChild(st); }
+/* 10：跟過列車的小光，留在展望台上（一盞一盞） */
+{ const el=evoLayer; evoLayer=function(c){ let h=el.apply(this,arguments); const n=Math.min(12,lightsFollowed()); if(c==='observatory'&&n) h+=`<div class="lost-lights" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i style="left:${8+((i*29)%84)}%;top:${18+((i*17)%34)}%;animation-delay:-${(i*.7).toFixed(1)}s"></i>`).join('')}</div>`; return h; };
+  const st=document.createElement('style'); st.textContent=`.lost-lights{position:absolute;inset:0;pointer-events:none;z-index:3}.lost-lights i{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff6d0;box-shadow:0 0 10px 4px rgba(255,236,170,.6);animation:llf 5s ease-in-out infinite}@keyframes llf{0%,100%{transform:translateY(0);opacity:.6}50%{transform:translateY(-10px);opacity:1}}`; document.head.appendChild(st); }
+
+/* 6／7／8：種回大地串連起來 */
+/* 7. 乘客認出故鄉的植物之後：請你把它種回牠的家鄉（不用等到「生命傳遞」） */
+{ const bh=bankHomeTry; bankHomeTry=function(H){ const r=bh.apply(this,arguments); try{ const e=bank().ev.home; if(r&&e&&!state.homeSow){ const loc=PASSENGERS[e.id].home; if(loc&&SOW_AT[loc]&&sowFit(e.p,loc)){ state.homeSow={id:e.id,p:e.p,loc,j:state.journeyCount}; save(); setTimeout(()=>noteTop(`新的請求：把${PLANTS[e.p].name}種回${LOCATIONS[loc].name}（${PASSENGERS[e.id].name}的家鄉）`),9000); } } }catch(err){} return r; }; }
+function sowHomeDone(H){ H.done=state.journeyCount; const s=state.passengers[H.id], P=PASSENGERS[H.id], hn=(HOME_NAME[H.id]||{})[H.p]||PLANTS[H.p].name; if(s){ s.records.push({j:state.journeyCount,t:`你把「${hn}」種回了牠的家鄉。`}); s.trust=(s.trust||0)+2; }
+ logJ(`把${PLANTS[H.p].name}種回了${P.name}的家鄉${LOCATIONS[H.loc].name}。`,'life');
+ setTimeout(()=>dialogueScript(state.companion===H.id?[[H.id,`……「${hn}」。`],[H.id,'回家了。……它回家了。'],[H.id,'謝謝你。真的。']]:[['self',`${P.name}的家鄉，又有「${hn}」了。`],['self','下次見到牠，要告訴牠。']],()=>render()),1600); }
+/* 6. 種下去的植物，下次來的時候真的長在那裡；帶家鄉在這裡的乘客下車，牠會有反應 */
+Object.keys(SOW_AT).forEach(loc=>[0,1,2,3,4].forEach(i=>HSDEF.push({id:`out-sown-${loc}-${i}`,scene:'out:'+loc,
+ get name(){ const x=sowDone(loc)[i]; return x?'長大的'+PLANTS[x.p].name:''; },
+ get at(){ const A=SOW_AT[loc], off=[[-10,-6],[10,-8],[-16,4],[16,2],[0,8]][i]; return {x:A[0]+off[0],y:A[1]+off[1]}; },
+ layer:3,track:false,show:()=>{ const x=sowDone(loc)[i]; return !!x&&state.currentLocation===loc&&state.journeyCount>x.j; },
+ act:()=>{ const x=sowDone(loc)[i], c=state.companion, hn=c&&(HOME_NAME[c]||{})[x.p];
+  if(c&&hn) return dialogueScript([['self',`${PLANTS[x.p].name}已經長得很高了。`],[c,`……這是「${hn}」。`],[c,'我小時候，到處都是。……在這裡，又長出來了。']],()=>{ const s=state.passengers[c]; const k='sownSeen_'+loc+'_'+x.p; if(s&&!state.storyFlags[k]){ state.storyFlags[k]=1; s.records.push({j:state.journeyCount,t:`看見了你種下的「${hn}」。`}); s.trust=(s.trust||0)+1; save(); } render(); });
+  plantCard(x.p); const pn=[...document.querySelectorAll('#layer .ov.plcov')].pop(); if(pn){ const q=pn.querySelector('.plc-t'); if(q) q.insertAdjacentHTML('afterbegin',`<p class="moon-note" style="color:#bfe6a8">❦ 第 ${x.j} 趟旅程，你種在這裡的。現在已經長大了。</p>`); } }})));
+/* 8. 晶光小靈會說你種過、送過的地方 */
+MOONLINGS.star.T.unshift({k:'sown',n:'我種下的植物，現在怎麼樣了？',need:()=>Object.values(bank().sown||{}).some(a=>a.length)||(bank().deliv||[]).length>0,
+ get a(){ const B=bank(), L=[]; Object.entries(B.sown||{}).forEach(([loc,a])=>a.forEach(x=>L.push([loc,x.p]))); (B.deliv||[]).forEach(d=>L.push([d.loc,d.p])); const pick=L.slice(-2);
+  return [['ml_star','我去看過了！']].concat(pick.map(([loc,p])=>['ml_star',`${LOCATIONS[loc].name}那邊，${PLANTS[p].name}${state.journeyCount%2?'已經開花了，旁邊還多了好幾株小的。':'長得好好的。路過的小生命，都會停下來聞一聞。'}`])); },
+ o:[['它們會一直長下去嗎？','會。等到它們結了種子，那裡就不再需要列車送花過去了。'],['那裡的人看得到嗎？','看得到。他們說：不知道是誰種的，可是謝謝。']]});
+MOONLINGS.gear.T.push({k:'coord',n:'座標的第三段數字是什麼？',need:()=>(state.journeyCount||0)>=3,a:[['ml_gear','那個數字呀……每走一趟，就變大一點。'],['ml_gear','它在數，渡守留下來的光，列車用掉了多少。']],o:[['用完了會怎樣？','列車就會停下來。……所以渡守把剩下的路，交給了醒來的人。'],['我能幫上忙嗎？','你已經在幫了。你和乘客們的光，會補上去。']]});
+
+/* 11. 危機時：停在（或駛向）月界，可以直接切到月界，讓列車暗下來（危機減輕一級） */
+const moonRealmHere=()=>{ const loc=state.currentPhase==='voyage'&&state.voyage?state.voyage.to:state.currentLocation; return (LOCATIONS[loc]||{}).realm==='月界'; };
+{ const cp=crPanel; crPanel=function(){ const r=cp.apply(this,arguments); try{ const C=state.crisis; const ov=[...document.querySelectorAll('#layer .ov.crov')].pop();
+  if(ov&&C&&!C.done&&!state.trainMoon&&!C.moonCut&&moonRealmHere()&&state.currentPhase!=='outside'){ const pn=ov.querySelector('h2'); pn.insertAdjacentHTML('afterend','<div class="cr-moon"><button class="btn" data-crmoon>☾ 切到月界，讓列車暗下來<small>這裡是月界：列車也變成月界的樣子，危機會輕一級</small></button></div>');
+   ov.querySelector('[data-crmoon]').onclick=e=>{ e.stopPropagation(); state.trainMoon=true; moonLightRule(); C.sevN=Math.max(1,(C.sevN||1)-1); C.moonCut=1; save(); SFX.tone(1175,0,1,'sine',.02); closeOv(ov); render(); trmSync&&trmSync(); setTimeout(()=>{ sense('（列車暗了下來，換成月界的樣子。外面的騷動，好像沒那麼針對我們了。）'); crPanel(); },400); }; } }catch(e){ console.error(e); } return r; }; }
+/* 12. 值勤室在月界：殘影更清楚，聲音也多一點 */
+{ const gl=guardLamp; guardLamp=function(){ if(!state.trainMoon||!state.storyFlags.gLamp) return gl.apply(this,arguments); const k=state.storyFlags.gLampM=(state.storyFlags.gLampM||0)+1; save();
+  const M=[['月光下，殘影比平常清楚。……祂轉過頭，好像看見了我。','祂張開嘴，說了兩個字。聽不見，可是我知道是什麼：「謝謝」。'],['月光下的殘影，正在幫一隻小小的龍包紮翅膀。','小龍一直哭。祂一直笑。']][(k-1)%2];
+  dialogueScript([['self','燈光和月光疊在一起，影子浮了出來。']].concat(M.map(t=>['self',t])),()=>render()); }; }
+{ const gc=guardChair; guardChair=function(){ if(state.trainMoon){ const k='gChairMoonJ'; if(state.storyFlags[k]!==state.journeyCount){ state.storyFlags[k]=state.journeyCount; save(); return dialogueScript([['self','月光照在椅背的圓環上。坐下來，閉上眼睛。'],['self','……「月光下的列車，很安靜吧。」渡守的聲音，就在耳邊。'],['self','「我最喜歡這個時候。大家都睡了，只有星星醒著。」'],['self','睜開眼睛。月光還在。']],()=>render()); } } return gc.apply(this,arguments); }; }
+/* 13. 界染很高時，熟悉的乘客會擔心你 */
+{ const t1=talk; talk=function(id,next){ const s=state.passengers[id], P=PASSENGERS[id], v=TAINT.val(); const k=state.journeyCount+'@'+state.currentPhase;
+  if(P&&s&&aboard(id)&&(s.stage||0)>=2&&v>=35&&state.storyFlags.worryK!==k&&!proOn()){ state.storyFlags.worryK=k; save(); const pers=persOf(id);
+   const L={playful:'……欸，你的羽毛怎麼暗暗的？不要騙我說沒事喔。',curious:'你身上的光，跟平常不一樣。……是界染嗎？',quiet:'……你累了。去淨化一下吧。',proud:'哼，逞強什麼。先去把身上弄乾淨。',shy:'那個……你、你還好嗎？你看起來好重。',gentle:'你的光變暗了。去靈泉或沙發休息一下吧，我們等你。',guard:'界染太重了。這樣下去，穿過界壁會很危險。先去淨化。'}[pers]||'你看起來好累。去休息一下吧。';
+   return dialogue(id,[L],null,()=>{ sense(`（${P.name}很擔心。界染度 ${v}……該去淨化了。）`); t1.call(this,id,next); }); }
+  return t1.apply(this,arguments); }; }
+/* 14. 寂滅虛空：渡守最後的圓環、界壁的洞、發光的紀念品 */
+HSDEF.push(
+ {id:'out-ring-sv',scene:'out:silentVoid',name:'渡守最後的圓環',at:{x:38,y:30},layer:2,track:false,act:()=>dialogueScript([['self','什麼都沒有的地方，浮著一個圓環。'],['self','和古樹上的一樣。……可是這一個，只畫了一半。'],['self','渡守在這裡，沒來得及畫完。']].concat(state.ending?[['self','……現在，圓環是完整的了。另一半，是我畫的。']]:[['self','另一半……也許要由我來畫。']]),()=>{ if(!state.storyFlags.svRing){ state.storyFlags.svRing=1; logJ('在寂滅虛空看見了渡守畫了一半的圓環。','find'); save(); } render(); })},
+ {id:'out-hole-sv',scene:'out:silentVoid',name:'界壁的洞',at:{x:70,y:22},layer:2,track:false,act:()=>{ const h=endHave(), n=endNeed(); dialogueScript([['self','界壁上，有一個洞。洞的那一邊，連「沒有」都沒有。'],['self','風從洞裡往外吹，把光一點一點吸走。']].concat(state.ending?[['self','洞已經補上了。只剩一道淡淡的光痕。']]:h>=n?[['self',`身上的光，夠了。……${h} 份。可以補上它。`]]:[['self',`現在的光，只有 ${h} 份。……要 ${n} 份才補得上。`]]),()=>render()); }},
+ {id:'out-keeps-sv',scene:'out:silentVoid',name:'發光的紀念品',at:{x:28,y:40},layer:2,track:false,show:()=>keepsHave().length>0,act:()=>{ const K=keepsHave().map(id=>COLLECTIBLES[id]&&COLLECTIBLES[id].name).filter(Boolean);
+  dialogueScript([['self','口袋裡的紀念品，在這裡自己亮了起來。']].concat(K.slice(0,4).map(n=>['self',`${n}，亮著。`])).concat([['self','……大家都在。']]),()=>render()); }});
+/* 17. 二週目：曦淵的開場不同、上一輪回家的乘客在途中揮手 */
+{ const dt=dragonTalk; dragonTalk=function(){ if(!state.storyFlags.metDragon&&state.ngPlus&&!state.storyFlags.ngMet){ state.storyFlags.ngMet=1; save(); return dialogueScript([['dragon','……'],['dragon','奇怪。我好像，不是第一次跟你說這句話。'],['dragon','算了。……歡迎回來。']],()=>dt.apply(this,arguments)); } return dt.apply(this,arguments); }; }
+const PREV_KEY='xyd_prev_gone';
+{ let lastEnd=null; setInterval(()=>{ try{ if(!RUNNING||!state) return; if(state.ending&&lastEnd!==state.ending){ lastEnd=state.ending; const G=Object.keys(state.passengers||{}).filter(id=>state.passengers[id].left&&state.passengers[id].leftAt).map(id=>({id,loc:state.passengers[id].leftAt})); try{ localStorage.setItem(PREV_KEY,JSON.stringify(G)); }catch(e){} }
+  if(!state.ngPlus||state.currentPhase!=='docked') return; let G=[]; try{ G=JSON.parse(localStorage.getItem(PREV_KEY)||'[]'); }catch(e){} const g=G.find(x=>x.loc===state.currentLocation&&PASSENGERS[x.id]&&!(state.storyFlags.ngWave||{})[x.id]); if(!g) return;
+  state.storyFlags.ngWave=state.storyFlags.ngWave||{}; state.storyFlags.ngWave[g.id]=1; save(); setTimeout(()=>sense(`（遠遠的地方，有誰在對列車揮手……是${PASSENGERS[g.id].name}嗎？上一次旅程，送牠回家的那裡。）`),2500); }catch(e){} },3000); }
+{ const st=document.createElement('style'); st.textContent=`.cr-moon{margin:6px 0 10px}.cr-moon .btn{width:100%;display:flex;flex-direction:column;align-items:center}.cr-moon small{font-size:11.5px;opacity:.8}`; document.head.appendChild(st); }
 </script>
