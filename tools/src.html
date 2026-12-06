@@ -16771,7 +16771,7 @@ function exqTick(){}
 function exq2D(){ const L=exqHere(); if(!L.length) return; const ov=panel(`<h2>附近的小探索</h2><p class="prep-b">3D 畫面裡可以真的去做；在這裡，就簡單地走一趟。</p><div class="zask" style="flex-direction:column;align-items:stretch">${L.map(q=>`<button class="btn ghost" data-q="${q.id}" style="text-align:left"><b>${q.n}</b><br><small>${q.hint}</small></button>`).join('')}</div>`,'care');
  ov.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const q=EXQ.find(x=>x.id===b.dataset.q); closeOv(ov); setTimeout(()=>exqFinish(q,exqExtra(q)),300); }); }
 /* 筆記本：支線 → 各地的小探索（去過的地方才列出來） */
-{ const qe=questCats; questCats=function(){ const C=qe.apply(this,arguments); try{ const vis=state.visitedLocations||[]; const L=EXQ.filter(q=>vis.includes(q.loc)).map(q=>({t:`${LOCATIONS[q.loc].name}・${q.n}${exqDone(q.id)?'':'：'+q.hint.replace(/^[^：]*：/,'')}`,st:exqDone(q.id)?'done':'on'}));
+{ const qe=questCats; questCats=function(){ const C=qe.apply(this,arguments); try{ const vis=state.visitedLocations||[]; const L=EXQ.filter(q=>vis.includes(q.loc)).map(q=>({t:`${LOCATIONS[q.loc].name}・${q.n}${exqDone(q.id)?'':'：'+q.hint.replace(/^[^：]*：/,'')}`,st:exqDone(q.id)?'done':'on',loc:q.loc}));
   if(L.length) C.push({k:'exq',n:'各地的小探索',L}); }catch(e){} return C; }; }
 /* 學會鳥歌之後：航行時，那群小鳥偶爾跟著列車飛一段 */
 setInterval(()=>{ try{ const v=state.voyage; if(!state.storyFlags.birdFriends||state.currentPhase!=='voyage'||!v||v.birds||!['observation','observatory'].includes(state.currentCarriage)) return; if(Math.random()<.25){ v.birds=1; save(); sense('（窗外，晨曦森林那群小鳥跟著列車飛了一段，唱的是你們一起學的那首歌。）'); } }catch(e){} },8000);
@@ -17868,8 +17868,8 @@ questSection=function(){ const G=goalNow(), C=questCats(); QS.go={}; let colSeen
   h+=`<h4 class="qs-cat">${c.n}</h4><ul class="nb-list qs-list">`+c.L.map((x,i)=>{ const key=c.k+':'+i;
    if(x.st==='lock') return `<li class="qs-lock"><span>${x.t}</span></li>`;
    let [t,sub]=qsSplit(x.t); sub=x.sub||sub; if(x.go) QS.go[key]=x.go; const open=QS.open===key;
-   const stT=x.st==='done'?'完成 ✦':x.can?'現在可以做':'進行中';
-   return `<li class="qs-row ${x.st==='done'?'filed':''} ${x.can?'can':''} ${open?'open':''}" data-qd="${key}" role="button" tabindex="0" aria-expanded="${open}"><span>${t}</span><em>${stT}<i>›</i></em></li>`
+   const here=x.loc&&x.loc===state.currentLocation, stT=x.st==='done'?'':x.can?'現在可以做':here?'在這裡':'', tk=trkKey(c.k,t), on=trkHas(tk); t=String(t).replace(/^[\s　]*・/,'');
+   return `<li class="qs-row ${x.st==='done'?'filed':''} ${x.can?'can':''} ${open?'open':''}" data-qd="${key}" role="button" tabindex="0" aria-expanded="${open}">${x.st==='done'?'<u class="trk-cb dis"></u>':`<u class="trk-cb ${on?'on':''}" data-trk="${esc(tk)}" role="checkbox" aria-checked="${on}" title="勾起來，釘在畫面左邊"></u>`}<span>${t}</span>${stT?`<em class="qs-tag">${stT}</em>`:''}<i class="qs-ar">›</i></li>`
     +(open?`<li class="qs-det"><p>${sub||(x.st==='done'?'已經完成了。':'還在進行中。')}</p>${x.go&&x.st!=='done'?`<button type="button" class="qs-go" data-qgo="${key}">➜ ${x.goT||'前往'}</button>`:''}</li>`:''); }).join('')+`</ul>`; });
  return h; };
 questPages=function(){ const h=questSection(), k=h.indexOf('<p class="jr-p qs-col">'); if(k>0) return [h.slice(0,k),h.slice(k)]; const k2=h.indexOf('<h4 class="qs-cat">',h.indexOf('<h4 class="qs-cat">')+1); return k2>0?[h.slice(0,k2),h.slice(k2)]:[h]; };
@@ -18376,12 +18376,12 @@ const DEEP_IN={2:['treeling'],3:['skywhale'],4:['sirenora'],6:['titan','grinfox'
    ===================================================================== */
 QS.later=false;
 const qsGroups=()=>{ const C=questCats(); return {now:C.filter(c=>!c.col&&!c.coll),later:C.filter(c=>c.col&&!c.coll),coll:C.filter(c=>c.coll)}; };
-function qsCatHTML(c){ let h=`<h4 class="qs-cat">${c.n}</h4><ul class="nb-list qs-list">`+c.L.map((x,i)=>{ const key=c.k+':'+i;
+function qsCatHTML(c){ const ord=c.L.map((x,i)=>[x,i]).sort((a,b)=>(a[0].st==='done')-(b[0].st==='done')); let h=`<h4 class="qs-cat">${c.n}</h4><ul class="nb-list qs-list">`+ord.map(([x,i])=>{ const key=c.k+':'+i;
    if(x.st==='lock') return `<li class="qs-lock"><span>${x.t}</span></li>`;
    let [t,sub]=qsSplit(x.t); sub=x.sub||sub; if(x.go) QS.go[key]=x.go; const open=QS.open===key;
    if(c.coll) return `<li class="qs-cli ${x.st==='done'?'filed':''}"><span>${t}</span>${sub?`<small class="qs-csub">${sub.replace(/<br>|<\/?small>/g,' ')}</small>`:''}</li>`;
-   const stT=x.st==='done'?'完成 ✦':x.can?'現在可以做':'進行中';
-   return `<li class="qs-row ${x.st==='done'?'filed':''} ${x.can?'can':''} ${open?'open':''}" data-qd="${key}" role="button" tabindex="0" aria-expanded="${open}"><span>${t}</span><em>${stT}<i>›</i></em></li>`
+   const here=x.loc&&x.loc===state.currentLocation, stT=x.st==='done'?'':x.can?'現在可以做':here?'在這裡':'', tk=trkKey(c.k,t), on=trkHas(tk); t=String(t).replace(/^[\s　]*・/,'');
+   return `<li class="qs-row ${x.st==='done'?'filed':''} ${x.can?'can':''} ${open?'open':''}" data-qd="${key}" role="button" tabindex="0" aria-expanded="${open}">${x.st==='done'?'<u class="trk-cb dis"></u>':`<u class="trk-cb ${on?'on':''}" data-trk="${esc(tk)}" role="checkbox" aria-checked="${on}" title="勾起來，釘在畫面左邊"></u>`}<span>${t}</span>${stT?`<em class="qs-tag">${stT}</em>`:''}<i class="qs-ar">›</i></li>`
     +(open?`<li class="qs-det"><p>${sub||(x.st==='done'?'已經完成了。':'還在進行中。')}</p>${x.go&&x.st!=='done'?`<button type="button" class="qs-go" data-qgo="${key}">➜ ${x.goT||'前往'}</button>`:''}</li>`:''); }).join('')+`</ul>`; return h; }
 /* 主線只留目前這一章；做完的、還沒到的章節，放到收藏頁 */
 function qsMainNow(c){ const cur=typeof chapCur==='function'?chapCur():0, curT=cur?`${chapLabel(cur)}　${CHAP[cur-1].title}`:null;
@@ -18420,8 +18420,53 @@ function collPages(){ const g=qsGroups(), ch=qsChapList(), L=(ch?[ch]:[]).concat
    ===================================================================== */
 const NBX={open:{}};
 const nbOpen=(k,def)=>NBX.open[k]===undefined?!!def:!!NBX.open[k];
-function nbDrop(k,title,n,body,def,note){ const o=nbOpen(k,def);
- return `<div class="nbd ${o?'open':''}"><button type="button" class="nbd-h" data-nbd="${k}" aria-expanded="${o}"><b>${title}</b><span>${note!=null?note:(n?`${n} 件`:'沒有')}</span><i>${o?'▾':'▸'}</i></button>${o?`<div class="nbd-b">${body||'<p class="nb-empty">現在沒有。</p>'}</div>`:''}</div>`; }
+/* ================================================================
+   追蹤欄（2026-12-06）：筆記本裡勾起來的事，釘在畫面左邊
+   ・最上面永遠是現在的主線目標（不能取消）；勾選的最多 4 件
+   ・做完、或已經不在清單上了 → 自己消失；點一下打開筆記本；✕ 取消追蹤
+   ・對話、過場的時候淡下去
+   ================================================================ */
+const trkKey=(k,t)=>k+'|'+String(t).replace(/<[^>]+>/g,'').slice(0,60);
+const trkList=()=>Array.isArray(state&&state.track)?state.track:(state.track=[]);
+const trkHas=k=>trkList().includes(k);
+function trkToggle(k){ const L=trkList(), i=L.indexOf(k); if(i>=0) L.splice(i,1); else { if(L.length>=4){ toast('最多追蹤 4 件；先取消一件。'); return; } L.push(k); } save(); trkRender(true); }
+document.addEventListener('click',e=>{ const c=e.target.closest&&e.target.closest('[data-trk]'); if(!c) return; e.stopPropagation(); e.preventDefault(); trkToggle(c.dataset.trk); try{ SFX.tap(); }catch(err){} const ov=c.closest('.ov'); if(ov&&ov.refresh) ov.refresh(); else { c.classList.toggle('on'); } },true);
+const TRK_NAME={main:'主線',chaps:'章節',end:'終章的準備',daily:'列車的日常',now:'正在發生的事',req:'乘客的請求',arc:'乘客的小故事',exq:'各地的小探索',grow:'栽培與收集',bank:'植物的旅程',side:'旅途的小目標'};
+function trkItems(){ let C=[]; try{ C=questCats(); }catch(e){} const out=[], L=trkList(), keep=[];
+ L.forEach(k=>{ const [ck,...rest]=k.split('|'), t=rest.join('|'); let hit=null; C.forEach(c=>{ if(c.k!==ck||hit) return; c.L.forEach(x=>{ if(!hit&&trkKey(c.k,qsSplit(x.t)[0])===k) hit=x; }); });
+  if(hit&&hit.st!=='done'){ keep.push(k); const [tt]=qsSplit(hit.t); out.push({k,ck,t:tt.replace(/<[^>]+>/g,'').replace(/^[\s　]*・/,''),sub:(TRK_NAME[ck]||'')+(hit.can?'・現在可以做':hit.loc&&hit.loc===state.currentLocation?'・在這裡':'')}); } });
+ if(keep.length!==L.length){ state.track=keep; save(); } return out; }
+let trkLast='';
+function trkRender(force){ try{ if(!state||!state.introDone||!document.getElementById('hud')||!document.querySelector('#hud .hl')){ const e=document.getElementById('trk'); if(e) e.remove(); trkLast=''; return; }
+  let el=document.getElementById('trk'); if(!el){ el=document.createElement('div'); el.id='trk'; document.body.appendChild(el);
+   el.addEventListener('click',e=>{ const x=e.target.closest('[data-untrk]'); if(x){ e.stopPropagation(); trkToggle(x.dataset.untrk); return; } if(e.target.closest('.tk.main')){ try{ goalPoint(); }catch(err){} return; } if(e.target.closest('.tk')){ try{ notebookPanel('quest'); }catch(err){} } }); }
+  const G=goalNow(), I=trkItems().filter(x=>!G||x.t!==G.t), cc=k=>(NB_CAT[k]||['#8a6a3a','•']);
+  const h=(G?`<div class="tk main" style="--c:${NB_CAT.main[0]}" title="點一下：指出方向"><i>${NB_CAT.main[1]}</i><div>${esc(G.t)}<small>現在的目標・點一下指出方向</small></div></div>`:'')+I.map(x=>`<div class="tk" style="--c:${cc(x.ck)[0]}"><i>${cc(x.ck)[1]}</i><div>${esc(x.t)}<small>${esc(x.sub)}</small></div><b data-untrk="${esc(x.k)}" title="取消追蹤" role="button" aria-label="取消追蹤">✕</b></div>`).join('');
+  if(h!==trkLast||force){ trkLast=h; el.innerHTML=h?`<h4>追蹤中</h4>${h}`:''; }
+  el.classList.toggle('dim',!!document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing),#act1.on,.a1-on'));
+  el.hidden=!!(typeof ACT1!=='undefined'&&ACT1.active&&ACT1.active()); }catch(e){} }
+setInterval(()=>trkRender(),1000);
+{ const st=document.createElement('style'); st.textContent=`
+#hud .goal{display:none!important}   /* 舊的目標列：改由左邊的追蹤欄顯示 */
+#trk{position:fixed;left:14px;top:92px;width:min(290px,40vw);display:flex;flex-direction:column;gap:6px;z-index:55;transition:opacity .4s;pointer-events:auto}
+#trk.dim{opacity:.12;pointer-events:none}#trk h4{margin:0 0 2px 4px;color:#f3e3bf;font-size:12px;letter-spacing:.24em;opacity:.8;font-weight:500}
+#trk .tk{display:flex;gap:9px;align-items:flex-start;background:rgba(12,12,30,.62);border-left:4px solid var(--c);border-radius:10px;padding:7px 10px;color:#f6efdc;font-size:13.5px;line-height:1.45;cursor:pointer;backdrop-filter:blur(2px)}
+#trk .tk:hover{background:rgba(24,22,50,.78)}#trk .tk.main{background:rgba(42,32,12,.7)}#trk .tk i{font-style:normal;color:var(--c);font-size:15px;width:16px;text-align:center;flex:none;filter:brightness(1.35)}
+#trk .tk small{display:block;color:#cfc6e8;font-size:11.5px;margin-top:1px}#trk .tk b{margin-left:auto;color:#9a93b8;font-size:12px;font-weight:400;padding:0 2px;flex:none}#trk .tk b:hover{color:#fff}
+@media (max-width:640px){#trk{top:auto;bottom:86px;width:min(250px,60vw)}#trk .tk:not(.main){display:none}}
+.nbc{margin:0 0 10px;border-radius:9px;overflow:hidden;border:1px solid color-mix(in srgb,var(--cc) 35%,transparent);background:rgba(255,255,255,.18)}
+.nbc>.nbd-h{background:var(--cc)!important;color:#fffaf0!important;border:none!important;padding:7px 12px!important;display:flex;align-items:center;gap:9px;width:100%}
+.nbc>.nbd-h b{color:#fffaf0!important;letter-spacing:.12em}.nbc>.nbd-h span,.nbc>.nbd-h i{color:rgba(255,250,240,.88)!important}.nbc .nbc-i{text-decoration:none;font-size:15px;width:16px;text-align:center}
+.nbc .nbd-b{padding:2px 8px 6px}
+.qs-list li.qs-row{display:flex;align-items:flex-start;gap:9px}.qs-list li.qs-row span::before{display:none!important}.qs-list li.qs-row span{flex:1}
+.trk-cb{flex:none;width:17px;height:17px;border:2px solid #8a6a3a;border-radius:4px;margin-top:3px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;background:rgba(255,255,255,.4)}
+.trk-cb.on{background:#b98a2e;border-color:#b98a2e}.trk-cb.on::after{content:'✓';color:#fff;font-size:12px;line-height:1}.trk-cb.dis{opacity:.3;cursor:default}
+.qs-list li.qs-row.filed span{color:#9a8a70;text-decoration:line-through}.qs-tag{flex:none;font-style:normal;font-size:11.5px;background:#f3cf7a;color:#5a3c08;border-radius:999px;padding:1px 9px;margin-top:2px}
+.qs-ar{font-style:normal;color:#a08452;flex:none}`; document.head.appendChild(st); }
+/* 2026-12-06：每一類一條有顏色的緞帶＋固定的小圖示，一眼分得出是哪一類 */
+const NB_CAT={main:['#b98a2e','★'],chaps:['#9c7a3a','☰'],end:['#7d5fae','◈'],daily:['#4677b4','◷'],now:['#c0703a','!'],req:['#b9606f','✉'],arc:['#8c7048','❧'],exq:['#2f8f88','✦'],grow:['#4f8a45','❦'],bank:['#5f9a52','❀'],side:['#7a7f8e','✧']};
+function nbDrop(k,title,n,body,def,note){ const o=nbOpen(k,def), cc=NB_CAT[k]||['#8a6a3a','•'];
+ return `<div class="nbd nbc ${o?'open':''}" style="--cc:${cc[0]}"><button type="button" class="nbd-h" data-nbd="${k}" aria-expanded="${o}"><u class="nbc-i">${cc[1]}</u><b>${title}</b><span>${note!=null?note:(n?`${n} 件`:'沒有')}</span><i>${o?'▾':'▸'}</i></button>${o?`<div class="nbd-b">${body||'<p class="nb-empty">現在沒有。</p>'}</div>`:''}</div>`; }
 const nbList=c=>qsCatHTML(c).replace(/^<h4 class="qs-cat">[\s\S]*?<\/h4>/,'');
 const nbOn=c=>c?c.L.filter(x=>x.st==='on').length:0;
 function nbPages(){ QS.go={}; const C=questCats(), F=k=>C.find(c=>c.k===k), G=goalNow(), ch=typeof chapOn==='function'&&chapOn();

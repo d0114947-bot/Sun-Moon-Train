@@ -1,0 +1,31 @@
+"""2026-12-06：筆記本任務頁（分類緞帶、勾選追蹤）＋畫面左邊的追蹤欄"""
+from playwright.sync_api import sync_playwright
+R=[]; ok=lambda n,c,x='': (R.append((n,bool(c))),print(('PASS ' if c else 'FAIL ')+n,'' if c else x,flush=True))
+src=open('tnb.py').read()
+def board(ids): return "".join(f"state.discoveredLifeforms.push('{i}');state.passengers['{i}']={{stage:2,talks:1,records:[],aboard:true,left:false,boardedJourney:6,zone:PASSENGERS['{i}'].zone}};" for i in ids)
+S=eval(src.split('S=')[1].split('\nT=')[0])
+T="([...document.querySelectorAll('#layer .ov.jr.notebook')].pop()||{innerText:''}).innerText"
+with sync_playwright() as p:
+    b=p.chromium.launch(); pg=b.new_page(viewport={'width':1280,'height':800}); ev=pg.evaluate; errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)[:200]))
+    pg.add_init_script("window.LOCK_TEST=1;window.CHAP_TEST=1"); pg.goto('http://127.0.0.1:8766/'); pg.wait_for_timeout(1200)
+    ev(S+";state.track=[];save()"); pg.wait_for_timeout(900)
+    for _ in range(6): ev("document.querySelectorAll('#layer > *').forEach(e=>e.remove());closeAll()"); pg.wait_for_timeout(300)
+    ev("notebookPanel('quest')"); pg.wait_for_timeout(1200)
+    ok('1 each category is a coloured ribbon with its own icon', ev("document.querySelectorAll('#layer .notebook .nbc .nbc-i').length")>=3)
+    ok('2 no "進行中" on every line any more', '進行中' not in ev(T))
+    ok('3 every open item has a checkbox', ev("document.querySelectorAll('#layer .notebook [data-trk]').length")>=3)
+    ev("document.querySelectorAll('#layer .notebook [data-trk]')[1].click()"); pg.wait_for_timeout(500)
+    ok('4 ticking it tracks it', len(ev("state.track"))==1 and ev("!!document.querySelector('#layer .notebook .trk-cb.on')"))
+    ev("closeAll()"); pg.wait_for_timeout(1600)
+    tk=ev("[...document.querySelectorAll('#trk .tk')].map(e=>e.innerText)")
+    ok('5 left side shows the current goal on top, then the ticked one', len(tk)==2 and '現在的目標' in tk[0], tk)
+    bb=ev("(()=>{const r=document.querySelector('#trk').getBoundingClientRect(); return [r.left,r.top]})()"); ok('6 it sits on the left', bb[0]<40, bb)
+    ok('7 the old goal line is not doubled', ev("getComputedStyle(document.querySelector('#hud .goal')||document.body).display")=='none' or not ev("!!document.querySelector('#hud .goal')"))
+    ev("document.querySelector('#trk [data-untrk]').click()"); pg.wait_for_timeout(600); ok('8 ✕ un-tracks it', ev("state.track.length")==0 and ev("document.querySelectorAll('#trk .tk').length")==1)
+    # 做完自己消失
+    ev("state.visitedLocations.push('starIslands');state.exq={};state.track=[trkKey('exq',qsSplit(questCats().find(c=>c.k==='exq').L.find(x=>x.t.includes('隕石')).t)[0])];save()"); pg.wait_for_timeout(1500)
+    n1=ev("document.querySelectorAll('#trk .tk').length"); ev("state.exq=state.exq||{};state.exq.si_meteor=1;save()"); pg.wait_for_timeout(1600)
+    ok('9 finished items drop off by themselves', n1==2 and ev("document.querySelectorAll('#trk .tk').length")==1 and ev("state.track.length")==0, [n1,ev("state.track")])
+    ev("state.track=['a|1','b|2','c|3','d|4'];trkToggle('e|5')"); ok('10 at most 4 tracked', len(ev("state.track"))==4)
+    ok('Z no errors',not errs,errs[:2])
+    print('SUMMARY',sum(1 for r in R if r[1]),'/',len(R)); b.close()
