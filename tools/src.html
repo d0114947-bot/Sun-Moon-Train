@@ -5138,19 +5138,19 @@ function podDrawer(focus,hsid){ let sel=focus||0;
      api.set({note:`<span class="hdw-seed">${seedImg(p)?`<img src="${seedImg(p)}" alt="">`:''}</span>把${Q.seed}輕輕放進培育液裡。<br>種子慢慢沉下去，停在發光的液體中間，輕輕地轉了一圈。`,items:[{t:'再看一下',on:()=>draw(`${Q.seed}靜靜地浮在${POD_N[sel]}艙裡。……好像在適應新的家。`)}]}); }}); });
    } else if(c.st>=2){ if(!note) note=`${P.name}開花了！`; items.push({t:'收成',cls:'on',on:()=>harvest()},{t:'陪它一下',on:()=>touch()});
    } else { const ok=lightOk(c), tended=c.tk===stopKey(), nx=P.rare&&c.st===0?'長出葉子':'開花';
-    if(!note) note=`${P.name}${c.st===1?'正在長葉子':'剛種下去'}。${P.light==='any'?'什麼光都可以':`喜歡${LIGHT_N[P.light]}，現在是${LIGHT_N[m]}`}。<br>${ok?`照這樣下去，航行一趟就會${nx}。`:tended?'光不對，不過今天陪過它了。':'光不對……去晶石那邊調一下光，或是陪它一下。'}${state.trainMoon&&P.light==='dawn'?'<br>月界的列車裡照不到晨光，要多陪陪它才會長。':''}`;
+    if(!note) note=`${P.name}${c.st===1?'正在長葉子':'剛種下去'}。${P.light==='any'?'什麼光都可以':`喜歡${LIGHT_N[P.light]}，現在是${LIGHT_N[m]}`}。<br>${ok?`光是對的，航行一趟就會${nx}。`:tended?'光不對，不過今天陪過它了，這一趟還是會長。':'<b>光不對：不陪它的話，這一趟不會長。</b>去晶石那邊調光，或是陪它一下。'}<br><small>${c.care?'✓ 陪過（收成多一顆種子）':'陪過的植物，收成多一顆種子'}・${c.fed?'✓ 澆灌過（收成多一株）':'澆灌過的植物，收成多一株'}</small>${state.trainMoon&&P.light==='dawn'?'<br>月界的列車裡照不到晨光，要多陪陪它才會長。':''}`;
     items.push({t:'陪它一下',on:()=>touch()}); const w=waterBtns(sel); if(w) items.push({html:w}); }
    if((state.grown||[]).length) items.push({html:purifyBtn('plant')});
    api.set({note,items}); };
   const pick=()=>api.set({note:'要看哪一個培育艙？',items:state.pods.map((c,k)=>({t:`${POD_N[k]}艙`,s:!c?'空著':PLANTS[c.p].name+'・'+(c.st>=2?'開花了':c.st===1?'長葉中':'剛種下'),cls:k===sel?'on':'',on:()=>{ sel=k; draw(); }}))});
-  const touch=()=>{ podMe(sel); const c=state.pods[sel], P=PLANTS[c.p]; let say=P.touch; if(!(c.tk===stopKey()||c.st>=2)){ c.tk=stopKey(); save(); say+='<br>……今天，它會好好長大的。'; } if(P.sound) SFX.tone(1568,0,.8,'sine',.03); else SFX.tone(988,0,.4,'sine',.02); draw(say); };
+  const touch=()=>{ podMe(sel); const c=state.pods[sel], P=PLANTS[c.p]; let say=P.touch; if(!c.care){ c.care=1; save(); say+='<br><small>✦ 陪過的植物，收成時會多結一顆種子。</small>'; } if(!(c.tk===stopKey()||c.st>=2)){ c.tk=stopKey(); save(); say+='<br>……今天，它會好好長大的。'; } if(P.sound) SFX.tone(1568,0,.8,'sine',.03); else SFX.tone(988,0,.4,'sine',.02); draw(say); };
   const harvest=()=>{ wishHarvest(state.pods[sel].p); const k=sel, c=state.pods[k], P=PLANTS[c.p], first=!(state.grown||[]).includes(c.p), n=P.rare?1:2;
-   plantAdd(c.p,n); seedAdd(c.p,n); state.grown=state.grown||[]; if(first) state.grown.push(c.p); if(P.legacy) addItem('plant_'+c.p,true);
+   const nP=n+(c.fed?1:0), nS=n+(c.care?1:0); plantAdd(c.p,nP); seedAdd(c.p,nS); state.grown=state.grown||[]; if(first) state.grown.push(c.p); if(P.legacy) addItem('plant_'+c.p,true);
    const pol=!P.rare&&(state.journeyCount+k)%2===0; if(pol){ state.materials=state.materials||{}; state.materials.pollen=matCount('pollen')+1; }
    let hy=null; [k-1,k+1].forEach(j=>{ const o=state.pods[j]; if(hy||!o||o.st<2) return; const h=HYB[[c.p,o.p].sort().join('+')]; if(!h) return;
     const seen=(state.hybridSeen||[]).includes(h); if(!seen||Math.random()<.5){ hy={h,o:o.p,j}; state.hybridSeen=state.hybridSeen||[]; if(!seen) state.hybridSeen.push(h); seedAdd(h,1); logJ(`${P.name}和${PLANTS[o.p].name}的花粉混在一起，結出了${PLANTS[h].seed}。`,'grow'); } });
    state.pods[k]=null; state.storyFlags.gt_harvest=1; logJ(`培育艙・${POD_N[k]}的${P.name}收成了。`,'grow'); save(); SFX.chime(); render();
-   draw(`收成了 ${n} 株<b>${P.name}</b>，還有 ${n} 顆${P.seed}。${pol?'花心抖下了一點花粉。':''}${first?'<br>生命誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了，結出了<b>${PLANTS[hy.h].seed}</b>！`:''}`); };
+   draw(`收成了 ${nP} 株<b>${P.name}</b>，還有 ${nS} 顆${P.seed}。${c.care||c.fed?`<br><small>${c.care?'陪過它，多結了一顆種子。':''}${c.fed?'澆灌過，多收了一株。':''}</small>`:''}${pol?'花心抖下了一點花粉。':''}${first?'<br>生命誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了，結出了<b>${PLANTS[hy.h].seed}</b>！`:''}`); };
   draw(); }); }
 function micPanel(){ const voy=state.currentPhase==='voyage', d=state.duty, w=sigWhy(), L=LOCATIONS[state.currentLocation].name;
  const opts=voy?[['旅途廣播','各位旅客，列車正平穩地航行中。想看看窗外的旅客，歡迎到火車尾展望台。']]
@@ -6888,7 +6888,7 @@ function placeVisit(id){ const P=PLACES[id], first=!(state.places||[]).includes(
 /* 材料的用途：澆灌（培育艙）、淨化（守望藤） */
 function matButtons(use){ return Object.entries(MATS).filter(([m,M])=>M.use===use&&matCount(m)>0).map(([m,M])=>`<button class="btn ghost matb" data-mat="${m}">${itemImg(m)?`<img class="mbi" src="${itemImg(m)}" alt="">`:''}${use==='water'?'用':'點燃'}${M.name}${use==='water'?'澆灌':''}（剩 ${matCount(m)}）</button>`).join(''); }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-mat]'); if(!b) return; const m=b.dataset.mat, M=MATS[m]; if(matCount(m)<1) return;
- if(M.use==='water'||(M.grow&&b.dataset.slot!==undefined)){ const k=+(b.dataset.slot||0), c=(state.pods||[])[k]; if(!c||c.st>=2) return; state.materials[m]--; c.st=PLANTS[c.p].rare?c.st+1:2; logJ(`用${M.name}澆灌培育艙，${PLANTS[c.p].name}長大了一段。`,'grow'); save(); render(); fxPour(k,M.color); toast(`${M.name}灑進培育艙，${PLANTS[c.p].name}長大了`); const g=document.querySelector('#layer .ov.garden'); if(g&&g.redraw) g.redraw(); }
+ if(M.use==='water'||(M.grow&&b.dataset.slot!==undefined)){ const k=+(b.dataset.slot||0), c=(state.pods||[])[k]; if(!c||c.st>=2) return; state.materials[m]--; c.st=PLANTS[c.p].rare?c.st+1:2; c.fed=1; logJ(`用${M.name}澆灌培育艙，${PLANTS[c.p].name}長大了一段。`,'grow'); save(); render(); fxPour(k,M.color); toast(`${M.name}灑進培育艙，${PLANTS[c.p].name}長大了`); const g=document.querySelector('#layer .ov.garden'); if(g&&g.redraw) g.redraw(); }
  else { state.materials[m]--; TAINT.add(-8); logJ(`點燃${M.name}，界染度下降。`); save(); SFX.tone(1175,0,1.2,'sine',.03); fxBurstAt(b,M.color); b.outerHTML=`<p class="pur-done">${M.name}化成柔光散開，身上的沉重感又淡了一些。</p>`; } });
 /* 解鎖新界域：條件達成時，古代星圖解讀出座標 */
 const UNLOCK={
@@ -7289,7 +7289,7 @@ function gardenPanel(focus){ const ov=panel('','stage garden'), pn=ov.querySelec
   } else if(c.st>=2){ side+=(say?'':meSay(`${P.name}開花了！`))+`<div class="row"><button class="btn" id="g-harvest">收成</button><button class="btn ghost" id="g-touch">陪它一下</button></div>`;
   } else { const ok=lightOk(c), tended=c.tk===stopKey(), nx=P.rare&&c.st===0?'長出葉子':'開花';
    if(!say) side+=meSay(`${P.name}${c.st===1?'正在長葉子':'剛種下去'}。它${P.light==='any'?'什麼光都可以':`喜歡${LIGHT_N[P.light]}，現在是${LIGHT_N[m]}`}。${ok?`照這樣下去，航行一趟就會${nx}。`:tended?'光不對，不過今天陪過它了，下一趟還是會長。':'光不對，這樣它不會長……去晶石那邊調一下光，或是陪它一下。'}${state.trainMoon&&P.light==='dawn'?'月界的列車裡照不到晨光，要多陪陪它才會長。':''}${skyOf(c.p).length?`<br><small>聽說航行中遇到${skyOf(c.p).map(k=>SKY[k].name).join('或')}時，打開溫室的天窗，它會一下子開花。</small>`:''}`);
-   side+=`<div class="row"><button class="btn ${tended?'ghost':''}" id="g-touch">陪它一下</button>${waterBtns(sel)}</div>`; }
+   side+=`<p class="g-bonus"><small>${c.care?'✓ 陪過：收成多一顆種子':'陪過的植物，收成多一顆種子'}・${c.fed?'✓ 澆灌過：收成多一株':'澆灌過的植物，收成多一株'}</small></p><div class="row"><button class="btn ${tended?'ghost':''}" id="g-touch">陪它一下</button>${waterBtns(sel)}</div>`; }
   if(st&&st.g.t==='種下種子') side+=meSay('選一個空的培育艙，把種子放進去。常見的種子航行一趟就會開花；稀有的種子要兩趟，而且要照對光。<br>停靠的時候來陪陪它們，就算光不對也會長。');
   if(st&&st.g.t==='收成') side+=meSay('收成的時候，會拿到植物和新的種子。植物可以送給乘客，也可以擺進棲息車廂。');
   pn.innerHTML=`<button class="close" aria-label="關閉">✕</button><div class="eyebrow">森羅溫室車廂</div><h2>培育艙</h2>
@@ -7298,17 +7298,17 @@ function gardenPanel(focus){ const ov=panel('','stage garden'), pn=ov.querySelec
   pn.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{ sel=+b.dataset.pk; SFX.tap(); draw(); });
   pn.querySelectorAll('[data-plant]').forEach(b=>b.onclick=()=>{ const p=b.dataset.plant; if(!seedKnown(p)||seedN(p)<1) return;
    state.pods[sel]={p,st:0,j:state.journeyCount,...(bankOn(2)&&vitOf(p)<=1?{slow:1}:{})}; seedAdd(p,-1); state.storyFlags.gt_plant=1; logJ(`在培育艙・${POD_N[sel]}種下${PLANTS[p].seed}。`,'grow'); save(); SFX.glass(); say=`把${PLANTS[p].seed}輕輕放進培育液裡。`; render(); draw(); });
-  const t=pn.querySelector('#g-touch'); if(t) t.onclick=()=>{ const c=state.pods[sel], P=PLANTS[c.p];
+  const t=pn.querySelector('#g-touch'); if(t) t.onclick=()=>{ const c=state.pods[sel], P=PLANTS[c.p]; c.care=1;
    if(c.tk===stopKey()||c.st>=2){ say=P.touch; } else { c.tk=stopKey(); save(); say=P.touch+'<br>……今天，它會好好長大的。'; }
    if(P.sound) SFX.tone(1568,0,.8,'sine',.03); else SFX.tone(988,0,.4,'sine',.02); draw(); };
   const h=pn.querySelector('#g-harvest'); if(h) h.onclick=()=>harvest(sel); };
  const harvest=k=>{ const c=state.pods[k], P=PLANTS[c.p], first=!(state.grown||[]).includes(c.p), n=P.rare?1:2;
-  plantAdd(c.p,n); seedAdd(c.p,n); state.grown=state.grown||[]; if(first) state.grown.push(c.p); if(P.legacy) addItem('plant_'+c.p,true);
+  const nP=n+(c.fed?1:0), nS=n+(c.care?1:0); plantAdd(c.p,nP); seedAdd(c.p,nS); state.grown=state.grown||[]; if(first) state.grown.push(c.p); if(P.legacy) addItem('plant_'+c.p,true);
   const pol=!P.rare&&(state.journeyCount+k)%2===0; if(pol){ state.materials=state.materials||{}; state.materials.pollen=matCount('pollen')+1; }
   let hy=null; [k-1,k+1].forEach(j=>{ const o=state.pods[j]; if(hy||!o||o.st<2) return; const h=HYB[[c.p,o.p].sort().join('+')]; if(!h) return;
    const seen=(state.hybridSeen||[]).includes(h); if(!seen||Math.random()<.5){ hy={h,o:o.p,j}; state.hybridSeen=state.hybridSeen||[]; if(!seen) state.hybridSeen.push(h); seedAdd(h,1); logJ(`${P.name}和${PLANTS[o.p].name}的花粉混在一起，結出了${PLANTS[h].seed}。`,'grow'); } });
   state.pods[k]=null; state.storyFlags.gt_harvest=1; logJ(`培育艙・${POD_N[k]}的${P.name}收成了。`,'grow'); save(); SFX.chime();
-  say=`收成了 ${n} 株<b>${P.name}</b>，還有 ${n} 顆${P.seed}。${pol?'花心抖下了一點花粉。':''}${first?'<br>生命誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？旁邊${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了。結出了一顆從沒見過的種子：<b>${PLANTS[hy.h].seed}</b>！`:''}`; render(); draw(); };
+  say=`收成了 ${nP} 株<b>${P.name}</b>，還有 ${nS} 顆${P.seed}。${c.care||c.fed?`<br><small>${c.care?'陪過它，多結了一顆種子。':''}${c.fed?'澆灌過，多收了一株。':''}</small>`:''}${pol?'花心抖下了一點花粉。':''}${first?'<br>生命誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？旁邊${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了。結出了一顆從沒見過的種子：<b>${PLANTS[hy.h].seed}</b>！`:''}`; render(); draw(); };
  ov.redraw=draw; draw(); return ov; }
 const culturePanel=()=>gardenPanel(0), podB=()=>gardenPanel(1);
 
@@ -8930,6 +8930,22 @@ function bankArkCheck(){ const B=bank(); if(B.stage!==4) return; const news=B.de
 /* 世界的變化：送達並復育成功的植物，會出現在那個地方的採集點 */
 function bankForagePool(loc,pool){ const W=(bank().world||{})[loc]||[]; return W.length?pool.concat(W.map(p=>['sd:'+p,2])):pool; }
 /* 世界劇情：同一個地方復育了兩種以上，界域地誌會記下那裡的改變 */
+/* 2026-12-06：種回大地——種子庫到了「生命傳遞」，下車時可以把植物或種子種在適合的地方（只列出適合這裡的） */
+const SOW_AT={dawnForest:[40,76],starIslands:[44,70],reverseRealm:[42,72],timeriftSea:[40,78],boundlessCorridor:[46,76]};
+const sowFit=(p,loc)=>{ const L=LOCATIONS[loc]; if(!L||!SOW_AT[loc]) return false; const t=traitOf(p); return t==='dawn'?L.realm==='日界':t==='moon'?L.realm==='月界':true; };
+const sowDone=loc=>((bank().sown||{})[loc]||[]);
+const sowList=loc=>Object.keys(PLANTS).filter(p=>sowFit(p,loc)&&!sowDone(loc).some(x=>x.p===p)&&(plantN(p)>0||(seedN(p)>0&&vitOf(p)>=2)));
+function sowPanel(){ const loc=state.currentLocation, L=LOCATIONS[loc], can=sowList(loc), done=sowDone(loc);
+ const ov=panel(`<div class="eyebrow">${L.name}・種回大地</div><h2>在這裡種下什麼？</h2><p class="pxc-sub">只列出適合${L.name}的植物。種下去的植物會在這裡扎根，以後這裡也採得到它的種子。</p>
+  ${can.length?`<div class="sow-g">${can.map(p=>{ const P=PLANTS[p], usePl=plantN(p)>0; return `<button class="sow-c" data-sow="${p}">${PLANT_IMG[p]?`<img src="${PLANT_IMG[p]}" alt="">`:`<span class="sow-dot" style="background:${P.color}"></span>`}<b>${P.name}</b><small>${usePl?`長成的植物・剩 ${plantN(p)} 株`:`種子・剩 ${seedN(p)} 顆`}</small></button>`; }).join('')}</div>`:'<p class="pxc-empty">身上沒有適合這裡、又還沒種過的植物。</p>'}
+  ${done.length?`<h3 class="prep-h">已經種在這裡的</h3><p>${done.map(x=>`${PLANTS[x.p].name}<small>（第 ${x.j} 趟${state.journeyCount>x.j?'・已經長大了':'・剛種下'}）</small>`).join('、')}</p>`:''}`,'small sowov');
+ ov.querySelectorAll('[data-sow]').forEach(b=>b.onclick=()=>{ const p=b.dataset.sow, P=PLANTS[p], usePl=plantN(p)>0; if(usePl) plantAdd(p,-1); else seedAdd(p,-1);
+  const B=bank(); B.sown=B.sown||{}; (B.sown[loc]=B.sown[loc]||[]).push({p,j:state.journeyCount,kind:usePl?'plant':'seed'}); B.world[loc]=B.world[loc]||[]; if(!B.world[loc].includes(p)) B.world[loc].push(p);
+  TAINT.add(-3); logJ(`在${L.name}種下了${P.name}，讓它回到大地。`,'grow'); save(); SFX.chime&&SFX.chime(); closeOv(ov);
+  dialogueScript([['self',usePl?`把${P.name}從盆裡輕輕取出來，放進${L.name}的土裡。`:`把一顆${P.seed}按進${L.name}的土裡。`],['self',`根碰到土的那一刻，${P.name}好像鬆了一口氣。`],['self',['……在這裡，好好長大吧。','下次來的時候，再來看你。','這裡，以後就是你的家了。'][(state.journeyCount+done.length)%3]]],()=>{ hsRefresh&&hsRefresh(); render(); }); }); }
+Object.keys(SOW_AT).forEach(loc=>HSDEF.push({id:'out-sow-'+loc,scene:'out:'+loc,get name(){ return sowList(loc).length?'可以種下植物的地方':'你種下的植物'; },at:{x:SOW_AT[loc][0],y:SOW_AT[loc][1]},layer:3,track:false,
+ show:()=>bankOn(4)&&state.currentLocation===loc&&(sowList(loc).length>0||sowDone(loc).length>0),imp:()=>false,act:()=>sowPanel()}));
+{ const st=document.createElement('style'); st.textContent=`.sow-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}.sow-c{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px;border-radius:12px;border:1px solid rgba(160,214,140,.35);background:rgba(20,40,30,.45);color:#eaf6e0;cursor:pointer;font:inherit}.sow-c:hover{border-color:#9fd68a}.sow-c img{height:80px;object-fit:contain}.sow-c b{font-size:14px}.sow-c small{font-size:11.5px;opacity:.75}.sow-dot{width:40px;height:40px;border-radius:50%;margin:20px 0}`; document.head.appendChild(st); }
 function bankAtlas(loc){ const W=(bank().world||{})[loc]||[]; if(!W.length) return ''; return `<p class="jr-p"><b>復育：</b>${W.map(p=>PLANTS[p].name).join('、')}在這裡重新長了出來。${W.length>=2?(loc==='dawnForest'?'森林的邊緣，又變回了一片晨光的花海。':'星河上空出來的位置，開始有島慢慢漂回來。'):''}</p>`; }
 /* ---------- 第二階段後，回到溫室時播放待處理的事件 ---------- */
 function bankPendTry(){ const B=bank(); if(!B.pend||state.currentCarriage!=='nature'||state.currentPhase==='outside') return false; const k=B.pend; B.pend=null; save();
@@ -18714,4 +18730,63 @@ function ferryPage(){ const C=questCats().find(c=>c.k==='ferry'); return C?`<h3 
 
 function boot(){ try{ new Image().src=INTRO_BG; }catch(e){} try{ normalizeState(); }catch(e){ gameErr(e); } try{ render(); }catch(e){ gameErr(e); } try{ showMain(); }catch(e){ gameErr(e); } }
 boot();
+
+/* ================================================================
+   2026-12-06：點曦淵，可以問問題——問題跟著劇情進度變多、回答也會變；剛醒來第一次見面之後，就會先問「還有想問的嗎？」
+   讓玩家知道自己是誰、在做什麼、最後要去哪裡。原本的「出發／聊聊」放在第一個選項
+   ================================================================ */
+const DQ_LV=()=>{ try{ if(chapOn()){ const c=chapCur(); return c||(chapDone(7)?8:1); } }catch(e){} return 1+Math.min(6,Math.floor((state.journeyCount||0)/2)); };
+const dqClue=id=>(state.clues||[]).includes(id);
+const dqPax=()=>Object.values(state.passengers||{}).some(x=>x&&(x.aboard||x.left));
+const dqNowLines=()=>{ const L=[]; const d=state.duty||{};
+ if(state.currentPhase==='docked'&&!d.reported){ const miss=[]; if(!d.scan) miss.push('到淨界晶環量界染'); if(typeof equipAll==='function'&&!equipAll()) miss.push('在裝備台拿齊裝備'); if(!d.briefing) miss.push('核對星途符牒'); if(!d.signal) miss.push('確認前方星光號誌'); if(!d.doors) miss.push('確認車門聯鎖安全燈');
+  L.push(['dragon',miss.length?`出發前的值勤還沒做完：${miss.join('、')}。`:'值勤都做好了。來跟我說一聲，我們就出發。']); if(miss.length) L.push(['dragon','左上角會列出接下來要做的事。做完了，再來找我。']); }
+ else if(state.currentPhase==='voyage') L.push(['dragon','現在在航行。去車廂裡走走吧：看看乘客、照顧溫室、到展望台看天空。到站了我叫你。']);
+ else if(state.currentPhase==='outside') L.push(['dragon','下車的時候，到處看看、採集，帶熟悉的乘客一起走。看夠了再回來。']);
+ try{ const c=chapOn()&&chapCur(); if(c){ const st=chapGoalStep(c); L.push(['dragon',`這一段旅程，是「${CHAP[c-1].title}」。${st&&st.t?`接下來……${st.t}。`:''}`]); } }catch(e){}
+ if(!L.length) L.push(['dragon','現在沒有特別急的事。慢慢來。']); return L; };
+const DQ=[
+ {id:'me',q:'我是誰？',ver:()=>dqClue('clue_dragon')?2:1,a:()=>dqClue('clue_dragon')
+  ?[['dragon','你是這列車的值勤精靈。'],['dragon','我說過，你身上的光跟渡守很像。……拾光睡著之前，把最後一點光留在了列車裡。'],['dragon','列車醒來的時候，那一點光就變成了你。'],['self','……所以我是祂留下來的？'],['dragon','你是你。只是，你帶著祂沒走完的路。']]
+  :[['dragon','你是這列車的值勤精靈。'],['dragon','列車在沉睡之地醒過來的那一刻，你也跟著醒了。'],['dragon','說真的，我也不完全知道你是從哪裡來的。……不過你身上那一點光，我很久沒看過了。'],['self','很久沒看過？'],['dragon','等你走得夠遠，我再告訴你。']]},
+ {id:'you',q:'你是誰？',a:()=>[['dragon','我是曦淵。一條龍，負責在前面拉這列車。'],['dragon','「曦」是晨光，「淵」是深淵。我在這列車上，比任何生命都久。'],['dragon','什麼時候出發，我想跟你一起決定。']]},
+ {id:'todo',q:'我要做什麼？',ver:()=>DQ_LV()>=3?2:1,a:()=>{ const A=[['dragon','三件事。'],['dragon','第一，出發前的值勤：量界染、拿齊裝備、核對符牒、確認號誌和車門，最後來跟我說一聲。'],['dragon','第二，照顧上車的乘客。陪牠們聊天、讓牠們住得舒服，陪牠們走到想去的地方。'],['dragon','第三，把旅途上看見的記下來。線索、星座、植物……列車都會記得。'],['self','做這些，是為了什麼？']];
+  return A.concat(DQ_LV()>=3?[['dragon','為了最後那一站：寂滅虛空。'],['dragon','那裡的界壁破了一個洞。要補上它，需要很多光。'],['dragon','你陪過的每一位乘客，都會留下一點心意。……那些心意，就是光。陪得越多，光越夠。']]
+   :[['dragon','……列車醒來，一定有原因。我也還在找。'],['dragon','先一站一站走吧。每一站，都會多知道一點。']]); }},
+ {id:'now',q:'現在該做什麼？',ver:()=>0,a:()=>dqNowLines()},
+ {id:'train',q:'這列車是什麼？',ver:()=>dqClue('clue_ferrykeepers')?2:1,a:()=>dqClue('clue_ferrykeepers')
+  ?[['dragon','它是一艘渡船。'],['dragon','渡守造了它。世界要熄滅的時候，它就開過去，把來不及離開的生命和種子，一個一個載走。'],['dragon','車上的每一節車廂，都照著一個熄滅的世界蓋成。']]
+  :[['dragon','一列在世界和世界之間跑的列車。'],['dragon','每個世界都被界壁包著。列車只能停在界壁變薄的地方，那些地方叫作渡口。'],['dragon','至於是誰造的……路上你會看到線索。']]},
+ {id:'taint',q:'界染是什麼？',need:()=>(state.journeyCount||0)>=1||!!(state.duty&&state.duty.scan),a:()=>[['dragon','穿過界壁的時候，另一個世界的規則會沾在你身上。那就是界染。'],['dragon','積得太深，你會被那個世界慢慢改寫。超過 50，我就不能讓你穿過界壁。'],['self','要怎麼淨化？'],['dragon','溫室的沙發可以睡一會兒、棲息車廂的靈泉、在列車核心點燃收集來的材料、開過花的植物，還有會安撫人的乘客。'],['dragon','出發前，記得到淨界晶環量一量。']]},
+ {id:'pax',q:'乘客們是誰？',need:dqPax,a:()=>[['dragon','在渡口上迷路的、家鄉熄滅了的、想去某個地方的生命。'],['dragon','牠們上車的時候，什麼都不說。跟你熟了，才會慢慢說出心事和委託。'],['dragon','到了牠的家鄉，牠可能就會下車。……那不是壞事，是牠找到歸宿了。'],['dragon','右上角的「乘客」，看得到牠們現在在哪裡。']]},
+ {id:'garden',q:'溫室的種子要做什麼？',need:()=>(typeof seedTotal==='function'&&seedTotal()>0)||(state.pods||[]).some(Boolean)||(state.grown||[]).length>0,ver:()=>bankOn(4)?2:1,a:()=>{ const A=[['dragon','種子放進培育艙，照對光，航行一兩趟就會開花。光不對的話，停靠時去陪陪它。'],['dragon','收成的植物，可以送給喜歡它的乘客、擺進棲息車廂，也可以交給失去植物的地方。']];
+  return A.concat(bankOn(4)?[['dragon','現在，你也可以下車的時候，把植物種回適合它的土地。'],['dragon','種下去的地方，以後就會長出它。……這就是渡守以前在做的事。']]:[['dragon','守望藤知道得比我多。去問問它吧。']]); }},
+ {id:'ferry',q:'渡守是誰？',need:()=>dqClue('clue_ferrykeepers')||DQ_LV()>=2,ver:()=>dqClue('clue_dragon')?2:1,a:()=>dqClue('clue_dragon')
+  ?[['dragon','渡守叫拾光。我叫祂「最後一道晨曦」。'],['dragon','祂用最後的力量穩住了界壁，然後回到沉睡之地睡著了。'],['dragon','……我一直在等祂醒來。可是醒來的，是你。']]
+  :[['dragon','建造這列車的，叫自己「渡守」。'],['dragon','祂不屬於日界，也不屬於月界。祂在每個渡口留下一個圓環。'],['dragon','你在路上看到的圓環，都是祂走過的痕跡。']]},
+ {id:'void',q:'寂滅虛空是什麼？',need:()=>dqClue('clue_dimming')||DQ_LV()>=3,a:()=>[['dragon','很久以前，有一個紀元叫大熄滅。無數的世界在同一段時間裡熄滅了。'],['dragon','熄滅之後留下的空白連成一片，就是寂滅虛空。'],['dragon','渡守把界壁撐住了，可是那裡，還有一個沒補上的洞。']]},
+ {id:'seal',q:'封存的古種是什麼？',need:()=>!!state.storyFlags.sealSeen||DQ_LV()>=4,a:()=>[['dragon','種子典藏櫃裡那三顆封著的種子，是渡守留下的。'],['dragon','它們不是等光，是在等某一個時刻。'],['dragon','封印上的刻紋會告訴你。讀懂了，再去它說的地方。']]},
+ {id:'moon',q:'為什麼要切到月界？',need:()=>DQ_LV()>=5||!!state.trainMoon,a:()=>[['dragon','列車可以是日界的樣子，也可以是月界的樣子。'],['dragon','月界的時候光會暗下來。暗影航段裡的東西，會被光吸引過來，所以要暗著過去。'],['dragon','可是月界的列車裡照不到晨光，淨化也會變弱。……看情況切換就好。']]},
+ {id:'guard',q:'值勤室是什麼？',need:()=>typeof trainStage==='function'&&trainStage('guard')>=3,a:()=>[['dragon','那是渡守值勤的地方。'],['dragon','祂的日誌、設計圖，還有一封信，都還在桌上。'],['dragon','……那封信，是寫給醒來的那一位的。你去讀過了嗎？']]},
+ {id:'end',q:'最後要去哪裡？',need:()=>DQ_LV()>=3,ver:()=>DQ_LV()>=7?2:1,a:()=>[['dragon','寂滅虛空。七個符號裡，最後一個指著那裡。']].concat(DQ_LV()>=7
+  ?[['dragon','準備好了，就出發吧。'],['dragon','去之前，把身上的界染淨化乾淨。還有，多陪陪車上的乘客。'],['dragon','牠們的心意，會照亮那裡。']]
+  :[['dragon','現在還不是時候。先把前面的路走完。'],['dragon','每走完一段，就會多一個符號亮起來。']])},
+ {id:'after',q:'旅程結束之後呢？',need:()=>!!state.ending,a:()=>[['dragon','列車還會繼續跑。'],['dragon','世界還是會熄滅，也還是會有新的世界亮起來。'],['dragon','……你想繼續的話，我就繼續拉。']]}];
+const dqSeen=()=>{ state.storyFlags.dq=state.storyFlags.dq||{}; return state.storyFlags.dq; };
+const dqAvail=()=>DQ.filter(x=>!x.need||x.need());
+const dqNew=x=>x.id!=='now'&&dqSeen()[x.id]!==((x.ver&&x.ver())||1);
+function dqBox(text,opts){ document.querySelectorAll('#layer .dlg.dq').forEach(x=>x.remove()); const el=document.createElement('div'); el.className='dlg dragon-talk dq'; const p=charOf('dragon');
+ el.innerHTML=`<div class="who" style="left:50%">${portraitOf(p,1)}</div><div class="box"><div class="nm">${p.name}</div><div class="tx">${text}</div><div class="chs"></div></div>`;
+ const chs=el.querySelector('.chs'); opts.forEach(o=>{ const b=document.createElement('button'); b.innerHTML=o.t; if(o.cls) b.className=o.cls; b.onclick=ev=>{ ev.stopPropagation(); el.remove(); SFX.tap&&SFX.tap(); o.on&&o.on(); }; chs.appendChild(b); });
+ $('#layer').appendChild(el); BL.push(p.name,text); return el; }
+function dqAsk(text){ const L=dqAvail().slice().sort((a,b)=>(dqNew(b)?1:0)-(dqNew(a)?1:0));
+ dqBox(text||'想問什麼？',L.map(x=>({t:`${dqNew(x)?'<i class="dq-new">•</i>':''}${x.q}`,on:()=>{ dqSeen()[x.id]=(x.ver&&x.ver())||1; save(); dialogueScript([['self',x.q]].concat(x.a()),()=>{ render(); setTimeout(()=>dqAsk('還想問什麼？'),250); }); }})).concat([{t:'沒有了，謝謝你',cls:'dq-bye',on:()=>render()}])); }
+function dragonMenu(){
+ if(!state.storyFlags.metDragon){ dragonTalk(); let n=0; const w=setInterval(()=>{ n++; if(n>240){ clearInterval(w); return; } if(!document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing)')){ clearInterval(w); if(state.storyFlags.metDragon) dqAsk('剛醒來，一定有很多事情不知道吧。想問什麼都可以。'); } },250); return; }
+ const ph=state.currentPhase, d=state.duty||{}, nw=dqAvail().some(dqNew);
+ const main=ph==='voyage'?'跟曦淵聊聊':ph==='docked'?(d.reported?'出發的事':'我們出發吧'):'跟曦淵說話';
+ const greet=ph==='voyage'?'航道很穩。怎麼了？':ph==='docked'&&!d.reported?'要出發了嗎？還是有事想問？':'嗯？';
+ dqBox(greet,[{t:main,on:()=>dragonTalk()},{t:`我想問問……${nw?'<i class="dq-new">•</i><small class="dq-n">有新的問題</small>':''}`,on:()=>dqAsk()},{t:'沒事，只是來看看你',cls:'dq-bye',on:()=>{ dialogueScript([['dragon',['嗯。我在這裡。','……看我做什麼。去忙吧。','有空的話，多來看看我也不錯。'][(state.journeyCount||0)%3]]],()=>render()); }}]); }
+INTERACT['cab:dragon']=()=>dragonMenu();
+{ const st=document.createElement('style'); st.textContent=`.dlg.dq .chs{max-height:min(46vh,380px);overflow-y:auto;scrollbar-width:thin}.dlg.dq .chs button{display:flex;align-items:center;gap:6px}.dq-new{font-style:normal;color:#9fd8ff;font-weight:700}.dq-n{font-size:11.5px;opacity:.75;margin-left:4px}.dlg.dq .chs .dq-bye{opacity:.75}`; document.head.appendChild(st); }
 </script>
