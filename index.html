@@ -9375,7 +9375,7 @@ function crPanel(){ const C=state.crisis, D=state.disaster, T=trainStatus(), E=C
   ${rest.length?`<details class="cr-more"><summary>其他做法（${rest.length}）</summary><div class="cr-acts cr-list">${rest.map(btn).join('')}</div></details>`:''}
   ${C.stage==='W4'?`<div class="zask"><button class="btn" data-cr-go>${C.acts.length?'就這樣應對':'什麼都不做，撐過去'}</button></div>`:''}<p class="cr-msg"></p>`; }
  else { const P=Object.entries(state.carPol||{}).filter(([c,v])=>v>0), R=(state.repairs||[]).map((r,i)=>[r,i]).filter(([r])=>!r.done), hurt=Object.keys(PASSENGERS).filter(id=>aboard(id)&&['hurt','care','polluted','scared'].includes(paxSt(id)));
-  body=`<p class="cr-how">這裡看得到列車需要照顧的地方。<br><small>・車廂的污濁：危機時車廂沾到的髒東西<br>・列車的損傷：列車本身壞掉的地方<br>・界染：沾在你自己身上的（看映心鏡）</small></p><h3 class="prep-h">列車狀態</h3><p class="prep-b">${TRAIN_RUN_N[T.run]}${T.shield?'・防護結界受損':''}${T.energyBad?'・能源異常':''}${T.offroute?'・偏離航線':''}<br>列車狀態：${CR_TIER[crTier()][1]}（修復 ${repairPct()}%）・能源 ${Math.round(state.energy==null?80:state.energy)}</p>
+  body=`<p class="cr-how">這裡看得到列車需要照顧的地方。<br><small>・列車的損傷：列車本身壞掉的地方<br>・界染：沾在你身上的（看映心鏡）。危機時沾到的界染，也都在你身上</small></p><h3 class="prep-h">列車狀態</h3><p class="prep-b">${TRAIN_RUN_N[T.run]}${T.shield?'・防護結界受損':''}${T.energyBad?'・能源異常':''}${T.offroute?'・偏離航線':''}<br>列車狀態：${CR_TIER[crTier()][1]}（修復 ${repairPct()}%）・能源 ${Math.round(state.energy==null?80:state.energy)}</p>
   ${P.length?`<p class="cs-rec">車廂的污濁：${P.map(([c,v])=>`${CAR_N(c)}（${v>=60?'很重':v>=30?'有點重':'一點點'}）${crSealed(c)?'（封鎖中）':''}`).join('、')}</p><div class="cr-acts">${P.map(([c])=>`<button class="btn ghost" data-pur="${c}">淨化${CAR_N(c)}的污濁</button>`).join('')}${(state.sealed||[]).map(c=>`<button class="btn ghost" data-unseal="${c}">解除${CAR_N(c)}的封鎖</button>`).join('')}</div>`:(state.sealed||[]).length?`<div class="cr-acts">${state.sealed.map(c=>`<button class="btn ghost" data-unseal="${c}">解除${CAR_N(c)}的封鎖</button>`).join('')}</div>`:''}
   ${R.length?`<h3 class="prep-h">列車的損傷（要修復）</h3><div class="cr-acts">${R.map(([r,i])=>`<button class="btn ghost" data-rep="${i}">${r.t}<small>（${Object.entries(r.need).map(([k,v])=>k==='purify'?'淨化材料':MATS[k].name+' ×'+v).join('、')}）</small></button>`).join('')}</div>`:''}
   ${hurt.length?`<h3 class="prep-h">需要照護的乘客</h3><div class="cr-acts">${hurt.map(id=>`<button class="btn ghost" data-care="${id}">${nm(id)}<small>・${PAX_ST_N[paxSt(id)]}</small></button>`).join('')}</div>`:''}<p class="cr-msg"></p>`; }
@@ -16326,7 +16326,7 @@ function act6Tick(){ if(!state||!state.act5||!state.act5.done) return; if(!state
  if(a.resolved&&!a.said.after&&idle<1500) return;   /* 先讓危機結果的對話說完 */
  if(a.resolved&&!a.said.after){ const pol=((state.carPol||{}).habitat||0)>0, need=pol&&!Object.entries(MATS).some(([m,M])=>M.use==='purify'&&matCount(m)>0);
   if(need){ state.materials.mosslight=(state.materials.mosslight||0)+1; setTimeout(()=>toast('取得：光苔片 ×1'),400); }
-  return a6say('after',pol?[['dragon','潮水退了。可是棲息車廂，還沾著一點界染。'],['dragon','駕駛室的控制晶盤，可以淨化車廂。'+(need?'這片光苔給你。':'')+'你自己身上的，就去溫室的沙發休息，守望藤會照看你。']]:[['dragon','潮水退了。車廂也都乾淨。'],['dragon','如果車廂沾上界染，駕駛室的控制晶盤可以淨化。你自己身上的，就去溫室的沙發休息，守望藤會照看你。']]); }
+  return a6say('after',pol?[['dragon','潮水退了。可是棲息車廂，還沾著一點界染。'],['dragon','駕駛室的控制晶盤，可以淨化車廂。'+(need?'這片光苔給你。':'')+'你自己身上的，就去溫室的沙發休息，守望藤會照看你。']]:[['dragon','潮水退了。'],['dragon','沾上來的界染，都在你身上。去溫室的沙發休息，或是在列車核心點燃光苔，都可以淨化。']]); }
  if(a.resolved&&a.said.after&&!a.said.pured&&!(((state.carPol||{}).habitat||0)>0)){ a.said.pured=1; save(); }
  /* 防卡關：危機中把光苔用掉了，車廂還沾著界染 → 曦淵再給一片（序章裡沒辦法下車採集） */
  if(a.resolved&&a.said.after&&!a.said.pured&&((state.carPol||{}).habitat||0)>0&&!a.said.gave2&&!Object.entries(MATS).some(([m,M])=>M.use==='purify'&&matCount(m)>0)){ a.said.gave2=1; state.materials=state.materials||{}; state.materials.mosslight=(state.materials.mosslight||0)+1; save();
@@ -16414,7 +16414,7 @@ function goalNow(){ if(!state||!state.introDone) return null; const a4=state.act
   if(!a4||!a4.finished){ const n=Object.keys((a4&&a4.done)||{}).length; return {t:`認識這列車：看看每一節車廂（${Math.min(n,4)}/4）`,sub:'發亮的 ✦ 是現在可以做的事'}; }
   if(a5&&!a5.done) return {t:'照顧剛上車的乘客',sub:'發亮的 ✦ 是現在可以做的事'};
   if(a6&&!a6.done){ if(!a6.woke) return {t:'到駕駛室，碰碰控制晶盤'}; if(!a6.started) return {t:'完成出發前的值勤，帶索拉回星河浮島',sub:'駕駛室裡標著 ✦ 的裝置，一個一個完成'};
-   if(!a6.resolved) return {t:'處理月界的異常：月輝潮汐',sub:'觀察徵兆、陪陪不安的乘客'}; return {t:'淨化沾上界染的車廂',sub:'駕駛室的控制晶盤'}; }
+   if(!a6.resolved) return {t:'處理月界的異常：月輝潮汐',sub:'觀察徵兆、陪陪不安的乘客'}; return {t:'聽曦淵說說剛才的事',sub:'潮水退了'}; }
   if(ep&&!ep.done) return {t:'和索拉一起下車，看看星河浮島'};
   return null; }
  const Q=mainQuest(), cur=Q.find(x=>!x.done);
@@ -19170,7 +19170,7 @@ Object.keys(PASSENGERS).forEach(id=>{ const P=PASSENGERS[id];
    序章的第一次異常（T01）也一樣：爆發後才去找索拉；索拉不會自己跑去，要你帶
    ================================================================ */
 const CR_TRAIN_OPS={route:'自動修正航線',pause:'減速，等危險過去',lowpower:'降低能源輸出，讓列車不顯眼',shield:'展開防護結界',core:'穩定能源核心',calib:'重新校準導航',couple:'鎖緊車廂之間的連接',inspect:'掃描車體外側',isolate:'關上受影響車廂的門'};
-const CR_SELF_OPS={purify:{n:'淨化這裡的污濁',d:[-14,-12],say:'點燃身上的光，把污濁一點一點淨化掉。'},repair:{n:'先把破口補起來',d:[14,-12],say:'用晨露和晶砂，把裂開的地方先補起來。'},calm:{n:'慢慢靠近，安撫牠',d:[0,-22],say:'慢慢靠近，讓牠知道沒有人要傷害牠。'},regulate:{n:'穩住這裡的環境',d:[-24,0],say:'把界域調節晶石的光調穩，環境慢慢安定下來。'}};
+const CR_SELF_OPS={purify:{n:'點燃光，淨化湧進來的界染',d:[-14,-12],say:'點燃身上的光，把湧進來的界染一點一點淨化掉。'},repair:{n:'先把破口補起來',d:[14,-12],say:'用晨露和晶砂，把裂開的地方先補起來。'},calm:{n:'慢慢靠近，安撫牠',d:[0,-22],say:'慢慢靠近，讓牠知道沒有人要傷害牠。'},regulate:{n:'穩住這裡的環境',d:[-24,0],say:'把界域調節晶石的光調穩，環境慢慢安定下來。'}};
 const crScene=()=>{ const C=state.crisis; return !!(C&&!C.done); };
 function crAutoProtect(){ const C=state.crisis; if(!C||C.done||C.autoP) return; const E=CRISES[C.id];
  const ops=Object.keys(CR_TRAIN_OPS).filter(k=>E.eff[k]&&E.eff[k]!=='intel'&&(E.eff[k]==='avoid'||E.eff[k]==='reduce'||typeof E.eff[k]==='number')).slice(0,2);
