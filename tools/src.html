@@ -8541,9 +8541,8 @@ function otProj(){ const st=trainStage('sky'), done=CONSTS.filter(x=>constDone(x
  panel(`<div class="eyebrow">火車尾展望台・${EVO_K.sky.stages[st-1]}</div><h2>星空投影</h2><p>${st>=3?'連出的星座，完整地投影在天空上。':'投影的星光還很少。連出更多星座，它會慢慢亮起來。'}</p><div class="proj-grid">${done.map(c=>`<div class="pj">${constRound(c,true)}<b>${c.name}</b></div>`).join('')}${home.map(id=>`<div class="pj home"><b>${HOME_C[id].name}</b><small>${PASSENGERS[id].name}的家鄉</small></div>`).join('')}</div>${st>=4?`<p class="pur-done">投影跟著列車轉動。在${CONSTS.find(c=>constDeep(c.id))?CONSTS.find(c=>constDeep(c.id)).name:'星座'}的旁邊，有一條沒有走過的光：它指向月界很深的地方。</p>`:''}`,'care growov');
  if(st>=4&&!state.clues.includes('clue_r_wait')&&state.currentPhase==='voyage') setTimeout(()=>sense('（投影裡那條光……好像通往寂滅虛空的中央。）'),800); }
 function cabCore(){ const t=trainT(), st=trainStage('repair'), used=TAINT.used('p:core'), mats=Object.entries(MATS).filter(([m,M])=>M.use==='purify'&&matCount(m)>0);
- const ov=panel(`<div class="eyebrow">駕駛室・控制晶盤</div><h2>核心水晶</h2><p>${EVO_K.repair.got[st-1]}</p><p class="cs-rec">列車的界染：${trainT()}（${EVO_K.repair.stages[st-1]}）<br>你身上的界染：${TAINT.val()}</p><h3 class="prep-h">注入核心：淨化列車的界染</h3>
-  ${used?'<p class="pur-done">今天已經把光注入過核心了。</p>':mats.length?`<div class="zask">${mats.map(([m,M])=>`<button class="btn ghost" data-core="${m}">把${M.name}的光注入核心（剩 ${matCount(m)}）</button>`).join('')}</div>`:'<p class="cs-rec">身上沒有可以注入的光。光苔片、花粉、星塵都可以。</p>'}
-  ${matButtons('purify')?`<h3 class="prep-h">點燃材料：淨化你身上的界染（每份 −8）</h3><div class="zask">${matButtons('purify')}</div>`:''}<div class="zask"><button class="btn ghost" data-growth>列車成長紀錄</button></div>`,'care growov');
+ const ov=panel(`<div class="eyebrow">駕駛室・控制晶盤</div><h2>核心水晶</h2><p>${EVO_K.repair.got[st-1]}</p><p class="cs-rec">界染：${TAINT.val()}（列車：${EVO_K.repair.stages[st-1]}）<br><small>列車和你是同一份界染。看映心鏡也看得到。</small></p>
+    ${matButtons('purify')?`<h3 class="prep-h">點燃材料，淨化界染（每份 −8）</h3><div class="zask">${matButtons('purify')}</div>`:'<p class="cs-rec">身上沒有可以點燃的光。光苔片、花粉、星塵都可以。</p>'}<div class="zask"><button class="btn ghost" data-growth>列車成長紀錄</button></div>`,'care growov');
  ov.querySelector('[data-growth]').onclick=()=>{ closeOv(ov); setTimeout(()=>growthPanel(),280); };
  ov.querySelectorAll('[data-core]').forEach(b=>b.onclick=()=>{ if(!TAINT.once('p:core')) return; const m=b.dataset.core; state.materials[m]=matCount(m)-1; trainTAdd(-4,`把${MATS[m].name}的光注入了列車核心。`); save(); SFX.tone(1046,0,1,'sine',.03); fxBurstAt(b,'#bff4ff'); closeOv(ov); sense('（核心水晶把光吸了進去。車窗好像亮了一點點。）'); evoSync(); render(); }); }
 const GUARD_REC=[
@@ -9369,7 +9368,7 @@ function crPanel(){ const C=state.crisis, D=state.disaster, T=trainStatus(), E=C
   ${rest.length?`<details class="cr-more"><summary>其他做法（${rest.length}）</summary><div class="cr-acts cr-list">${rest.map(btn).join('')}</div></details>`:''}
   ${C.stage==='W4'?`<div class="zask"><button class="btn" data-cr-go>${C.acts.length?'就這樣應對':'什麼都不做，撐過去'}</button></div>`:''}<p class="cr-msg"></p>`; }
  else { const P=Object.entries(state.carPol||{}).filter(([c,v])=>v>0), R=(state.repairs||[]).map((r,i)=>[r,i]).filter(([r])=>!r.done), hurt=Object.keys(PASSENGERS).filter(id=>aboard(id)&&['hurt','care','polluted','scared'].includes(paxSt(id)));
-  body=`<p class="cr-how">這裡看得到列車需要照顧的地方。<br><small>界染：列車和你身上都會沾上。列車的，每次到站會自動淨化一點；你的，看映心鏡。</small></p><h3 class="prep-h">列車狀態</h3><p class="prep-b">${TRAIN_RUN_N[T.run]}${T.shield?'・防護結界受損':''}${T.energyBad?'・能源異常':''}${T.offroute?'・偏離航線':''}<br>列車狀態：${CR_TIER[crTier()][1]}（列車的界染 ${trainT()}）・能源 ${Math.round(state.energy==null?80:state.energy)}</p>
+  body=`<p class="cr-how">這裡看得到列車需要照顧的地方。<br><small>界染：列車和你是同一份。每次到站會自動淨化一點，也可以看映心鏡。</small></p><h3 class="prep-h">列車狀態</h3><p class="prep-b">${TRAIN_RUN_N[T.run]}${T.shield?'・防護結界受損':''}${T.energyBad?'・能源異常':''}${T.offroute?'・偏離航線':''}<br>列車狀態：${CR_TIER[crTier()][1]}（界染 ${TAINT.val()}）・能源 ${Math.round(state.energy==null?80:state.energy)}</p>
   ${P.length?`<p class="cs-rec">車廂的污濁：${P.map(([c,v])=>`${CAR_N(c)}（${v>=60?'很重':v>=30?'有點重':'一點點'}）${crSealed(c)?'（封鎖中）':''}`).join('、')}</p><div class="cr-acts">${P.map(([c])=>`<button class="btn ghost" data-pur="${c}">淨化${CAR_N(c)}的污濁</button>`).join('')}${(state.sealed||[]).map(c=>`<button class="btn ghost" data-unseal="${c}">解除${CAR_N(c)}的封鎖</button>`).join('')}</div>`:(state.sealed||[]).length?`<div class="cr-acts">${state.sealed.map(c=>`<button class="btn ghost" data-unseal="${c}">解除${CAR_N(c)}的封鎖</button>`).join('')}</div>`:''}
   ${R.length?`<h3 class="prep-h">列車的損傷（要修復）</h3><div class="cr-acts">${R.map(([r,i])=>`<button class="btn ghost" data-rep="${i}">${r.t}<small>（${Object.entries(r.need).map(([k,v])=>k==='purify'?'淨化材料':MATS[k].name+' ×'+v).join('、')}）</small></button>`).join('')}</div>`:''}
   ${hurt.length?`<h3 class="prep-h">需要照護的乘客</h3><div class="cr-acts">${hurt.map(id=>`<button class="btn ghost" data-care="${id}">${nm(id)}<small>・${PAX_ST_N[paxSt(id)]}</small></button>`).join('')}</div>`:''}<p class="cr-msg"></p>`; }
@@ -19218,7 +19217,7 @@ delete CR_ACT.evacuate; Object.values(CRISES).forEach(E=>{ if(E.eff) delete E.ef
 { const tt=trmToggle; trmToggle=function(){ const r=tt.apply(this,arguments); setTimeout(()=>{ const C=state.crisis; if(C&&!C.done&&state.trainMoon&&!C.moonCut&&moonRealmHere()){ C.sevN=Math.max(1,(C.sevN||1)-1); C.moonCut=1; save(); sense('（列車暗了下來。外面的騷動，好像沒那麼針對我們了。）'); } },700); return r; }; }
 /* 6. 畫面上方的危機提示條：點一下看摘要 */
 setInterval(()=>{ try{ let el=document.getElementById('crpill'); const C=state&&state.crisis, on=RUNNING&&crScene()&&(C.stage==='W4'||(C.intel||0)>0||crVisible());
- if(!on){ if(el) el.remove(); return; } if(!el){ el=document.createElement('button'); el.id='crpill'; el.type='button'; el.onclick=e=>{ e.stopPropagation(); crSummary(); }; document.body.appendChild(el); }
+ if(!on){ if(el&&!(state&&state.disaster)) el.remove(); return; } if(!el){ el=document.createElement('button'); el.id='crpill'; el.type='button'; el.onclick=e=>{ e.stopPropagation(); crSummary(); }; document.body.appendChild(el); }
  const E=CRISES[C.id], H=crH()||{}, n=Object.values(H).filter(h=>h.mode==='auto'||h.mode==='done').length, W4=C.stage==='W4';
  const t=`⚠ ${C.intel>=3?E.n:C.intel>=2?CR_CAT[E.cat]:'不對勁'}・${W4?'發生中':C.stage==='W3'?'快要發生了':'還有時間'}${n?`・${n} 位在幫忙`:''}`; if(el.textContent!==t) el.textContent=t; el.classList.toggle('now',W4); }catch(e){} },1000);
 { const st=document.createElement('style'); st.textContent=`#crpill{position:fixed;right:16px;top:calc(env(safe-area-inset-top,0px) + 118px);z-index:56;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,150,120,.55);background:rgba(40,14,24,.82);color:#ffd9c8;font:inherit;font-size:13px;letter-spacing:.06em;cursor:pointer}#crpill.now{animation:crp 1.4s ease-in-out infinite}@keyframes crp{50%{box-shadow:0 0 16px 4px rgba(255,110,80,.5)}}
@@ -19264,7 +19263,7 @@ VINE_TOPIC.push({k:'world',n:'外面的植物',s:3,need:()=>Object.values(bank()
    if(T.run==='stop'){ const L=CR_SPOT[car]||CR_SPOT.observation; state.fixSpots=[0,1].slice(0,r.res==='fail'?2:1).map(i=>({car:car||'cab',spot:i%L.length,done:0})); r.lines=r.lines.filter(t=>!/後續/.test(t)).concat([`${CAR_N(car||'cab')}留下了破損的地方`]); }
    save(); } }catch(e){ console.error(e); } return r; }; }
 { const la=livingArrive; livingArrive=function(){ const r=la.apply(this,arguments); try{ const T=trainStatus(); let fixed=[]; if(T.shield){ T.shield=0; fixed.push('防護結界'); } if(T.energyBad){ T.energyBad=0; fixed.push('能源'); } if(T.offroute){ T.offroute=0; fixed.push('航線'); }
-  if(T.run==='slow'){ T.run='normal'; T.slow=0; } if(trainT()>0) trainTAdd(-3,'到站時，列車的自動保護淨化了一點界染。'); state.repairs=[]; state.sealed=[]; save();
+  if(T.run==='slow'){ T.run='normal'; T.slow=0; } state.repairs=[]; state.sealed=[]; save();
   if(fixed.length) setTimeout(()=>sense(`（到站了。列車的自動保護，把${fixed.join('、')}修好了。）`),3200); }catch(e){} return r; }; }
 const fixLeft=()=>(state.fixSpots||[]).filter(x=>!x.done);
 [0,1].forEach(i=>HSDEF.push({id:'fix-'+i,get scene(){ const f=(state.fixSpots||[])[i]; return f&&!f.done?f.car:'-'; },get name(){ const f=(state.fixSpots||[])[i]; return f?'修補：'+CR_SPOT[f.car][f.spot].n:''; },
@@ -19278,4 +19277,41 @@ const fixLeft=()=>(state.fixSpots||[]).filter(x=>!x.done);
 setInterval(()=>{ try{ if(!RUNNING||!state||state.disaster) return; if((state.repairs||[]).length){ state.repairs=[]; save(); } if((state.sealed||[]).length){ state.sealed=[]; save(); }
  const T=trainStatus(); if(T.run==='stop'&&!fixLeft().length&&!state.disaster&&!(state.crisis&&!state.crisis.done)){ state.fixSpots=[{car:'cab',spot:0,done:0}]; save(); hsRefresh(); } }catch(e){} },3000);
 { const gt2=goalTargets; goalTargets=function(){ const f=fixLeft()[0]; if(f){ const i=(state.fixSpots||[]).indexOf(f), h=HSDEF.find(x=>x.id==='fix-'+i); if(h) return [h]; } return gt2.apply(this,arguments); }; }
+
+/* ================================================================
+   2026-12-06：列車失控也在場景裡處理（不再有搶救面板）
+   1. 找出界染最重的地方：每節車廂都能「感覺界染的方向」，或問會感知的乘客
+   2. 到那節車廂，點「界染最重的地方」淨化：兩份淨化材料，或會照顧植物的乘客一起，都沒有的話曦淵從窗外幫忙
+   3. 那節車廂留下破損的地方，修好就恢復
+   不再請大家到棲息車廂、不再封鎖車廂；曦淵在外面穩住界壁
+   ================================================================ */
+const DIS_CARS=['nature','observation','memory','habitat','cab'], CAR_LINE=['cab','observation','memory','nature','habitat','observatory'];
+crDisaster=function(){ const core=DIS_CARS[(state.journeyCount*3+(state.currentLocation||'').length)%DIS_CARS.length]; const D=state.disaster={st:1,core,j:state.journeyCount}; const T=trainStatus(); T.run='stop'; state.crisis=null; state.crChain=[]; state.sealed=[]; state.fixSpots=[];
+ logJ('列車失控了。進入緊急狀態。','find'); save(); document.body.classList.add('cr-disaster');
+ if(!(navigator.webdriver&&!window.CRISIS_TEST)) setTimeout(()=>dialogueScript([['self','車廂的光一盞一盞變暗。列車停了下來。'],['dragon','界染失控了。列車的保護撐不住了。'],['dragon','我在外面穩住界壁。你……找出界染最重的地方。'],['self','每一節車廂，都感覺得到它的方向。']],()=>render()),600); };
+function disSenseHere(){ const D=state.disaster; if(!D||D.st!==1) return; const c=state.currentCarriage;
+ if(c===D.core){ D.st=2; D.found='self'; save(); return dialogueScript([['self','……就是這裡。'],['self',`${CAR_N(c)}的空氣，重得像水。界染最重的地方，就在眼前。`]],()=>{ render(); hsRefresh(); }); }
+ const a=CAR_LINE.indexOf(c), b=CAR_LINE.indexOf(D.core); dialogueScript([['self','閉上眼睛，感覺界染流過來的方向……'],['self',`不是這裡。是從${b<a?'車頭':'車尾'}那邊來的。`]],()=>render()); }
+HSDEF.push({id:'dis-sense',get scene(){ return state.disaster&&state.disaster.st===1&&state.currentPhase!=='outside'?state.currentCarriage:'-'; },name:'感覺界染的方向',at:{x:50,y:70},layer:4,track:false,cls:'cr-self',show:()=>!!(state.disaster&&state.disaster.st===1),imp:()=>true,act:()=>disSenseHere()},
+ {id:'dis-core',get scene(){ return state.disaster&&state.disaster.st===2?state.disaster.core:'-'; },name:'界染最重的地方',get at(){ const D=state.disaster, sp=(CR_SPOT[D&&D.core]||CR_SPOT.observation)[0]; return {x:sp.x,y:sp.y}; },layer:4,track:false,cls:'cr-fix',show:()=>!!(state.disaster&&state.disaster.st===2),imp:()=>true,act:()=>disPurify()});
+function disPurify(){ const D=state.disaster; if(!D||D.st!==2) return; const nat=Object.keys(PASSENGERS).find(id=>aboard(id)&&paxSt(id)==='ok'&&(CR_ABIL[id]||[]).includes('nature')), two=!crCanPay({purify:2});
+ let sc;
+ if(two){ crPay({purify:1}); crPay({purify:1}); sc=[['self','把兩份光一起點燃，壓在界染最重的地方。'],['self','光一圈一圈擴散出去……沉重的空氣，慢慢退了。']]; }
+ else if(nat){ D.by=nat; sc=[['self','一個人淨化不了……'],[nat,(CR_SOL[nat]&&CR_SOL[nat].nature||[,'我來幫你。'])[1]],['self',`${nm(nat)}跑了過來。兩個人的光疊在一起，界染慢慢退了。`]]; const s=state.passengers[nat]; s.records.push({j:state.journeyCount,t:'在列車失控的時候，和你一起淨化了界染最重的地方。'}); s.trust=(s.trust||0)+1; }
+ else { D.by='dragon'; sc=[['self','一個人淨化不了……'],['dragon','我來！'],['self','窗外，曦淵把晨光一口氣灌了進來。界染被壓了下去。']]; }
+ dialogueScript(sc,()=>{ D.st=3; trainTAdd(-25,'界染最重的地方被淨化了。'); const L=CR_SPOT[D.core]||CR_SPOT.observation; state.fixSpots=[{car:D.core,spot:1%L.length,done:0},{car:D.core,spot:2%L.length,done:0}]; save(); render(); hsRefresh(); setTimeout(()=>sense(`（界染退下去了。${CAR_N(D.core)}留下了破損的地方，修好就能恢復。）`),500); }); }
+/* 修好破損的地方之後，失控結束 */
+setInterval(()=>{ try{ const D=state&&state.disaster; if(!RUNNING||!D||D.st!==3) return; if(fixLeft().length) return; D.st=4; state.disaster=null; document.body.classList.remove('cr-disaster'); const T=trainStatus(); T.run='normal'; T.slow=0;
+ crRecord('rescue',['界染最重的地方已淨化','破損已修好']); logJ('列車失控的危機過去了。','find'); save(); render(); dialogueScript([['self','車廂的光，一盞一盞亮了回來。'],['dragon','……撐過去了。你做得很好。']],()=>render()); }catch(e){} },1500);
+/* 失控時的摘要卡（只能看）與提示條、引路 */
+function disSummary(){ const D=state.disaster; const st=D.st;
+ panel(`<div class="eyebrow">緊急狀態</div><h2>列車失控</h2><p class="prep-b">界染失控，列車停了下來。曦淵在外面穩住界壁。</p>
+  <ul class="crs-l"><li class="${st>1?'ok':'find'}">1. 找出界染最重的地方${st>1?`：${CAR_N(D.core)}`:'：在每節車廂「感覺界染的方向」，或問會感知的乘客'}</li>
+  <li class="${st>2?'ok':st===2?'find':''}">2. 淨化那裡：兩份淨化材料，或會照顧植物的乘客一起</li>
+  <li class="${st===3?'find':''}">3. 修好留下來的破損</li></ul>`,'small crsum'); }
+{ const cp=crPanel; crPanel=function(){ if(state.disaster&&state.disaster.st<4) return disSummary(); return cp.apply(this,arguments); }; }
+{ const t3=talk; talk=function(id,next){ const D=state.disaster; if(D&&D.st===1&&(CR_ABIL[id]||[]).includes('sense')&&aboard(id)){ D.st=2; D.found=id; save(); return dialogue(id,['……我感覺到了。',`界染最重的地方，在${CAR_N(D.core)}。`],null,()=>{ render(); hsRefresh(); }); } return t3.apply(this,arguments); }; }
+{ const gt3=goalTargets; goalTargets=function(){ const D=state.disaster; if(D&&D.st===2){ const h=HSDEF.find(x=>x.id==='dis-core'); if(h) return [h]; } return gt3.apply(this,arguments); }; }
+setInterval(()=>{ try{ const D=state&&state.disaster; if(!RUNNING||!D||D.st>=4) return; let el=document.getElementById('crpill'); if(!el){ el=document.createElement('button'); el.id='crpill'; el.type='button'; el.onclick=e=>{ e.stopPropagation(); crPanel(); }; document.body.appendChild(el); }
+ const t=`⚠ 列車失控・${['','找出界染最重的地方','淨化那裡','修好破損'][D.st]}`; if(el.textContent!==t) el.textContent=t; el.classList.add('now'); }catch(e){} },1000);
 </script>
