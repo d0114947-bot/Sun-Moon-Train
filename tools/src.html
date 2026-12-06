@@ -19428,4 +19428,288 @@ body.cr-flick::after{content:'';position:fixed;inset:0;z-index:6;pointer-events:
 .aud-bar{position:relative;height:26px;display:flex;align-items:center}.aud-bar input{position:relative;width:100%;z-index:1;accent-color:#e8c983;background:transparent}
 .aud-rec{position:absolute;top:50%;height:10px;margin-top:-5px;border-radius:6px;background:rgba(159,224,168,.28);border:1px solid rgba(159,224,168,.55)}
 .aud-row small{opacity:.7;font-size:12px}.aud-sw{display:flex;gap:8px;align-items:center;cursor:pointer}`; document.head.appendChild(st); }
+
+/* ================================================================
+   2026-12-07：避免玩膩（7～11）
+   7. 每一站的小變化：再去同一個地方時，偶爾遇到不一樣的天氣或時段（採集、乘客反應、只有那時候找得到的地方都會跟著變）
+   8. 乘客之間的小劇場：熟的乘客在車廂裡自己互動，走過去就看得到（頭上冒出對話），不用點
+   9. 收集的回報：植物、星座、線索、回憶水晶收集到一定數量，給裝飾、音樂盒曲子、乘客之間的新對話
+   10. 每趟的小挑戰：可做可不做，完成給星塵（陪乘客聊天的那種，會凝結成回憶水晶）
+   11. 佈置：紀念品、收藏、種出來的植物、收集回報的裝飾，自己擺進車廂
+   ================================================================ */
+
+/* ---------- 7. 每一站的小變化 ---------- */
+const WX={
+ dawnForest:{
+  rain:{n:'林間細雨',d:'細細的雨落在樹冠上，整座森林都在滴水。',fx:'rain',give:'dew',like:['water','plant'],yes:'下雨了！……葉子都在喝水。我也想去淋一下。',no:'……雨。毛濕了會很重。我在車上等你。',
+   find:{name:'雨後冒出來的蕈圈',at:{x:62,y:70},text:'雨水把落葉沖開，樹根邊冒出一圈小小的發光蕈。蕈圈中間，有一顆被雨洗得很乾淨的種子。',give:[['sd:glowcap',1],['dew',2]]}},
+  mist:{n:'晨霧',d:'霧很濃，三步以外的樹都只剩影子。',fx:'mist',give:'mosslight',like:['night','sense'],yes:'霧好安靜……在霧裡，我反而看得比較清楚。',no:'……看不見前面。你走慢一點，好嗎？',
+   find:{name:'霧裡飄著的小光',at:{x:28,y:58},text:'霧裡有一點一點的光在飄——是光苔的孢子。跟著光走，在一塊石頭底下找到了一大片光苔。',give:[['mosslight',2],['sd:nightcap',1]]}},
+  noon:{n:'正午的森林',d:'很少見的時刻：晨光走到了正上方，森林裡沒有斜斜的光了。',fx:'noon',give:'pollen',like:['fly','plant'],yes:'太陽在正上面！影子都縮到腳底下了。',no:'……好亮。我、我找個樹蔭待著。',
+   find:{name:'正午才打開的花',at:{x:46,y:64},text:'平常只在光最斜的時候開的花，今天在正午也開了。花心裡的花粉，滿到溢出來。',give:[['pollen',3],['sd:goldreed',1]]}}
+ },
+ starIslands:{
+  tide:{n:'星河漲潮',d:'星河漲得好高，浮島比平常更靠近彼此。',fx:'tide',give:'sand',like:['water'],yes:'漲潮了！……水好滿，我可以游到最遠的那座島。',no:'水漲得好高……我站在高一點的地方就好。',
+   find:{name:'漲潮沖上來的貝花',at:{x:70,y:76},text:'潮水把一朵像貝殼一樣的花沖上了岸。花瓣一開一合，裡面躺著一顆種子。',give:[['sd:shellbloom',1],['sand',2]]}},
+  meteor:{n:'流星偶落',d:'天上不時劃過一道流星，落進遠遠的星河裡。',fx:'meteor',give:'stardust',like:['fly','sense'],yes:'又一顆！……我要去接，我一定接得到。',no:'……流星落下來的聲音，好大。',
+   find:{name:'流星落下的地方',at:{x:30,y:66},text:'一顆小流星落在浮島邊上，留下一個還溫溫的小坑。坑底積著一層閃閃的星塵。',give:[['stardust',3],['sd:stardaisy',1]]}},
+  dim:{n:'晶體休眠',d:'浮島上的晶體在休息，光暗了一半，星河顯得更亮。',fx:'dim',give:'sd:veilseed',like:['night','ancient'],yes:'晶體在睡覺……我們小聲一點。',no:'……好暗。可以牽著你的影子嗎？',
+   find:{name:'晶體睡著時的影子',at:{x:80,y:62},text:'晶體暗下來以後，影子裡露出了一株平常被光蓋住的小花。',give:[['sd:inkseed',1],['stardust',1]]}}
+ },
+ reverseRealm:{
+  uprain:{n:'倒流的雨',d:'雨從地面往天上落，一顆一顆慢慢升上去。',fx:'uprain',give:'dew',like:['water','sense'],yes:'雨往上掉！……我想跟著一顆飛上去看看。',no:'……雨從腳底下來，好怪。我有點站不穩。',
+   find:{name:'雨滴升起的泉',at:{x:40,y:72},text:'雨是從一口小泉裡升起的。泉底的水很淺，躺著一顆被往上的水流托著的種子。',give:[['sd:pearlgrain',1],['dew',2]]}},
+  bud:{n:'花苞時刻',d:'整片原野的花正一起縮回花苞，空氣裡滿是往回飄的花粉。',fx:'petal',give:'pollen',like:['plant','fly'],yes:'花都在回家……好安靜，好好看。',no:'……花粉往上飄，鼻子好癢。哈、哈啾。',
+   find:{name:'一起合起來的花海',at:{x:64,y:66},text:'一大片花同時合起來。最後一朵縮成種子的時候，輕輕滾到了你腳邊。',give:[['sd:memnut',1],['pollen',2]]}}
+ },
+ boundlessCorridor:{ echo:{n:'迴聲很響',d:'今天的迴廊特別安靜，一點聲音都會回來好多次。',fx:'haze',like:['sense','ancient'],yes:'……聽。有好多個我們，在走廊的另一頭。',no:'……好多聲音。我、我先不說話了。'} },
+ timeriftSea:{
+  high:{n:'時光大潮',d:'浪比平常高，浪頭裡映著好多年以前的事。',fx:'tide',like:['water','ancient'],yes:'浪裡有我小時候……你看，那是我嗎？',no:'……浪太高了。我不想看見太多以前的事。'},
+  calm:{n:'平靜的海',d:'海很平，像一面鏡子，映著還沒發生的明天。',fx:'calmsea',like:['sense','night'],yes:'海好平……我可以看見明天的自己嗎？',no:'……太安靜了。我有點不習慣。'} }
+};
+function wxNow(){ const c=state&&state.stopCond; if(!c||c.j!==state.journeyCount||c.loc!==state.currentLocation) return null; const W=(WX[c.loc]||{})[c.id]; return W?Object.assign({id:c.id},W):null; }
+function wxRoll(dest,seen){ state.stopCond=null; if(!seen||!WX[dest]||(typeof proQuiet==='function'&&proQuiet())) return null; const ids=Object.keys(WX[dest]), R=seeded((state.journeyCount||0)*977+dest.length*131);
+ if(R()>.5) return null; const last=(state.wxLast||{})[dest]; let id=ids[Math.floor(R()*ids.length)]; if(id===last&&ids.length>1) id=ids[(ids.indexOf(id)+1)%ids.length];
+ state.stopCond={j:state.journeyCount,loc:dest,id}; state.wxLast=state.wxLast||{}; state.wxLast[dest]=id; state.wxSeen=state.wxSeen||{}; const k=dest+':'+id, first=!state.wxSeen[k]; state.wxSeen[k]=(state.wxSeen[k]||0)+1;
+ logJ(`${LOCATIONS[dest].name}・${WX[dest][id].n}。${first?'第一次遇到這樣的'+LOCATIONS[dest].name+'。':''}`,'find'); return id; }
+function wxReact(){ const W=wxNow(); if(!W) return; const ids=Object.keys(PASSENGERS).filter(id=>aboard(id)&&!(state.passengers[id]||{}).left); if(!ids.length){ sense(W.d); return; }
+ const R=seeded((state.journeyCount||0)*53+W.id.length), yes=ids.filter(id=>W.like.includes(skillOf(id))), no=ids.filter(id=>!W.like.includes(skillOf(id)));
+ const a=yes.length?yes[Math.floor(R()*yes.length)]:null, b=no.length&&R()<.6?no[Math.floor(R()*no.length)]:null;
+ const L=[['self',`${W.n}。${W.d}`]]; if(a) L.push([a,W.yes]); if(b) L.push([b,W.no]); if(W.find&&!(state.wxFound||{})[state.currentLocation+':'+W.id]) L.push(['self','這樣的天氣，外面說不定有平常看不到的東西。']);
+ if(a){ const s=state.passengers[a]; s.records=s.records||[]; if(!s.records.some(r=>r.t&&r.t.includes(W.n))) s.records.push({j:state.journeyCount,t:`在${LOCATIONS[state.currentLocation].name}遇到了${W.n}，很開心。`}); }
+ dialogueScript(L,()=>render()); }
+{ const va=voyageArrive; voyageArrive=function(){ const v=state.voyage, dest=v&&v.to, seen=!!dest&&state.visitedLocations.includes(dest); const r=va.apply(this,arguments);
+  try{ if(dest&&wxRoll(dest,seen)){ save(); let n=0; const go=()=>{ if(!RUNNING||state.currentPhase==='voyage') return; if(++n>20) return; if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing),#layer .board')||state.crisis&&!state.crisis.done) return setTimeout(go,3000); wxReact(); }; setTimeout(go,16000); } }catch(e){ console.error(e); } return r; }; }
+/* 採集：第一個採集點換成這種天氣才多的東西 */
+{ const fn0=forageNow; forageNow=function(){ const f=fn0.apply(this,arguments); try{ const W=wxNow(); if(f&&W&&W.give&&!f.wx&&!f.n){ const sp=f.spots.find(s=>!s.taken&&!s.re); if(sp){ sp.m=W.give; sp.wx=1; f.wx=1; save(); } } }catch(e){} return f; }; }
+/* 只有這種天氣才找得到的地方（每個地方的每種天氣一次） */
+HSDEF.push({id:'out-wx',get scene(){ const W=wxNow(); return W&&W.find?'out:'+state.currentLocation:'-'; },get name(){ const W=wxNow(); return W&&W.find?W.find.name:''; },get at(){ const W=wxNow(); return W&&W.find?W.find.at:{x:-50,y:-50}; },layer:2,track:false,imp:()=>true,
+ show:()=>{ const W=wxNow(); return !!(W&&W.find&&state.currentPhase==='outside'&&!(state.wxFound||{})[state.currentLocation+':'+W.id]); },
+ act:()=>{ const W=wxNow(); if(!W||!W.find) return; const k=state.currentLocation+':'+W.id; state.wxFound=state.wxFound||{}; if(state.wxFound[k]) return; state.wxFound[k]=state.journeyCount;
+  const got=W.find.give.map(giveOne); logJ(`${W.n}的${LOCATIONS[state.currentLocation].name}：找到了「${W.find.name}」。`,'find'); save(); SFX.chime();
+  panel(`<div class="eyebrow">${W.n}</div><h2>${W.find.name}</h2><p>${W.find.text}</p><p class="pur-done">取得：${got.join('、')}。</p><p class="wx-note">只有${W.n}的時候才找得到。</p>`,'care hidov'); render(); }});
+/* 外景的天氣效果（2D、3D 都疊在畫面上） */
+setInterval(()=>{ try{ let el=document.getElementById('wxfx'); if(!el){ el=document.createElement('div'); el.id='wxfx'; el.setAttribute('aria-hidden','true'); document.body.appendChild(el); }
+ const W=RUNNING&&state&&state.currentPhase==='outside'?wxNow():null, fx=W?W.fx:''; if(el.dataset.fx!==fx){ el.dataset.fx=fx; el.className=fx?'on fx-'+fx:''; } }catch(e){} },700);
+{ const rh=renderHUD; renderHUD=function(){ const r=rh.apply(this,arguments); try{ const W=wxNow(), m=document.querySelector('#hud .loc .realm'); if(W&&m&&state.currentPhase!=='voyage'&&!m.querySelector('.wxtag')) m.insertAdjacentHTML('beforeend',`<span class="wxtag">・${W.n}</span>`); }catch(e){} return r; }; }
+
+/* ---------- 8. 乘客之間的小劇場 ---------- */
+/* r：a／b＝兩位乘客，n＝旁白。need(a,b,ctx)：適合的時候才演 */
+const SKITS=[
+ {k:'chess',n:'下棋',L:[['a','……換你了。'],['b','等一下。我在想。'],['a','你已經想了一整站了。'],['b','這一步很重要。……好，這裡。'],['a','啊。']]},
+ {k:'sing',n:'合唱',need:(a,b,c)=>c.moon||c.voy,L:[['a','♪ 啦——啦啦——'],['b','……這首我聽過。'],['b','♪ 啦——啦啦——'],['a','你怎麼會唱？'],['b','不知道。好像本來就會。']]},
+ {k:'seat',n:'吵架',need:(a,b,c)=>c.tone==='clash'||c.tone==='rival',L:[['a','那個位置是我先坐的。'],['b','上一站是你。這一站輪到我。'],['a','……哪有這種規定。'],['b','現在有了。'],['a','……那下一站換我。']]},
+ {k:'race',n:'比賽',need:(a,b,c)=>c.tone==='rival'||(skillOf(a)==='fly'&&skillOf(b)==='fly'),L:[['a','比賽。從這頭到那頭。'],['b','上次是你贏。'],['a','所以這次你要認真。'],['b','……我上次也很認真。']]},
+ {k:'gift',n:'分東西',need:(a,b,c)=>c.tone==='care'||c.tone==='rely'||c.lv>=2,L:[['a','這個給你。'],['b','這是什麼？'],['a','上一站撿的。……我覺得你會喜歡。'],['b','……謝謝。我會收好。']]},
+ {k:'nap',n:'睡著了',need:(a,b,c)=>c.tone==='care'||c.tone==='rely'||c.voy,L:[['n','（{A}靠著{B}，睡著了。）'],['b','……噓。'],['b','讓牠睡一下。這趟路很長。']]},
+ {k:'home',n:'聊家鄉',L:[['a','我家那邊，現在應該是……'],['b','是什麼？'],['a','……我也不確定了。好久了。'],['b','那等你回去，再告訴我。']]},
+ {k:'word',n:'教說話',L:[['a','在我家，「謝謝」是這樣說的——'],['n','（{A}說了一個很長、很好聽的詞。）'],['b','……再說一次？'],['b','……好難。'],['a','慢慢來。我們還有很多站。']]},
+ {k:'star',n:'數星星',need:(a,b,c)=>c.car==='observatory'||c.car==='observation',L:[['a','那顆星，一直跟著我們。'],['b','是同一顆嗎？'],['a','是。我數過了。'],['b','……你很閒。'],['a','是在等。']]},
+ {k:'plant',n:'看植物',need:(a,b,c)=>c.car==='nature',L:[['a','它昨天比較矮。'],['b','你每天都在量嗎？'],['a','嗯。……它長得比我快。'],['b','那你也要多喝水。']]},
+ {k:'out',n:'看窗外',need:(a,b,c)=>!c.voy&&c.sun,L:[['a','外面好亮。'],['b','要不要一起下去走走？'],['a','……你先去。我在窗邊看你。']]},
+ {k:'worry',n:'擔心',need:(a,b,c)=>c.taint>=50,L:[['a','……你有沒有覺得，最近車上有點悶？'],['b','嗯。精靈也好像很累。'],['a','那我們小聲一點。'],['b','好。']]},
+ {k:'deco',n:'看擺設',need:(a,b,c)=>!!c.deco,L:[['a','{D}……是誰放在這裡的？'],['b','是精靈。'],['a','……放得真好。'],['b','嗯。這裡越來越像家了。']]},
+ {k:'legend',n:'渡守的傳說',need:()=>!!(state.miles&&state.miles.k12),L:[['a','你聽說過嗎？以前的渡守……'],['b','列車上的那一位？'],['a','聽說祂每到一站，都會在值勤室寫點什麼。'],['b','寫什麼？'],['a','……寫給下一個人的話。'],['b','那下一個人，就是我們的精靈吧。']]},
+ {k:'tune',n:'聽音樂盒',need:()=>(state.tunes||[]).length>0,L:[['n','（不知道從哪裡，傳來一小段音樂盒的聲音。）'],['a','……是精靈的音樂盒。'],['b','我記得這首。'],['a','我也是。……明明是第一次聽。']]}
+];
+const SKIT={on:false,last:0,id:0};
+const skitFamiliar=(a,b)=>{ const r=relOf(a,b), sa=state.passengers[a]||{}, sb=state.passengers[b]||{}; return r.lv>=1||((sa.talks||0)>=2&&(sb.talks||0)>=2); };
+function skitEl(id){ return [...document.querySelectorAll(`#scene [data-hs="hab-p-${id}"],#scene [data-hs="rm-p-${id}"],#scene [data-hs="ot-p-${id}"]`)].find(e=>{ const r=e.getBoundingClientRect(); return r.width>4&&r.bottom>40&&r.top<innerHeight-40&&r.left<innerWidth-20&&r.right>20; })||null; }
+function skitDeco(){ const sc=HS_SCENE(), D=state.deco||{}; const s=DECO_SLOTS[sc]; if(!s) return null; const k=s.map((x,i)=>D[sc+':'+i]).find(Boolean); return k?decoName(k):null; }
+function skitPick(){ const sc=HS_SCENE(), ids=Object.keys(PASSENGERS).filter(id=>aboard(id)&&skitEl(id)), pairs=[];
+ for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++) if(skitFamiliar(ids[i],ids[j])) pairs.push([ids[i],ids[j]]);
+ if(!pairs.length) return null; state.skitDone=state.skitDone||{}; const stop=state.journeyCount+(state.currentPhase==='voyage'?'v':'d');
+ const fresh=pairs.filter(([a,b])=>state.skitDone[relKey(a,b)]!==stop); if(!fresh.length) return null; let [a,b]=fresh[Math.floor(Math.random()*fresh.length)]; if(Math.random()<.5) [a,b]=[b,a];
+ const r=relOf(a,b), ctx={tone:r.tone,lv:r.lv,car:state.currentCarriage,voy:state.currentPhase==='voyage',moon:!!state.trainMoon,sun:realmKey(state.currentLocation)==='sun',taint:TAINT.val(),deco:skitDeco()};
+ const seen=(r.skits||[]), ok=SKITS.filter(S=>!S.need||S.need(a,b,ctx)); if(!ok.length) return null;
+ const pri=ok.filter(S=>(S.k==='legend'||S.k==='deco'||S.k==='tune')&&!seen.includes(S.k)), unseen=ok.filter(S=>!seen.includes(S.k)), pool=pri.length?pri:unseen.length&&Math.random()<.7?unseen:ok;
+ return {a,b,S:pool[Math.floor(Math.random()*pool.length)],ctx,stop}; }
+function skitBubble(els,txt,narr){ const b=document.createElement('div'); b.className='skitb'+(narr?' narr':''); b.textContent=txt; document.body.appendChild(b);
+ const R=els.map(e=>e.getBoundingClientRect()), x=R.reduce((s,r)=>s+r.left+r.width/2,0)/R.length, y=Math.min(...R.map(r=>r.top+r.height*.12));
+ const w=b.offsetWidth, h=b.offsetHeight; b.style.left=Math.max(8,Math.min(innerWidth-w-8,x-w/2))+'px'; b.style.top=Math.max(100,y-h-6)+'px'; requestAnimationFrame(()=>b.classList.add('on')); return b; }
+function skitRun(P){ const {a,b,S}=P, id=++SKIT.id, car=HS_SCENE(), nmA=PASSENGERS[a].name, nmB=PASSENGERS[b].name; SKIT.on=true; SKIT.last=Date.now(); let i=0, cur=null;
+ const stop=()=>{ if(cur){ const c=cur; c.classList.remove('on'); setTimeout(()=>c.remove(),400); cur=null; } SKIT.on=false; };
+ const fill=t=>t.replace(/\{A\}/g,nmA).replace(/\{B\}/g,nmB).replace(/\{D\}/g,P.ctx.deco||'');
+ const step=()=>{ if(SKIT.id!==id) return; if(cur){ const c=cur; c.classList.remove('on'); setTimeout(()=>c.remove(),400); cur=null; }
+  if(i>=S.L.length||HS_SCENE()!==car||document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing)')) return finish(i>=S.L.length);
+  const [w,t0]=S.L[i++], t=fill(t0), ea=skitEl(a), eb=skitEl(b); if(!ea||!eb) return finish(false);
+  cur=skitBubble(w==='n'?[ea,eb]:[w==='a'?ea:eb],t,w==='n'); try{ BL.push(w==='n'?'':w==='a'?a:b,t); }catch(e){}
+  if(w!=='n') try{ SFX.tone(w==='a'?988:880,0,.12,'sine',.008); }catch(e){}
+  setTimeout(step,2200+t.length*120); };
+ const finish=full=>{ stop(); if(!full) return; const r=relOf(a,b); r.skits=r.skits||[]; const first=!r.skits.includes(S.k); if(first) r.skits.push(S.k);
+  state.skitDone=state.skitDone||{}; state.skitDone[relKey(a,b)]=P.stop; if(S.k!=='seat'&&S.k!=='race') relAdd(a,b,1); if(first) logRel(a,b,'skit',`${nmA}和${nmB}在${CAR_N(state.currentCarriage)}${S.n}。`); save(); };
+ step(); }
+setInterval(()=>{ try{ if(!RUNNING||!state||SKIT.on||document.hidden) return; if(state.currentPhase==='outside'||state.gRoom||(state.crisis&&!state.crisis.done)) return;
+ if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing),#layer .board')||document.body.classList.contains('deco-on')) return; if(Date.now()-SKIT.last<60000) return; if(Math.random()>.4) return;
+ const P=skitPick(); if(P) skitRun(P); }catch(e){ console.error(e); } },5000);
+
+/* ---------- 9. 收集的回報 ---------- */
+const MILES=[
+ {id:'p3',k:'plant',n:3,title:'溫室開始熱鬧了',text:'種出了三種植物。溫室的藤蔓上，自己結出了一圈小小的花。',deco:'d_garland'},
+ {id:'p8',k:'plant',n:8,title:'溫室的早晨',text:'種出了八種植物。每天早上，葉子上的露水滴下來的聲音，排成了一段旋律。',tune:'greenhouse'},
+ {id:'c3',k:'const',n:3,title:'掛在車廂裡的星座',text:'認出了三個星座。星座盤把第一個認出的星座，印成了一串會發光的吊飾。',deco:'d_const'},
+ {id:'c7',k:'const',n:7,title:'星河搖籃',text:'認出了七個星座。星座盤轉動的時候，發出了一段很輕的曲子。',tune:'starcradle'},
+ {id:'k6',k:'clue',n:6,title:'圓環的掛飾',text:'解讀了六條守護者的線索。光苔沿著線索裡的圓環，長成了一個可以掛起來的光環。',deco:'d_ring'},
+ {id:'k12',k:'clue',n:12,title:'乘客之間的傳說',text:'解讀了十二條線索。乘客們好像也聽說了一些以前的渡守的事——在車廂裡，偶爾會聽到牠們聊起來。',skit:'legend'},
+ {id:'m6',k:'mem',n:6,title:'大家都在',text:'凝結了六顆回憶水晶。水晶互相碰到的時候，會響起一段曲子。',tune:'together'}
+];
+const MILE_K={plant:['種出的植物',()=>(state.grown||[]).length],const:['認出的星座',()=>new Set(state.consts||[]).size],clue:['守護者線索',()=>(state.clues||[]).length],mem:['回憶水晶',()=>(state.sharedMem||[]).length]};
+const TUNES={
+ ferry:{n:'渡守的歌',N:null},
+ greenhouse:{n:'溫室的早晨',b:.42,N:[[79,1],[81,.5],[83,.5],[86,1],[83,1],[81,1],[79,1],[76,2],[78,1],[79,1],[81,1],[83,2],[81,1],[79,3]]},
+ starcradle:{n:'星河搖籃',b:.55,N:[[69,1],[76,1],[74,1],[72,1],[71,2],[69,1],[67,1],[69,3],[72,1],[71,1],[69,1],[76,2],[74,1],[72,3]]},
+ together:{n:'大家都在',b:.45,N:[[74,1],[74,.5],[76,.5],[78,1],[81,1],[79,1],[78,1],[76,2],[78,1],[79,1],[81,1],[83,1],[81,1],[78,1],[74,3]]}};
+function tunePlay(k){ if(k==='ferry') return ferrySong(false,.05); const T=TUNES[k]; if(!T||!T.N) return 0; const d=playNotes(T.N,T.b,.05,2); bgmDuck(d+1); return d; }
+function mileGive(M){ state.miles=state.miles||{}; if(state.miles[M.id]) return false; state.miles[M.id]=state.journeyCount; if(M.deco){ state.decoOwn=state.decoOwn||[]; if(!state.decoOwn.includes(M.deco)) state.decoOwn.push(M.deco); }
+ if(M.tune){ state.tunes=state.tunes||[]; if(!state.tunes.includes(M.tune)) state.tunes.push(M.tune); } logJ(`收集的回報：${M.title}。`,'find'); save(); return true; }
+function mileShow(M){ const rw=M.deco?`裝飾「${DECO_DEF[M.deco].n}」・可以擺進車廂`:M.tune?`音樂盒曲子「${TUNES[M.tune].n}」・在聲音設定裡可以播`:'乘客之間的新對話';
+ const ov=panel(`<div class="eyebrow">收集的回報</div><h2>${M.title}</h2>${M.deco?`<figure class="mile-pic"><img src="${decoImg('d:'+M.deco)}" alt=""></figure>`:''}<p>${M.text}</p><p class="pur-done">得到：${rw}</p><div class="zask">${M.deco?'<button class="btn" data-mile="deco">現在去擺</button>':''}${M.tune?'<button class="btn" data-mile="tune">聽聽看</button>':''}<button class="btn ghost" data-mile="ok">好</button></div>`,'small mileov');
+ try{ sting('memory'); }catch(e){}
+ ov.querySelectorAll('[data-mile]').forEach(b=>b.onclick=()=>{ const k=b.dataset.mile; if(k==='tune'){ tunePlay(M.tune); return; } closeOv(ov); if(k==='deco') setTimeout(()=>decoMode(true),300); }); }
+setInterval(()=>{ try{ if(!RUNNING||!state) return; if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing),#layer .board')||(state.crisis&&!state.crisis.done)) return;
+ const M=MILES.find(M=>!(state.miles||{})[M.id]&&MILE_K[M.k][1]()>=M.n); if(!M) return; if(mileGive(M)) mileShow(M); }catch(e){ console.error(e); } },4000);
+/* 聲音設定裡的音樂盒 */
+{ const ap=audioPanel; audioPanel=function(){ const r=ap.apply(this,arguments); try{ const ov=[...document.querySelectorAll('#layer .ov.audov')].pop(); if(!ov) return r; const L=['ferry'].concat(state&&state.tunes||[]);
+  const nxt=MILES.filter(M=>M.tune&&!(state.miles||{})[M.id]).map(M=>`${MILE_K[M.k][0]} ${MILE_K[M.k][1]()}／${M.n}`);
+  ov.querySelector('.panel').insertAdjacentHTML('beforeend',`<div class="aud-box"><b>音樂盒</b><div class="aud-tunes">${L.map(k=>`<button class="btn ghost" data-tune="${k}">♪ ${TUNES[k].n}</button>`).join('')}</div>${nxt.length?`<small>下一首：${nxt[0]}</small>`:''}</div>`);
+  ov.querySelectorAll('[data-tune]').forEach(b=>b.onclick=()=>tunePlay(b.dataset.tune)); }catch(e){ console.error(e); } return r; }; }
+
+/* ---------- 10. 每趟的小挑戰 ---------- */
+const VCH={
+ calm:{ok:()=>true,t:c=>`這趟的界染不超過 ${c.lim}`,p:c=>`現在 ${Math.round(TAINT.val())}`,end:1,give:[['stardust',2]]},
+ chat:{ok:()=>Object.keys(PASSENGERS).filter(aboard).length>=3,t:()=>'陪三位乘客聊天',p:c=>`${(c.ids||[]).length}／3`,give:[['stardust',1]]},
+ walk:{ok:()=>true,t:()=>'每一節車廂都去看看',p:c=>`${(c.cars||[]).length}／${TRAIN.length}`,give:[['stardust',2]]},
+ sky:{ok:v=>!!(v.sky&&SKY[v.sky.type]),t:()=>'到展望台看這趟的星象',p:()=>'',give:[['stardust',3]]},
+ lure:{ok:()=>!!HSDEF.find(h=>h.id==='ot-lamp'&&(!h.show||h.show())),t:()=>'打開展望台的星光，引來迷路的小光',p:()=>'',give:[['stardust',2],['mosslight',1]]}
+};
+function vchNew(v){ if(!v||v.ch||(state.journeyCount||0)<2||(typeof proQuiet==='function'&&proQuiet())) return; const ids=Object.keys(VCH).filter(k=>VCH[k].ok(v)&&k!==state.vchLast); if(!ids.length) return;
+ const k=ids[(state.journeyCount*7+ids.length)%ids.length]; state.vchLast=k; v.ch={k,ids:[],cars:[state.currentCarriage]}; if(k==='calm'){ const t=Math.round(TAINT.val()); v.ch.lim=t<=26?30:Math.min(95,Math.ceil((t+4)/5)*5); } save(); }
+function vchDone(ok){ const v=state.voyage, c=v&&v.ch; if(!c||c.done||c.off) return; c.done=ok?1:-1; if(!ok){ save(); return; } const C=VCH[c.k], got=C.give.map(giveOne);
+ state.vchWin=(state.vchWin||0)+1; logJ(`這趟的小挑戰：${C.t(c)}——完成了。`,'find');
+ if(c.k==='chat'&&c.ids.length>=3) shareMem('vch_'+state.journeyCount,'一起聊天的那一趟',c.ids.slice(0,3),`往${LOCATIONS[v.to].name}的路上，我陪${c.ids.slice(0,3).map(id=>PASSENGERS[id].name).join('、')}聊了好久。`);
+ save(); toast(`✦ 小挑戰完成：${got.join('、')}`); try{ trkRender(true); }catch(e){} }
+function vchCheck(){ const v=state.voyage, c=v&&v.ch; if(!c||c.done||c.off||state.currentPhase!=='voyage') return;
+ if(c.k==='calm'&&TAINT.val()>c.lim){ c.done=-1; save(); try{ trkRender(true); }catch(e){} return; }
+ if(c.k==='chat'&&c.ids.length>=3) return vchDone(true);
+ if(c.k==='walk'&&TRAIN.every(x=>c.cars.includes(x))) return vchDone(true);
+ if(c.k==='sky'&&v.sky&&v.sky.watched) return vchDone(true);
+ if(c.k==='lure'&&v.lureMsg) return vchDone(true); }
+{ const sd=startDeparture; startDeparture=function(){ const r=sd.apply(this,arguments); try{ vchNew(state.voyage); trkRender(true); }catch(e){ console.error(e); } return r; }; }
+{ const va2=voyageArrive; voyageArrive=function(){ try{ const v=state.voyage, c=v&&v.ch; if(c&&!c.done&&!c.off&&c.k==='calm') vchDone(TAINT.val()<=c.lim); }catch(e){} return va2.apply(this,arguments); }; }
+{ const t3=talk; talk=function(id){ try{ const c=state.voyage&&state.voyage.ch; if(c&&state.currentPhase==='voyage'&&!c.ids.includes(id)){ c.ids.push(id); save(); vchCheck(); } }catch(e){} return t3.apply(this,arguments); }; }
+{ const d3=deckTalk; deckTalk=function(id){ try{ const c=state.voyage&&state.voyage.ch; if(c&&state.currentPhase==='voyage'&&!c.ids.includes(id)){ c.ids.push(id); save(); vchCheck(); } }catch(e){} return d3.apply(this,arguments); }; }
+{ const r3=roamTalk; roamTalk=function(id){ try{ const c=state.voyage&&state.voyage.ch; if(c&&state.currentPhase==='voyage'&&!c.ids.includes(id)){ c.ids.push(id); save(); vchCheck(); } }catch(e){} return r3.apply(this,arguments); }; }
+setInterval(()=>{ try{ if(!RUNNING||!state||state.currentPhase!=='voyage') return; const c=state.voyage&&state.voyage.ch; if(!c) return; if(!c.cars.includes(state.currentCarriage)){ c.cars.push(state.currentCarriage); save(); try{ trkRender(true); }catch(e){} } vchCheck(); }catch(e){} },1000);
+{ const tr2=trkRender; trkRender=function(force){ const r=tr2.apply(this,arguments); try{ const el=document.getElementById('trk'); if(!el||!state) return r; el.querySelectorAll('.tk-ch').forEach(x=>x.remove());
+  const v=state.voyage, c=v&&v.ch; if(state.currentPhase!=='voyage'||!c||c.off) return r; const C=VCH[c.k]; if(!el.querySelector('h4')) el.insertAdjacentHTML('afterbegin','<h4>追蹤中</h4>');
+  const st=c.done===1?'完成了':c.done===-1?'這趟沒有達成・下一趟再試試':`可做可不做${C.p(c)?'・'+C.p(c):''}`;
+  el.insertAdjacentHTML('beforeend',`<div class="tk tk-ch ${c.done===1?'ok':c.done===-1?'miss':''}" style="--c:#8fd0ff"><i>${c.done===1?'✓':'☆'}</i><div>${C.t(c)}<small>這趟的小挑戰・${st}</small></div>${c.done?'':'<b data-chx title="不做這個" role="button" aria-label="不做這個">✕</b>'}</div>`);
+  const x=el.querySelector('[data-chx]'); if(x) x.onclick=e=>{ e.stopPropagation(); c.off=1; save(); trkRender(true); }; }catch(e){ console.error(e); } return r; }; }
+
+/* ---------- 11. 佈置 ---------- */
+const DECO_SLOTS={   /* hang：掛在上面，只能掛「特別的裝飾」；其他放在地上或桌上 */
+ habitat:[{x:42,y:86},{x:74,y:88},{x:12,y:88},{x:30,y:26,hang:1}],
+ nature:[{x:88,y:54},{x:40,y:86},{x:64,y:60},{x:42,y:24,hang:1}],
+ memory:[{x:50,y:86},{x:76,y:66},{x:14,y:48},{x:22,y:34,hang:1}],
+ observation:[{x:88,y:62},{x:14,y:88},{x:84,y:88},{x:34,y:26,hang:1}],
+ observatory:[{x:28,y:80},{x:72,y:80},{x:50,y:66},{x:50,y:34,hang:1}],
+ guard:[{x:72,y:82},{x:11,y:44},{x:86,y:68},{x:60,y:20,hang:1}]};
+const DECO_CAR={habitat:'棲息車廂',nature:'溫室',memory:'典藏車廂',observation:'觀測車廂',observatory:'展望台',guard:'值勤室'};
+const svgUri=s=>'data:image/svg+xml;utf8,'+encodeURIComponent(s);
+const DECO_DEF={
+ d_garland:{n:'小花藤環',desc:'溫室的藤蔓自己結出的花環。花的顏色，是你種出來的那些植物。',ar:'220/90',h:11,svg:()=>{ const C=(state.grown||[]).map(p=>PLANTS[p]&&PLANTS[p].color).filter(Boolean); const col=i=>C.length?C[i%C.length]:['#ffd8f0','#bfe6ff','#ffe7a8'][i%3];
+  let s=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 90'><defs><filter id='g'><feGaussianBlur stdDeviation='2.2'/></filter></defs><path d='M6 14 Q110 96 214 14' fill='none' stroke='#5f8f5a' stroke-width='3' stroke-linecap='round'/>`;
+  for(let i=0;i<9;i++){ const t=(i+.5)/9, x=6+208*t, y=14+82*2*t*(1-t)*1.0; s+=`<ellipse cx='${x-7}' cy='${y-3}' rx='7' ry='3.2' fill='#7fb36f' transform='rotate(-30 ${x-7} ${y-3})'/><ellipse cx='${x+7}' cy='${y-2}' rx='6' ry='3' fill='#6ea463' transform='rotate(25 ${x+7} ${y-2})'/>`;
+   if(i%2===0) s+=`<circle cx='${x}' cy='${y+4}' r='8' fill='${col(i/2)}' opacity='.55' filter='url(#g)'/><g fill='${col(i/2)}'>${[0,72,144,216,288].map(a=>`<ellipse cx='${x}' cy='${y+4-4.2}' rx='2.6' ry='4.2' transform='rotate(${a} ${x} ${y+4})'/>`).join('')}</g><circle cx='${x}' cy='${y+4}' r='1.8' fill='#fff8d8'/>`; }
+  return s+'</svg>'; }},
+ d_const:{n:'星座吊飾',desc:'星座盤把你第一個認出的星座，印成了一串會發光的吊飾。',ar:'200/150',h:17,svg:()=>{ const id=(state.consts||[])[0], c=CONSTS.find(x=>x.id===id)||CONSTS[0]; const xs=c.S.map(p=>p[0]), ys=c.S.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys), k=Math.min(170/(x1-x0||1),110/(y1-y0||1));
+  const P=c.S.map(([x,y])=>[15+(x-x0)*k+(170-(x1-x0)*k)/2,30+(y-y0)*k]);
+  return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'><defs><filter id='g'><feGaussianBlur stdDeviation='3'/></filter></defs>${P.map(([x,y])=>`<line x1='${x}' y1='0' x2='${x}' y2='${y}' stroke='#e8d9a8' stroke-width='.6' opacity='.45'/>`).join('')}<g stroke='#cfe0ff' stroke-width='1.6' opacity='.85'>${c.E.map(([a,b])=>`<line x1='${P[a][0]}' y1='${P[a][1]}' x2='${P[b][0]}' y2='${P[b][1]}'/>`).join('')}</g>${P.map(([x,y])=>`<circle cx='${x}' cy='${y}' r='7' fill='#bcd4ff' opacity='.6' filter='url(#g)'/><circle cx='${x}' cy='${y}' r='3' fill='#fffbe8'/>`).join('')}</svg>`; }},
+ d_ring:{n:'圓環光飾',desc:'光苔沿著守護者線索裡的圓環長成的光環。跟列車門框上的圓環，是同一種形狀。',ar:'120/150',h:15,svg:()=>`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 150'><defs><filter id='g'><feGaussianBlur stdDeviation='3.5'/></filter></defs><line x1='60' y1='0' x2='60' y2='22' stroke='#e8d9a8' stroke-width='1.2'/><g fill='none'><circle cx='60' cy='80' r='50' stroke='#d8ffb0' stroke-width='7' opacity='.45' filter='url(#g)'/><circle cx='60' cy='80' r='50' stroke='#f3dca0' stroke-width='2.4'/><circle cx='60' cy='80' r='36' stroke='#e6f6c8' stroke-width='1.6' opacity='.9'/><circle cx='60' cy='80' r='22' stroke='#f3dca0' stroke-width='1.4' stroke-dasharray='4 5'/></g><circle cx='60' cy='80' r='5' fill='#fffbe8'/></svg>`}
+};
+const decoName=k=>{ const [t,id]=[k.slice(0,1),k.slice(2)]; return t==='c'?(COLLECTIBLES[id]||{}).name||id:t==='p'?(PLANTS[id]||{}).name||id:(DECO_DEF[id]||{}).n||id; };
+const decoImg=k=>{ const [t,id]=[k.slice(0,1),k.slice(2)]; return t==='c'?itemImg(id):t==='p'?PLANT_IMG[id]:DECO_DEF[id]?svgUri(DECO_DEF[id].svg()):''; };
+const decoDesc=k=>{ const [t,id]=[k.slice(0,1),k.slice(2)]; return t==='c'?(COLLECTIBLES[id]||{}).desc||'':t==='p'?(PLANTS[id]||{}).desc||'':(DECO_DEF[id]||{}).desc||''; };
+const decoAr=k=>{ const [t,id]=[k.slice(0,1),k.slice(2)]; return t==='d'?DECO_DEF[id].ar:t==='p'?'279/420':'275/380'; };
+const decoH=k=>{ const [t,id]=[k.slice(0,1),k.slice(2)]; return t==='d'?DECO_DEF[id].h:t==='p'?17:12; };
+function decoOwned(){ const L=[]; (state.collectibles||[]).forEach(id=>{ if(ITEM_IMG[id]&&!MATS[id]&&COLLECTIBLES[id]) L.push('c:'+id); }); (state.grown||[]).forEach(p=>{ if(PLANT_IMG[p]) L.push('p:'+p); }); (state.decoOwn||[]).forEach(d=>{ if(DECO_DEF[d]) L.push('d:'+d); }); return L; }
+const DECO={on:false};
+function decoMode(on){ DECO.on=!!on; document.body.classList.toggle('deco-on',DECO.on); let bar=document.getElementById('decobar');
+ if(DECO.on){ if(!bar){ bar=document.createElement('div'); bar.id='decobar'; document.body.appendChild(bar); } bar.innerHTML=`<span>佈置中・點虛線圈擺東西，點擺好的東西可以換掉或收起來。換到其他車廂也可以擺。</span><button class="btn" data-decodone>完成</button>`; bar.querySelector('[data-decodone]').onclick=()=>decoMode(false);
+  if(!DECO_SLOTS[HS_SCENE()]) sense('（這裡沒有可以擺東西的地方。到棲息、溫室、典藏、觀測車廂，或展望台、值勤室看看。）'); }
+ else if(bar) bar.remove(); render(); }
+function decoPick(slot){ const SL=DECO_SLOTS[slot.split(':')[0]][+slot.split(':')[1]], own=decoOwned().filter(k=>SL.hang?k[0]==='d':k[0]!=='d'), D=state.deco||{}, cur=D[slot], where=k=>{ const s=Object.keys(D).find(x=>D[x]===k); return s?DECO_CAR[s.split(':')[0]]:''; };
+ const grp=(t,lbl)=>{ const L=own.filter(k=>k[0]===t); return L.length?`<h4 class="dk-h">${lbl}</h4><div class="dk-grid">${L.map(k=>`<button class="dk-it ${k===cur?'cur':''}" data-dk="${k}"><span class="dk-im"><img src="${decoImg(k)}" alt=""></span><b>${esc(decoName(k))}</b>${where(k)&&k!==cur?`<small>在${where(k)}</small>`:''}</button>`).join('')}</div>`:''; };
+ const nxt=MILES.filter(M=>M.deco&&!(state.miles||{})[M.id]).map(M=>`<p class="dk-next">✧ ${MILE_K[M.k][0]} ${MILE_K[M.k][1]()}／${M.n}：得到「${DECO_DEF[M.deco].n}」</p>`).join('');
+ const ov=panel(`<div class="eyebrow">佈置・${DECO_CAR[slot.split(':')[0]]}</div><h2>要擺什麼？</h2>${SL.hang?'<p class="dk-sub">這裡可以掛東西。</p>':''}${own.length?grp('d','特別的裝飾')+grp('c','紀念品與收藏')+grp('p','種出來的植物'):SL.hang?'<p>還沒有可以掛的東西。收集植物、星座、線索到一定數量，會得到可以掛起來的裝飾。</p>':'<p>還沒有可以擺的東西。乘客給的紀念品、種出來的植物，都可以擺進車廂。</p>'}${nxt}<div class="zask">${cur?'<button class="btn ghost" data-dk="">收起來</button>':''}</div>`,'decoov');
+ ov.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{ const k=b.dataset.dk; state.deco=state.deco||{}; Object.keys(state.deco).forEach(s=>{ if(state.deco[s]===k) delete state.deco[s]; }); if(k) state.deco[slot]=k; else delete state.deco[slot];
+  save(); closeOv(ov); SFX.tone(1175,0,.3,'triangle',.02); setTimeout(()=>{ render(); if(k) decoReact(k,slot); },300); }); }
+/* 把乘客給的紀念品擺出來：牠看到會說一句（每件一次） */
+function decoReact(k,slot){ const id=k.startsWith('c:keep_')?k.slice(7):null; if(!id||!PASSENGERS[id]||!aboard(id)) return; state.decoSeen=state.decoSeen||{}; if(state.decoSeen[k]) return; state.decoSeen[k]=state.journeyCount;
+ const s=state.passengers[id]; s.trust=(s.trust||0)+1; s.records=s.records||[]; s.records.push({j:state.journeyCount,t:`看到你把牠給的${decoName(k)}擺在${DECO_CAR[slot.split(':')[0]]}。`}); save();
+ setTimeout(()=>dialogueScript([[id,`……那是我給你的${decoName(k)}。`],[id,'你把它擺出來了。'],[id,'……每次經過，我都會看一下。']],()=>render()),400); }
+Object.keys(DECO_SLOTS).forEach(sc=>DECO_SLOTS[sc].forEach((at,i)=>{ const slot=sc+':'+i, cur=()=>(state.deco||{})[slot];
+ HSDEF.push({id:'deco-'+sc+'-'+i,scene:sc,get at(){ return at; },layer:2,track:false,
+  get shape(){ return cur()?'npc':'obj'; },get sprite(){ const k=cur(); return k?decoImg(k):null; },get cls(){ return cur()?'deco'+(cur().startsWith('d:')?' deco-glow':''):'deco-empty'; },
+  get sx(){ const k=cur(); return k?`;--sh:${decoH(k)}vh;--ar:${decoAr(k)}`:''; },get name(){ const k=cur(); return k?decoName(k):'擺放的位置'; },
+  show:()=>!!cur()||(DECO.on&&state.currentPhase!=='outside'&&(!at.hang||(state.decoOwn||[]).length>0)),
+  act:()=>{ const k=cur(); if(DECO.on||!k) return decoPick(slot); dialogueScript([['self',`${decoName(k)}。`],['self',decoDesc(k)||'擺在這裡，剛剛好。']],()=>render()); }}); }));
+{ const rh2=renderHUD; renderHUD=function(){ const r=rh2.apply(this,arguments); try{ const R=document.querySelector('#hud .right'); if(R&&state.currentPhase!=='outside'&&decoOwned().length&&!(state.crisis&&!state.crisis.done)&&!R.querySelector('[data-act="deco:open"]')){ const b=R.querySelector('.nbk'); const h=`<button class="snd nbk ${DECO.on?'on':''}" data-act="deco:open" aria-label="佈置"><span>✧</span>佈置</button>`; if(b) b.insertAdjacentHTML('beforebegin',h); else R.insertAdjacentHTML('afterbegin',h); } }catch(e){} return r; }; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-act="deco:open"]'); if(!b) return; e.stopPropagation(); e.preventDefault(); decoMode(!DECO.on); },true);
+setInterval(()=>{ try{ if(DECO.on&&(state.currentPhase==='outside'||(state.crisis&&!state.crisis.done)||document.querySelector('#layer .cine'))) decoMode(false); }catch(e){} },1000);
+/* 第一次有東西可以擺：說一聲 */
+setInterval(()=>{ try{ if(!RUNNING||!state||state.storyFlags.decoTold||!decoOwned().length||state.currentPhase==='outside') return; if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing)')||(state.crisis&&!state.crisis.done)) return;
+ state.storyFlags.decoTold=1; save(); renderHUD(); setTimeout(()=>sense('（右上角多了「佈置」。乘客給的紀念品、種出來的植物，可以擺進車廂裡了。）'),600); }catch(e){} },6000);
+
+{ const st=document.createElement('style'); st.textContent=`
+#wxfx{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity 2.5s}
+#wxfx.on{opacity:1}
+#wxfx.fx-rain{background:repeating-linear-gradient(104deg,transparent 0 21px,rgba(225,238,255,.5) 21.5px 23px,transparent 23.5px 61px),linear-gradient(rgba(40,52,84,.22),rgba(40,52,84,.12));background-size:200px 90px,100% 100%;animation:wxrain .45s linear infinite}
+@keyframes wxrain{from{background-position:0 0,0 0}to{background-position:-22px 90px,0 0}}
+#wxfx.fx-uprain{background:repeating-linear-gradient(80deg,transparent 0 30px,rgba(225,240,255,.45) 30.5px 32px,transparent 32.5px 74px);background-size:220px 70px;animation:wxup 1.8s linear infinite}
+@keyframes wxup{from{background-position:0 0}to{background-position:12px -70px}}
+#wxfx.fx-mist{background:radial-gradient(ellipse 60% 40% at 20% 70%,rgba(235,240,250,.45),transparent 70%),radial-gradient(ellipse 50% 35% at 80% 60%,rgba(235,240,250,.4),transparent 70%),linear-gradient(transparent 30%,rgba(230,236,248,.35));background-size:200% 100%;animation:wxmist 30s ease-in-out infinite alternate}
+@keyframes wxmist{from{background-position:0 0}to{background-position:100% 0}}
+#wxfx.fx-noon{background:radial-gradient(ellipse 80% 55% at 50% -5%,rgba(255,244,200,.42),transparent 70%);mix-blend-mode:screen}
+#wxfx.fx-tide{background:linear-gradient(transparent 60%,rgba(120,170,255,.22) 85%,rgba(160,200,255,.32));mix-blend-mode:screen;animation:wxtide 6s ease-in-out infinite alternate}
+@keyframes wxtide{from{opacity:.7}to{opacity:1}}
+#wxfx.fx-dim{background:radial-gradient(ellipse at 50% 50%,rgba(8,10,40,.1),rgba(6,6,30,.5))}
+#wxfx.fx-haze{background:linear-gradient(rgba(150,120,210,.14),rgba(120,90,190,.24));animation:wxtide 9s ease-in-out infinite alternate}
+#wxfx.fx-calmsea{background:linear-gradient(transparent 55%,rgba(255,250,235,.16) 70%,transparent 82%);mix-blend-mode:screen}
+#wxfx.fx-petal{background-image:radial-gradient(circle,rgba(255,236,170,.75) 0 1.6px,transparent 2.4px),radial-gradient(circle,rgba(255,210,235,.6) 0 1.3px,transparent 2px);background-size:140px 160px,90px 110px;background-position:0 0,40px 60px;animation:wxpetal 9s linear infinite}
+@keyframes wxpetal{from{background-position:0 0,40px 60px}to{background-position:30px -160px,10px -50px}}
+#wxfx.fx-meteor::before{content:'';position:absolute;left:70%;top:6%;width:180px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,250,220,.95));transform:rotate(-24deg);opacity:0;animation:wxmet 7s ease-in infinite}
+#wxfx.fx-meteor::after{content:'';position:absolute;left:30%;top:14%;width:120px;height:1.5px;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(220,230,255,.9));transform:rotate(-20deg);opacity:0;animation:wxmet 11s 3s ease-in infinite}
+@keyframes wxmet{0%,86%{opacity:0;translate:0 0}88%{opacity:1}96%{opacity:0;translate:-260px 120px}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#wxfx,#wxfx::before,#wxfx::after{animation:none!important}}
+#hud .wxtag{color:#bfe0ff}
+.wx-note{opacity:.7;font-size:12.5px}
+.skitb{position:fixed;z-index:46;max-width:min(260px,60vw);padding:7px 12px;border-radius:14px;background:rgba(250,246,234,.94);color:#2b2540;font-size:14px;line-height:1.45;box-shadow:0 4px 16px rgba(0,0,20,.35);pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s}
+.skitb::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(250,246,234,.94)}
+.skitb.on{opacity:1;transform:none}
+.skitb.narr{background:rgba(14,14,38,.82);color:#e8e0ff;font-style:italic;font-size:13px}.skitb.narr::after{display:none}
+#scene .mote.deco{animation:none;z-index:3}#scene .mote.deco .lb{opacity:0;transition:opacity .25s}#scene .mote.deco:hover .lb,#scene .mote.deco:focus-visible .lb{opacity:1}
+#scene .mote.deco .spr img{filter:drop-shadow(0 6px 8px rgba(10,8,30,.35))}
+#scene .mote.deco-glow .spr img{filter:drop-shadow(0 0 6px rgba(255,240,200,.55))}
+body:not(.deco-on) #scene .mote.deco.st-important .spr img{animation:none}
+#scene .hs.deco-empty .mk{width:46px;height:46px;border:2px dashed rgba(243,220,160,.9);background:rgba(243,220,160,.12);border-radius:50%;animation:none;box-shadow:none}
+body.deco-on #scene .mote.deco{outline:1.5px dashed rgba(243,220,160,.7);outline-offset:4px;border-radius:10px}
+body.deco-on #scene .mote.deco .lb{opacity:1}
+#decobar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);z-index:58;display:flex;gap:12px;align-items:center;padding:8px 10px 8px 18px;border-radius:999px;background:rgba(12,12,34,.88);border:1px solid rgba(243,220,160,.45);color:#f6efdc;font-size:13.5px;max-width:calc(100vw - 32px)}
+#decobar .btn{padding:6px 16px;flex:none}
+body:has(#layer .ov:not(.closing)) #decobar{opacity:0;pointer-events:none}
+#hud .nbk.on{background:rgba(243,220,160,.25)}
+.decoov .panel{max-width:min(720px,calc(100vw - 32px))}
+.dk-h{margin:14px 0 6px;font-size:13px;letter-spacing:.18em;color:#f3dca0;font-weight:500}
+.dk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.dk-it{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;cursor:pointer;font:inherit}
+.dk-it:hover,.dk-it.cur{border-color:rgba(243,220,160,.8);background:rgba(243,220,160,.12)}
+.dk-im{width:100%;height:96px;display:flex;align-items:center;justify-content:center}.dk-im img{max-width:100%;max-height:100%;object-fit:contain}
+.dk-it b{font-size:13px;font-weight:500;text-align:center}.dk-it small{font-size:11px;opacity:.65}
+.dk-next{font-size:12.5px;opacity:.75;margin:10px 0 0}.dk-sub{opacity:.75;font-size:13px;margin:0}
+.mile-pic{margin:6px auto;display:flex;justify-content:center}.mile-pic img{max-height:120px;max-width:70%}
+.aud-box{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}.aud-box>b{letter-spacing:.12em}.aud-tunes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.aud-box small{opacity:.7;font-size:12px}
+#trk .tk-ch.ok{opacity:.75}#trk .tk-ch.miss{opacity:.55}
+@media (max-width:560px){#decobar{font-size:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}.skitb{font-size:13px}}`; document.head.appendChild(st); }
+
 </script>
