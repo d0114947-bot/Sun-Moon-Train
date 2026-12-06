@@ -3409,10 +3409,10 @@ const LOC_LORE={
 };
 /* 領頭龍在航行時會聊起往事（每段一次，依旅程數解鎖） */
 const DRAGON_LORE=[
- {id:'dl_wall',need:()=>state.journeyCount>=1,lines:[['dragon','你知道列車剛才穿過的是什麼嗎？'],['self','……界壁？'],['dragon','嗯。每個世界都被一層看不見的膜包著，守住它自己的規則。穿過去的時候，另一個世界的規則會沾在你身上。'],['dragon','那就是界染。積得太深，你會被那個世界慢慢改寫。所以每次出發前，我才會請你量一量。'],['self','原來不只是例行公事。'],['dragon','列車上沒有例行公事。每一件事，都是有人用很久的時間想出來的。']]},
- {id:'dl_ferry',need:()=>state.journeyCount>=2,clue:'clue_ferrykeepers',lines:[['dragon','古樹上的圓環，你看過了吧。'],['dragon','建造這列車的，叫自己「渡守」。祂在每一個界壁變薄的地方留下圓環，那些地方叫作渡口。列車只能在渡口停靠。'],['self','渡守是什麼樣的人？'],['dragon','……祂不屬於日界，也不屬於月界。祂從沉睡之地來，所以能在兩邊之間來去。'],['dragon','祂的工作，是在世界快要熄滅的時候趕到那裡，把來不及離開的生命和種子帶走。']]},
- {id:'dl_dimming',need:()=>state.journeyCount>=3,clue:'clue_dimming',lines:[['dragon','很久以前，有一個紀元，叫作大熄滅。'],['dragon','無數的世界在同一段時間裡相繼熄滅。熄滅後留下的空白連成一片，越來越大。'],['self','那片空白……是寂滅虛空？'],['dragon','嗯。渡守把剩下的力量都拿去穩住界壁，讓空白不再擴大。'],['dragon','然後，列車就停在沉睡之地，睡了很久、很久。我一直在旁邊守著。'],['self','渡守呢？'],['dragon','……祂累了。說要去睡一覺。'],['dragon','我一直在旁邊守著，等祂醒來。']]},
- {id:'dl_name',need:()=>state.journeyCount>=4,clue:'clue_dragon',lines:[['self','曦淵，你的名字是什麼意思？'],['dragon','「曦」是晨光，「淵」是深淵。我一半出生在日界的黎明，一半出生在月界最深的黑暗。'],['dragon','我是第一個登上這列車的生命。那時候，車上還有渡守，還有好多好多乘客，車廂裡很熱鬧。'],['dragon','渡守的名字，叫做拾光。我叫祂「最後一道晨曦」。'],['dragon','祂把最後的力量都拿去穩住界壁，然後說要回沉睡之地，睡一覺。'],['self','……沉睡之地？'],['dragon','你醒來的地方。'],['dragon','…………'],['dragon','沒什麼。你醒來的時候，身上有一點光。……和祂的光，有點像。']]}
+ {id:'dl_wall',need:()=>state.journeyCount>=1,lines:[['dragon','剛才穿過的，是界壁。每個世界外面都有一層，守著自己的規則。'],['dragon','穿過去的時候，別的世界的規則會沾在身上，那就是界染。所以出發前，要量一量。']]},
+ {id:'dl_ferry',need:()=>state.journeyCount>=2,clue:'clue_ferrykeepers',lines:[['dragon','古樹上的圓環，你看過了吧。'],['dragon','那是建造這列車的「渡守」留下的。有圓環的地方叫渡口，列車只能在那裡停。'],['dragon','祂的事……車廂裡那些透明的小生命知道得比我多。月光下，去問問牠們吧。']]},
+ {id:'dl_dimming',need:()=>state.journeyCount>=3,clue:'clue_dimming',lines:[['dragon','很久以前，無數的世界一起熄滅了。那叫大熄滅。'],['dragon','熄滅留下的空白，就是寂滅虛空。渡守用盡力量穩住界壁，然後去睡了。'],['dragon','我在這裡，等祂醒來。']]},
+ {id:'dl_name',need:()=>state.journeyCount>=4,clue:'clue_dragon',lines:[['dragon','渡守的名字叫拾光。我叫祂「最後一道晨曦」。'],['dragon','你醒來的時候，身上有一點光。……和祂的光，有點像。']]}
 ];
 const LORE_CLUES={
  clue_ferrykeepers:{title:'渡守',text:'曦淵・蒼龍說，建造列車的古代守護者自稱「渡守」。祂來自沉睡之地，在每個渡口留下圓環印記，並在世界將要熄滅時趕到那裡，帶走來不及離開的生命和種子。'},
@@ -4716,7 +4716,7 @@ function toastShow(t){ const el=$('#toast'); el.textContent=t; el.classList.add(
 const LANE={max:4};
 function laneEl(){ let el=$('#msglane'); if(!el){ el=document.createElement('div'); el.id='msglane'; el.setAttribute('aria-live','polite'); document.body.appendChild(el);
   el.addEventListener('click',e=>{ if(e.target.closest('.ml-it')){ try{ backlogPanel(); }catch(_){} } }); } return el; }
-function laneKind(t){ if(/^新的值勤|值勤：/.test(t)) return ['duty','!',7000]; if(/界染|危險|侵蝕|警告|小心|快要/.test(t)) return ['warn','⚠',7000];
+function laneKind(t){ if(/^新的值勤|值勤：/.test(t)) return ['duty','!',7000]; if(/^月界的列車|^停在月界|^回到日界/.test(t)) return ['moon','☾',6000]; if(/界染|危險|侵蝕|警告|小心|快要/.test(t)) return ['warn','⚠',7000];
  if(/舒適|信任|心情|開心|高興|想和你|想跟你/.test(t)) return ['mood','❦',3600]; if(/取得|記下|記進|收進|得到|解讀|新增|發現|完成/.test(t)) return ['get','✦',3600]; return ['info','✧',3200]; }
 function laneAdd(t,kind,ic,dur,lb,typing){ const el=laneEl(), it=document.createElement('div'); it.className='ml-it k-'+kind; it.title='點一下回看';
  it.innerHTML=`<span class="ml-ic">${ic}</span><span class="ml-x">${lb?`<b class="ml-lb">${lb}</b>`:''}<span class="ml-t"></span></span>`; const tx=it.querySelector('.ml-t');
@@ -4736,7 +4736,7 @@ body:has(#layer .ov:not(.closing)) #msglane,body:has(#layer .cine:not(.clear)) #
 #msglane .ml-it.on{opacity:1;transform:none}#msglane .ml-it.on:nth-child(n+2){opacity:.78}#msglane .ml-it.on:nth-child(n+3){opacity:.55}#msglane .ml-it.out{opacity:0!important;transform:translateY(-4px)}
 #msglane .ml-ic{flex:none;width:18px;text-align:center;color:var(--mc);font-weight:700}#msglane .ml-x{flex:1;min-width:0}
 #msglane .ml-lb{color:var(--mc);margin-right:8px;font-size:12.5px;letter-spacing:.14em}
-#msglane .k-duty{--mc:#f0a05a}#msglane .k-warn{--mc:#f07a7a}#msglane .k-ann{--mc:#e8c983}#msglane .k-mood{--mc:#9fd88a}#msglane .k-get{--mc:#7fd6cf}
+#msglane .k-duty{--mc:#f0a05a}#msglane .k-warn{--mc:#f07a7a}#msglane .k-ann{--mc:#e8c983}#msglane .k-mood{--mc:#9fd88a}#msglane .k-get{--mc:#7fd6cf}#msglane .k-moon{--mc:#b9c6ff}
 @media (max-width:560px){#msglane{top:calc(env(safe-area-inset-top,0px) + 64px)}#msglane .ml-it{font-size:13px}}
 `; document.head.appendChild(st); }
 function locSvg(id){ return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${ART.defs}${LOCATIONS[id].art()}</svg>`; }
@@ -18818,32 +18818,24 @@ const deckSkyTopic=()=>{ const k=skyNow(); return k?{k:'skynow',t:`一起看${SK
    各自說不同的事：書頁精說渡守（主線）、露珠蟲說種子庫的由來、星屑兔說各地的故事、影絨說以前的乘客、齒輪鼠說列車與日月界、水母說星空
    話題跟著進度解鎖；還沒聽過的優先；每段之後可以回一句話
    ================================================================ */
-const mlSvg=(body,glow)=>'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><radialGradient id="g"><stop offset="0" stop-color="${glow}" stop-opacity=".55"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient></defs><circle cx="50" cy="54" r="46" fill="url(#g)"/>${body}</svg>`);
-const ML_ART={
- page:mlSvg('<path d="M28 34h34l10 10v32H28z" fill="#f4ecd8" stroke="#bfae86" stroke-width="2"/><path d="M62 34v10h10" fill="#e2d6b6" stroke="#bfae86" stroke-width="2"/><path d="M34 52h28M34 59h24M34 66h20" stroke="#c9b991" stroke-width="2"/><circle cx="42" cy="44" r="3" fill="#3b3550"/><circle cx="56" cy="44" r="3" fill="#3b3550"/><path d="M22 46q-8-6-4 4M78 50q8-6 4 4" stroke="#bfae86" stroke-width="2" fill="none"/>','#cfe0ff'),
- dew:mlSvg('<path d="M50 22q20 26 20 40a20 20 0 0 1-40 0q0-14 20-40z" fill="#bfeaff" stroke="#7fc4e6" stroke-width="2" opacity=".95"/><circle cx="43" cy="58" r="3" fill="#2f4a5e"/><circle cx="57" cy="58" r="3" fill="#2f4a5e"/><path d="M45 67q5 4 10 0" stroke="#2f4a5e" stroke-width="2" fill="none"/><path d="M50 22q-6-8 2-12" stroke="#7fcf86" stroke-width="3" fill="none"/><ellipse cx="44" cy="44" rx="4" ry="7" fill="#fff" opacity=".6"/>','#bfeaff'),
- star:mlSvg('<ellipse cx="50" cy="64" rx="20" ry="16" fill="#e6e2ff"/><ellipse cx="40" cy="34" rx="5" ry="16" fill="#e6e2ff" transform="rotate(-12 40 34)"/><ellipse cx="60" cy="34" rx="5" ry="16" fill="#e6e2ff" transform="rotate(12 60 34)"/><circle cx="50" cy="52" r="13" fill="#f1eeff"/><circle cx="45" cy="51" r="2.5" fill="#3b3550"/><circle cx="55" cy="51" r="2.5" fill="#3b3550"/><path d="M30 70l3 3-3 3-3-3zM72 40l2 2-2 2-2-2z" fill="#fff6c8"/>','#d8d0ff'),
- fluff:mlSvg('<circle cx="50" cy="58" r="22" fill="#5a5f8a"/><g fill="#6e74a6"><circle cx="34" cy="50" r="8"/><circle cx="66" cy="50" r="8"/><circle cx="40" cy="72" r="8"/><circle cx="62" cy="72" r="8"/><circle cx="50" cy="40" r="9"/></g><circle cx="44" cy="56" r="4" fill="#fff6d0"/><circle cx="56" cy="56" r="4" fill="#fff6d0"/><circle cx="44" cy="56" r="1.6" fill="#2a2a40"/><circle cx="56" cy="56" r="1.6" fill="#2a2a40"/>','#a8b0ff'),
- gear:mlSvg('<ellipse cx="50" cy="62" rx="18" ry="14" fill="#b8b0a4"/><circle cx="36" cy="44" r="8" fill="#c8c0b4"/><circle cx="64" cy="44" r="8" fill="#c8c0b4"/><circle cx="50" cy="54" r="12" fill="#d4ccc0"/><circle cx="46" cy="52" r="2.4" fill="#2a2a30"/><circle cx="54" cy="52" r="2.4" fill="#2a2a30"/><circle cx="50" cy="58" r="2" fill="#e8a0a0"/><g transform="translate(70 70)"><circle r="7" fill="none" stroke="#d8b46a" stroke-width="3"/><path d="M0-10v4M0 6v4M-10 0h4M6 0h4" stroke="#d8b46a" stroke-width="3"/></g><path d="M68 66q12 4 8 14" stroke="#b8b0a4" stroke-width="2" fill="none"/>','#ffe2a0'),
- jelly:mlSvg('<path d="M28 52q0-24 22-24t22 24z" fill="#c9b8ff" opacity=".85"/><path d="M34 52q2 18-2 26M44 52q2 20 0 30M56 52q-2 20 0 30M66 52q-2 18 2 26" stroke="#d8ccff" stroke-width="2.4" fill="none" opacity=".8"/><circle cx="44" cy="44" r="2.6" fill="#3b3550"/><circle cx="56" cy="44" r="2.6" fill="#3b3550"/><ellipse cx="42" cy="36" rx="5" ry="3" fill="#fff" opacity=".5"/>','#c9b8ff')};
 const mlLv=()=>DQ_LV(), mlVis=l=>(state.visitedLocations||[]).includes(l), mlClue=id=>(state.clues||[]).includes(id);
 const MOONLINGS={
- page:{car:'memory',name:'書頁精・翻翻',at:{x:40,y:46},hi:['……噓。這裡的書都在睡覺。','你來啦。我剛剛在讀一本很舊的書。','月光照進來的時候，字會自己浮起來喔。'],
+ page:{car:'memory',name:'月光靈貓',at:{x:24,y:74},hi:['……噓。這裡的書都在睡覺。','你來啦。我剛剛在讀一本很舊的書。','月光照進來的時候，字會自己浮起來喔。'],
   T:[
-  {k:'look',n:'渡守長什麼樣子？',a:[['ml_page','祂的衣服很長，長到會拖在地板上。'],['ml_page','袖子裡永遠有種子。走路的時候，會掉一顆出來，祂再彎腰撿起來。']],o:[['祂很粗心嗎？','不是粗心。是故意的。……祂說，掉在哪裡，就是那顆種子想去的地方。'],['你見過祂？','我是祂寫壞的一張草稿。祂捨不得丟，就把我夾在這裡了。']]},
+  {k:'look',n:'渡守長什麼樣子？',a:[['ml_page','祂的衣服很長，長到會拖在地板上。'],['ml_page','袖子裡永遠有種子。走路的時候，會掉一顆出來，祂再彎腰撿起來。']],o:[['祂很粗心嗎？','不是粗心。是故意的。……祂說，掉在哪裡，就是那顆種子想去的地方。'],['你見過祂？','我以前是祂的影子。祂睡著以後，我就留在這裡，守著這些書。']]},
   {k:'habit',n:'渡守每天都做什麼？',a:[['ml_page','每次停靠，祂都會先摸一摸車門上的圓環。'],['ml_page','然後小聲說：「我們到了。」']],o:[['跟誰說？','跟列車。……也跟車上每一個睡著的生命。'],['我也可以這樣做嗎？','可以呀。列車一定會很高興。']]},
   {k:'ring',n:'渡口的圓環是怎麼來的？',need:()=>mlLv()>=2||mlClue('clue_ferrykeepers'),a:[['ml_page','祂在每個界壁變薄的地方，用手指畫一個圓。'],['ml_page','畫的時候，會唱一首很短的歌。歌唱完，圓環就刻進那個世界裡了。']],o:[['什麼歌？','我只記得最後一句：「下次見。」'],['圓環會消失嗎？','不會。只要還有人記得那首歌。']]},
-  {k:'dim',n:'大熄滅那時候發生了什麼？',need:()=>mlLv()>=3||mlClue('clue_dimming'),a:[['ml_page','那一天，車上的書一本一本變白了。每一本，都是一個熄滅的世界。'],['ml_page','渡守一個人走到界壁那裡。回來的時候，祂的光少了一大半。'],['ml_page','祂把我們都夾進書裡，說：「先睡一下。等有人醒來。」']],o:[['那祂呢？','祂回沉睡之地去了。……說要睡很久、很久。'],['等誰醒來？','……我一直以為是在等祂自己。現在我覺得，是在等你。']]},
+  {k:'dim',n:'大熄滅那時候發生了什麼？',need:()=>mlLv()>=3||mlClue('clue_dimming'),a:[['ml_page','那一天，車上的書一本一本變白了。每一本，都是一個熄滅的世界。'],['ml_page','渡守一個人走到界壁那裡。回來的時候，祂的光少了一大半。'],['ml_page','祂摸摸我們的頭，說：「先睡一下。等有人醒來。」']],o:[['那祂呢？','祂回沉睡之地去了。……說要睡很久、很久。'],['等誰醒來？','……我一直以為是在等祂自己。現在我覺得，是在等你。']]},
   {k:'name',n:'「拾光」這個名字是什麼意思？',need:()=>mlClue('clue_dragon'),a:[['ml_page','祂會把每一點掉下來的光撿起來。'],['ml_page','熄滅的世界最後剩下的光、乘客掉的眼淚的光、星星的碎屑……祂全部收在口袋裡。']],o:[['收那麼多光做什麼？','做成燈。給迷路的人。'],['那些光現在在哪裡？','……在你身上，我想。']]},
   {k:'letter',n:'值勤室裡的信',need:()=>typeof trainStage==='function'&&trainStage('guard')>=3,a:[['ml_page','那封信，祂寫了好多遍。'],['ml_page','每一遍都撕掉。最後留下來的那一封，只有幾行字。']],o:[['祂撕掉的那些寫了什麼？','我偷看過一張。上面只寫了：「對不起，留給你這麼多。」'],['為什麼要寫那麼多遍？','因為祂不知道醒來的會是誰。……可是祂希望，那個人不要害怕。']]}]},
- dew:{car:'nature',name:'露珠蟲・滴滴',at:{x:36,y:40},hi:['滴——你好呀。','月光好涼，我最喜歡了。','噓，種子們在做夢。'],
+ dew:{car:'nature',name:'月輝靈鹿',at:{x:9,y:76},hi:['……噓。','月光好涼，我最喜歡了。','噓，種子們在做夢。'],
   T:[
   {k:'ark',n:'這節車廂以前是什麼？',a:[['ml_dew','以前，這裡叫做「方舟」。'],['ml_dew','渡守每到一個快要熄滅的世界，就會帶回那裡最後的一顆種子。']],o:[['只帶一顆？','只帶得走一顆。……所以每一顆都很重要。'],['那些種子現在呢？','有的在櫃子裡睡，有的已經開過花了。有的，在等你帶它們回家。']]},
   {k:'vine',n:'守望藤是怎麼來的？',a:[['ml_dew','守望藤是方舟裡的第一顆種子。'],['ml_dew','渡守種下它的時候，它只有一片葉子，還一直往下垂。']],o:[['後來呢？','渡守每天跟它說話。說著說著，它就爬滿整面牆了。'],['它知道自己是第一顆嗎？','知道。所以它總是很努力地記住每一顆後來的種子。']]},
   {k:'drawer',n:'種子典藏櫃的抽屜',a:[['ml_dew','每一個抽屜，以前都貼著一張小紙條。'],['ml_dew','上面寫的是一個世界的名字。']],o:[['紙條呢？','大熄滅的時候，字都褪掉了。……可是抽屜還記得。'],['我可以重新寫嗎？','可以。種子從哪裡來，你就寫哪裡。']]},
   {k:'home',n:'保存種子，是為了什麼？',need:()=>bankOn(3),a:[['ml_dew','渡守說過：「保存，不是目的。」'],['ml_dew','「是為了有一天，讓它們回家。」']],o:[['如果它們的家已經不在了呢？','那就找一個新的地方。……適合它的地方，就是家。'],['我在幫它們回家嗎？','是呀。你在做渡守以前做的事。']]},
   {k:'seal',n:'三顆封存的古種',need:()=>!!state.storyFlags.sealSeen,a:[['ml_dew','那三顆，是渡守最捨不得的三個世界。'],['ml_dew','祂把它們封起來，說要等一個對的時刻。']],o:[['什麼時刻？','倒著流的光、迴廊盡頭的潮水、時間的縫……它們各有各的。'],['如果等不到呢？','你會帶它們去的。我相信。']]}]},
- star:{car:'observation',name:'星屑兔・跳跳',at:{x:24,y:66},hi:['跳！你好！','我去過好多好多地方喔，想聽嗎？','月光下，我跳得比較高。'],
+ star:{car:'observation',name:'晶光小靈',at:{x:31,y:60},hi:['……你看得見我？','我去過好多好多地方喔，想聽嗎？','月光下，我的光比較亮。'],
   T:[
   {k:'df',n:'晨曦森林的故事',need:()=>mlVis('dawnForest'),a:[['ml_star','晨曦森林的古樹，會數數。'],['ml_star','它在數每一個經過的生命。數到現在，已經數到很大很大的數字了。']],o:[['它數到我了嗎？','數到了！你是它數過最亮的一個。'],['數完會怎樣？','它說永遠數不完。這樣，它就永遠不會寂寞。']]},
   {k:'si',n:'星河浮島的故事',need:()=>mlVis('starIslands'),a:[['ml_star','浮島，是熄滅的世界剝落下來的碎片。'],['ml_star','星河把它們接住，像接住從樹上掉下來的果子。']],o:[['浮島會漂去哪裡？','去需要它的地方。有時候，會變成新世界的一小塊。'],['碎片會痛嗎？','剛掉下來的時候會。星河的水，會慢慢把它撫平。']]},
@@ -18852,31 +18844,30 @@ const MOONLINGS={
   {k:'trs',n:'時隙之海的故事',need:()=>mlVis('timeriftSea'),a:[['ml_star','時隙之海的浪，有時候會停在半空中。'],['ml_star','那是時間打了一個結。']],o:[['結會解開嗎？','會。浪落下來的時候，那一秒就回到了原本的地方。'],['我可以摸摸看嗎？','可以，可是要小心。摸太久，會忘記自己是哪一秒來的。']]},
   {k:'sv',n:'寂滅虛空的故事',need:()=>mlVis('silentVoid')||mlLv()>=7,a:[['ml_star','那裡……我沒有去過。'],['ml_star','聽說那裡什麼都沒有。連「沒有」都沒有。']],o:[['你怕嗎？','怕。……可是如果你去，我就不怕了。'],['我會把光帶過去。','嗯。帶滿滿的光過去。']]},
   {k:'none',n:'你去過哪裡？',a:[['ml_star','我去過一個下雨的世界。雨是往上下的。'],['ml_star','還去過一個只有一棵樹的世界。那棵樹，就是整個世界。']],o:[['那些世界還在嗎？','有的還在，有的熄滅了。……所以我把它們的故事，都說給你聽。'],['好想去看看。','列車會帶你去的。總有一天。']]}]},
- fluff:{car:'habitat',name:'影絨・毛毛',at:{x:34,y:44},hi:['……嗨。','我躲在影子裡很久了。月光來了，才敢出來。','大家都睡了嗎？'],
+ fluff:{car:'habitat',name:'月影小狐',at:{x:84,y:62},hi:['……嗨。','我躲在影子裡很久了。月光來了，才看得見我。','大家都睡了嗎？'],
   T:[
   {k:'old',n:'以前的乘客',a:[['ml_fluff','以前，這節車廂好熱鬧。'],['ml_fluff','有會唱歌的石頭、會下雪的鳥、還有一隻每天都在找自己尾巴的狐狸。']],o:[['牠們都去哪裡了？','都回家了。……有的回到原來的家，有的找到了新的家。'],['你為什麼沒下車？','我在等。等車上又變熱鬧。……現在，好像快了。']]},
   {k:'lamp',n:'歸宿之燈的由來',need:()=>typeof trainStage==='function'&&trainStage('sanct')>=2,a:[['ml_fluff','每一位下車的乘客，渡守都會點一盞燈。'],['ml_fluff','祂說，這樣牠們回頭的時候，就看得到列車在哪裡。']],o:[['牠們會回頭嗎？','會。有時候，在很遠的地方，對著燈揮手。'],['燈會熄嗎？','只要還有人記得牠們，就不會。']]},
   {k:'dragon',n:'曦淵小時候',need:()=>mlLv()>=2,a:[['ml_fluff','曦淵是第一個上車的。'],['ml_fluff','那時候祂好小，很愛哭。每次列車穿過界壁，都會躲到渡守的袖子裡。']],o:[['真的嗎？！','真的。不過你不要跟祂說是我講的。'],['祂現在好勇敢。','嗯。因為後來，換祂保護大家了。']]},
   {k:'stay',n:'有沒有乘客一直沒下車？',a:[['ml_fluff','有一位。'],['ml_fluff','牠說，牠的家在列車上。所以哪裡都不去。']],o:[['那是誰？','……就是我呀。'],['列車也可以是家嗎？','可以呀。有人等你的地方，就是家。']]}]},
- gear:{car:'cab',name:'齒輪鼠・喀喀',at:{x:84,y:62},hi:['喀喀！我在修東西。','月光下，齒輪轉得比較安靜。','你好，值勤的！'],
+ gear:{car:'observation',name:'晶光小靈・弟弟',at:{x:61,y:61},hi:['……亮。……亮亮。','月光下，我們才看得見彼此。','你好，值勤的！哥哥在那邊說故事，我說天空的事。'],
   T:[
   {k:'sunmoon',n:'日界和月界，差在哪裡？',a:[['ml_gear','日界的光是暖的，月界的光是涼的。'],['ml_gear','列車可以換成任何一邊的樣子。換成月界，車廂會暗下來，我們這些小東西才敢出來。']],o:[['換成月界有什麼不一樣？','光暗了，暗影裡的壞東西就看不到列車；停在月界的時候，界染也沾得比較慢。可是晨光照不進溫室，靈泉和沙發的淨化也只剩一半。'],['什麼時候該換？','走暗影航段的時候、停在月界的時候。想讓晨光的花長大，就換回日界。']]},
   {k:'moonthing',n:'月界才看得到的東西',a:[['ml_gear','月光下，列車會露出一些祕密。'],['ml_gear','記憶車廂牆上的字、展望台刻紋裡的留言，還有我們這些小生物。']],o:[['還有別的嗎？','有些乘客在月光下比較有精神，會想多聊一點。日界來的乘客，就會想睡覺。'],['為什麼要藏起來？','不是藏。是太亮的時候，大家只看得到亮的東西。']]},
-  {k:'wall',n:'穿過界壁是什麼感覺？',a:[['ml_gear','喀——咚。'],['ml_gear','列車撞上界壁的時候，所有齒輪都會跳一下。我每次都要重新把它們排好。']],o:[['辛苦你了。','不辛苦！這是我的工作。……渡守說的。'],['列車會痛嗎？','不會。可是它會記得每一次穿過的地方。']]},
-  {k:'disc',n:'控制晶盤上的手印',need:()=>mlLv()>=2,a:[['ml_gear','晶盤上，有一個很淡很淡的手印。'],['ml_gear','是渡守的。祂最後一次發車的時候留下的。']],o:[['我的手放上去，會蓋過它嗎？','不會。兩個手印會疊在一起。……列車喜歡這樣。'],['祂最後一次發車去了哪裡？','回沉睡之地。……然後列車就停了，停了好久。']]}]},
- jelly:{car:'observatory',name:'月輝水母・漂漂',at:{x:62,y:62},hi:['……漂。','月光好亮。我漂得比較高。','你也是來看星星的嗎？'],
-  T:[
-  {k:'map',n:'星座是什麼？',a:[['ml_jelly','渡守把星星連成線，畫成地圖。'],['ml_jelly','每一個星座，都指著一條回家的路。']],o:[['誰的家？','每一個乘客的。……也有渡守自己的。'],['我也能畫嗎？','你已經在畫了。星座盤上那些線，就是你畫的。']]},
-  {k:'lamp',n:'星星以前是什麼？',a:[['ml_jelly','每一顆星星，以前都是一個世界的燈。'],['ml_jelly','世界熄滅了，燈還亮著。光走得很慢，要很久很久才會到這裡。']],o:[['所以我看到的是……','是很久以前的光。那個世界最後的樣子。'],['好寂寞。','不會寂寞。因為有人在看。']]},
-  {k:'meteor',n:'流星雨是什麼？',a:[['ml_jelly','流星，是星星在說再見。'],['ml_jelly','一個世界的光用完了，最後的光就會一起落下來。']],o:[['那我們該許願嗎？','要。許願，是在跟它說：我們收到了。'],['花為什麼會跟著開？','因為花認得那道光。……那是它們故鄉的光。']]},
-  {k:'void',n:'從這裡看得到寂滅虛空嗎？',need:()=>mlLv()>=3,a:[['ml_jelly','看得到。在星星最少的那個方向。'],['ml_jelly','那裡不是黑，是空。黑的地方，至少還有黑。']],o:[['那裡有光嗎？','現在沒有。……等你們去了，就會有。'],['你會陪我去嗎？','我會在這裡，一直看著那個方向。你回頭，就看得到我。']]}]}};
-Object.entries(MOONLINGS).forEach(([k,M])=>{ NPCS['ml_'+k]={name:M.name,image:ML_ART[k],land:false,art:()=>`<img src="${ML_ART[k]}" alt="">`}; });
+  {k:'wall',n:'穿過界壁是什麼感覺？',a:[['ml_gear','咚——嗡。'],['ml_gear','列車穿過界壁的時候，我們身上的光會跟著閃一下。']],o:[['你們會不舒服嗎？','不會。我們是界壁的碎光變的，穿過去的時候，像回到家。'],['列車會痛嗎？','不會。可是它會記得每一次穿過的地方。']]},
+  {k:'disc',n:'控制晶盤上的手印',need:()=>mlLv()>=2,a:[['ml_gear','晶盤上，有一個很淡很淡的手印。'],['ml_gear','是渡守的。祂最後一次發車的時候留下的。']],o:[['我的手放上去，會蓋過它嗎？','不會。兩個手印會疊在一起。……列車喜歡這樣。'],['祂最後一次發車去了哪裡？','回沉睡之地。……然後列車就停了，停了好久。']]},
+
+  {k:'map',n:'星座是什麼？',a:[['ml_gear','渡守把星星連成線，畫成地圖。'],['ml_gear','每一個星座，都指著一條回家的路。']],o:[['誰的家？','每一個乘客的。……也有渡守自己的。'],['我也能畫嗎？','你已經在畫了。星座盤上那些線，就是你畫的。']]},
+  {k:'lamp',n:'星星以前是什麼？',a:[['ml_gear','每一顆星星，以前都是一個世界的燈。'],['ml_gear','世界熄滅了，燈還亮著。光走得很慢，要很久很久才會到這裡。']],o:[['所以我看到的是……','是很久以前的光。那個世界最後的樣子。'],['好寂寞。','不會寂寞。因為有人在看。']]},
+  {k:'meteor',n:'流星雨是什麼？',a:[['ml_gear','流星，是星星在說再見。'],['ml_gear','一個世界的光用完了，最後的光就會一起落下來。']],o:[['那我們該許願嗎？','要。許願，是在跟它說：我們收到了。'],['花為什麼會跟著開？','因為花認得那道光。……那是它們故鄉的光。']]},
+  {k:'void',n:'從這裡看得到寂滅虛空嗎？',need:()=>mlLv()>=3,a:[['ml_gear','看得到。在星星最少的那個方向。'],['ml_gear','那裡不是黑，是空。黑的地方，至少還有黑。']],o:[['那裡有光嗎？','現在沒有。……等你們去了，就會有。'],['你會陪我去嗎？','我會在這裡，一直看著那個方向。你回頭，就看得到我。']]}]}};
+Object.entries(MOONLINGS).forEach(([k,M])=>{ NPCS['ml_'+k]={name:M.name,image:null,land:false,art:()=>''}; });
 const mlRec=k=>{ state.storyFlags.ml=state.storyFlags.ml||{}; return state.storyFlags.ml[k]=state.storyFlags.ml[k]||{}; };
 const mlAvail=k=>MOONLINGS[k].T.filter(x=>!x.need||x.need());
 const mlNew=k=>mlAvail(k).some(x=>!mlRec(k)[x.k]);
 const mlOn=()=>!!state.trainMoon&&!!state.prologueDone&&!(typeof proOn==='function'&&proOn())&&state.currentPhase!=='outside';
 function mlBox(id,text,opts){ document.querySelectorAll('#layer .dlg.dq').forEach(x=>x.remove()); const el=document.createElement('div'); el.className='dlg dq mlq'; const p=charOf(id);
- el.innerHTML=`<div class="who" style="left:50%">${portraitOf(p,1)}</div><div class="box"><div class="nm">${p.name}</div><div class="tx">${text}</div><div class="chs"></div></div>`;
+ el.innerHTML=`<div class="box"><div class="nm">${p.name}</div><div class="tx">${text}</div><div class="chs"></div></div>`;
  const chs=el.querySelector('.chs'); opts.forEach(o=>{ const b=document.createElement('button'); b.innerHTML=o.t; if(o.cls) b.className=o.cls; b.onclick=ev=>{ ev.stopPropagation(); el.remove(); SFX.tap&&SFX.tap(); o.on&&o.on(); }; chs.appendChild(b); });
  $('#layer').appendChild(el); BL.push(p.name,text); return el; }
 function mlTalk(k,text){ const M=MOONLINGS[k], id='ml_'+k, R=mlRec(k), L=mlAvail(k);
@@ -18884,9 +18875,26 @@ function mlTalk(k,text){ const M=MOONLINGS[k], id='ml_'+k, R=mlRec(k), L=mlAvail
  if(!R._met){ R._met=1; save(); }
  mlBox(id,text||M.hi[(state.journeyCount+Object.keys(R).length)%M.hi.length],order.map(x=>({t:`${R[x.k]?'':'<i class="dq-new">•</i>'}${x.n}`,on:()=>{ const first=!R[x.k]; R[x.k]=(R[x.k]||0)+1; save();
   dialogueScript([['self',x.n]].concat(x.a),()=>{ const o=x.o; mlBox(id,'……',o.map(([q,a])=>({t:q,on:()=>dialogueScript([['self',q],[id,a]],()=>{ if(first) logJ(`月光下，${M.name}說了「${x.n.replace(/？$/,'')}」的事。`,'find'); render(); setTimeout(()=>mlTalk(k,'還想聽別的嗎？'),250); })}))); }); }})).concat([{t:'下次再聊',cls:'dq-bye',on:()=>render()}])); }
-Object.entries(MOONLINGS).forEach(([k,M])=>HSDEF.push({id:'ml-'+k,scene:M.car,name:M.name,shape:'npc',cls:'idle-drift moonling',sprite:ML_ART[k],sx:';--sh:8%;--ar:1/1',at:M.at,layer:4,track:false,
+Object.entries(MOONLINGS).forEach(([k,M])=>HSDEF.push({id:'ml-'+k,scene:M.car,name:M.name,cls:'moonling',at:M.at,layer:4,track:false,
  show:()=>mlOn(),imp:()=>mlOn()&&!mlRec(k)._met,act:()=>mlTalk(k)}));
-{ const tg=document.querySelector('style'); const st=document.createElement('style'); st.textContent=`#scene .mote.sprite.moonling .spr img{filter:drop-shadow(0 0 10px rgba(200,210,255,.8))}.dlg.mlq .who img{max-height:30vh;object-fit:contain}`; document.head.appendChild(st); }
+{ const tg=document.querySelector('style'); const st=document.createElement('style'); st.textContent=`#scene .moonling .mk{box-shadow:0 0 14px 4px rgba(190,205,255,.55)}`; document.head.appendChild(st); }
 /* 第一次切到月界：提示車廂裡多了小東西 */
-{ let was=null; setInterval(()=>{ try{ if(!RUNNING||!state) return; const on=mlOn(); if(on&&was===false&&!state.storyFlags.mlHint){ state.storyFlags.mlHint=1; save(); sense('（月光照進來的時候……車廂的角落，好像有什麼小東西在動。）'); } was=on; }catch(e){} },1200); }
+{ let was=null; setInterval(()=>{ try{ if(!RUNNING||!state) return; const on=mlOn(); if(on&&was===false&&!state.storyFlags.mlHint){ state.storyFlags.mlHint=1; save(); sense('（月光照進來的時候……車廂裡那些透明的小生命，好像在看著你。）'); } was=on; }catch(e){} },1200); }
+
+/* 2026-12-06：月界的影響，走到哪節車廂就在訊息欄說那裡的影響；日界來的乘客會睏，頭上冒 zZ */
+const MOON_FX={
+ nature:()=>'月界的列車：晨光照不進溫室，晨光系的植物要陪它才會長；沙發的淨化只剩一半',
+ habitat:()=>{ const t=Object.keys(PASSENGERS).filter(id=>aboard(id)&&homeRealm(id)==='sun').map(id=>PASSENGERS[id].name); return `月界的列車：靈泉的淨化只剩一半${t.length?`；日界來的乘客（${t.slice(0,3).join('、')}${t.length>3?'…':''}）會睏，不說新的故事`:''}`; },
+ observatory:()=>'月界的列車：觀賞天象的時候，月輝潮汐可能會灌進來，沾上一點界染',
+ observation:()=>'月界的列車：光暗下來了，暗影航段裡的東西看不見列車',
+ memory:()=>'月界的列車：月光照到的牆上，會浮出白天看不見的字',
+ cab:()=>moonGuard()?'停在月界：列車也是月界的樣子，界染上升變慢、危機減輕一級':''};
+{ let lastCar=null, lastMoon=null; setInterval(()=>{ try{ if(!RUNNING||!state||!state.introDone||(typeof proOn==='function'&&proOn())) return; const m=!!state.trainMoon, c=state.currentPhase==='outside'?null:state.currentCarriage;
+  state.storyFlags.moonFx=state.storyFlags.moonFx||{};
+  if(lastMoon===true&&!m){ noteTop('回到日界：晨光照進溫室，淨化恢復正常'); state.storyFlags.moonFx={}; }
+  if(m&&c&&(c!==lastCar||lastMoon!==true)&&!state.storyFlags.moonFx[c]&&MOON_FX[c]){ const t=MOON_FX[c](); if(t){ state.storyFlags.moonFx[c]=1; noteTop(t); } }
+  lastCar=c; lastMoon=m; }catch(e){} },900); }
+const paxSleepy=id=>!!state.trainMoon&&homeRealm(id)==='sun';
+{ const hb=hsBtn; hsBtn=function(h){ let r=hb.apply(this,arguments); const m=typeof r==='string'&&/^(hab-p-|ot-p-|rm-p-)(\w+)$/.exec(h.id); if(m&&paxSleepy(m[2])) r=r.replace('<span class="lb">','<span class="zzz" title="月光下有點睏" aria-hidden="true">z<i>z</i><b>z</b></span><span class="lb">'); return r; }; }
+{ const st=document.createElement('style'); st.textContent=`.zzz{position:absolute;left:50%;top:-6px;transform:translateX(20%);font:700 15px/1 var(--f-display);color:#cfd8ff;text-shadow:0 0 6px rgba(120,140,255,.9);pointer-events:none;z-index:3}.zzz i,.zzz b{font-style:normal;display:inline-block;animation:zz 2.4s ease-in-out infinite}.zzz i{font-size:12px;animation-delay:.4s}.zzz b{font-size:10px;animation-delay:.8s}@keyframes zz{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-6px);opacity:1}}`; document.head.appendChild(st); }
 </script>
