@@ -5945,7 +5945,7 @@ function farewell(id,next){ const p=PASSENGERS[id], s=state.passengers[id], nm=p
  const bd=bondsOf(id).find(x=>aboard(x.o)); if(bd){ const pb=PAIR_BYE[bd.k][id]; sc.push(['self',`${PASSENGERS[bd.o].name}也來到了車門邊。`]); if(!(B.pairs||[]).includes(bd.o)){ sc.push(...pb); (B.pairs=B.pairs||[]).push(bd.o); } else sc.push([bd.o,'……路上小心。']); }
  sc.push([id,fl[fl.length-1]]);
  dialogueScript(sc,()=>{
-  s.aboard=false; s.left=true; s.leftJ=state.journeyCount; s.leftAt=loc; s.place=undefined; if(s.stage<3){ s.stage=3; }
+  s.aboard=false; s.left=true; s.leftJ=state.journeyCount; s.leftAt=loc; s.place=undefined; if(s.stage<3){ s.stage=3; } try{ sting('home'); }catch(e){}
   const K=KEEPS[id]; if(K) addItem('keep_'+id,true);
   s.records.push({j:state.journeyCount,t:`在${L.name}下車，留下重要回憶${K?'和「'+K[0]+'」':''}。`});
   logJ(`${nm}在${L.name}下車。紀錄仍保存在典藏車廂。`);
@@ -8956,7 +8956,7 @@ function sowPanel(){ const loc=state.currentLocation, L=LOCATIONS[loc], can=sowL
   ${done.length?`<h3 class="prep-h">已經種在這裡的</h3><p>${done.map(x=>`${PLANTS[x.p].name}<small>（第 ${x.j} 趟${state.journeyCount>x.j?'・已經長大了':'・剛種下'}）</small>`).join('、')}</p>`:''}`,'small sowov');
  ov.querySelectorAll('[data-sow]').forEach(b=>b.onclick=()=>{ const p=b.dataset.sow, P=PLANTS[p], usePl=plantN(p)>0; if(usePl) plantAdd(p,-1); else seedAdd(p,-1);
   const B=bank(); B.sown=B.sown||{}; (B.sown[loc]=B.sown[loc]||[]).push({p,j:state.journeyCount,kind:usePl?'plant':'seed'}); B.world[loc]=B.world[loc]||[]; if(!B.world[loc].includes(p)) B.world[loc].push(p);
-  TAINT.add(-3); logJ(`在${L.name}種下了${P.name}，讓它回到大地。`,'grow'); const hs=sowHome(loc); if(hs&&hs.p===p) sowHomeDone(hs); save(); SFX.chime&&SFX.chime(); closeOv(ov);
+  TAINT.add(-3); try{ sting('sow'); }catch(e){} logJ(`在${L.name}種下了${P.name}，讓它回到大地。`,'grow'); const hs=sowHome(loc); if(hs&&hs.p===p) sowHomeDone(hs); save(); SFX.chime&&SFX.chime(); closeOv(ov);
   dialogueScript([['self',usePl?`把${P.name}從盆裡輕輕取出來，放進${L.name}的土裡。`:`把一顆${P.seed}按進${L.name}的土裡。`],['self',`根碰到土的那一刻，${P.name}好像鬆了一口氣。`],['self',['……在這裡，好好長大吧。','下次來的時候，再來看你。','這裡，以後就是你的家了。'][(state.journeyCount+done.length)%3]]],()=>{ hsRefresh&&hsRefresh(); render(); }); }); }
 Object.keys(SOW_AT).forEach(loc=>HSDEF.push({id:'out-sow-'+loc,scene:'out:'+loc,get name(){ return sowList(loc).length?'可以種下植物的地方':'你種下的植物'; },at:{x:SOW_AT[loc][0],y:SOW_AT[loc][1]},layer:3,track:false,
  show:()=>(bankOn(4)||!!sowHome(loc))&&state.currentLocation===loc&&(sowList(loc).length>0||sowDone(loc).length>0),imp:()=>false,act:()=>sowPanel()}));
@@ -17114,9 +17114,9 @@ function chapCheck(){ if(!RUNNING||!chapOn()) return; if(document.querySelector(
  const S=chapS();
  for(let n=1;n<=6;n++){ if(S.ended.includes(n)||!chapOwn(n)) continue; const C=CHAP[n-1]; S.ended.push(n); S.fl=S.fl||[]; S.fl.push(n); if(!S.shown.includes(n)) S.shown.push(n);
   if(C.evo&&C.evo[0]==='repair') trainTAdd(-6,'穿過影子之後，列車又修好了一層。'); logJ(`${chapLabel(n)}「${C.title}」結束了。`); save();
-  return cine([`<span class="big">${C.title}</span><span class="sub">${chapLabel(n)}・完</span>`].concat(C.end),()=>{ evoSync(); render(); },LOC_IMG[C.to],true); }
+  try{ sting('chapterEnd'); }catch(e){} return cine([`<span class="big">${C.title}</span><span class="sub">${chapLabel(n)}・完</span>`].concat(C.end),()=>{ evoSync(); render(); },LOC_IMG[C.to],true); }
  const c=chapCur(); if(c&&!S.shown.includes(c)){ const C=CHAP[c-1]; S.shown.push(c); save(); logJ(`${chapLabel(c)}「${C.title}」。`);
-  return cine([`<span class="big">${C.title}</span><span class="sub">${chapLabel(c)}</span>`].concat(C.start),()=>render(),LOC_IMG[C.to],true); } }
+  try{ sting('chapter'); }catch(e){} return cine([`<span class="big">${C.title}</span><span class="sub">${chapLabel(c)}</span>`].concat(C.start),()=>render(),LOC_IMG[C.to],true); } }
 function chapSoon(ms){ clearTimeout(chapSoon.t); chapSoon.t=setTimeout(chapCheck,ms||900); }
 { const r0=render; render=function(){ const x=r0.apply(this,arguments); if(chapOn()) chapSoon(); return x; }; }
 /* 目標列：章節 */
@@ -17255,7 +17255,7 @@ const LAMP_IMG={on:LAMP_SVG(1),off:LAMP_SVG(0)};
 const lampLit=()=>!!(state.chap&&state.chap.lamp3);
 HSDEF.push({id:'hab-lamp3',scene:'habitat',get name(){ return lampLit()?'霧羽海葵龍的燈':'還沒亮過的燈'; },shape:'npc',get cls(){ return 'lamp3 '+(lampLit()?'lit':'unlit'); },sx:';--sh:17%;--ar:60/110',at:{x:8,y:62},layer:3,track:false,
  get sprite(){ return lampLit()?LAMP_IMG.on:LAMP_IMG.off; }, show:()=>lampWait()||lampLit(), imp:()=>lampWait(),
- act:()=>{ if(lampWait()){ const S=CS(); return dialogueScript([['self','（休息處最高的那一層，有一盞還沒亮過的燈。）'],['self','（手放上去的時候，燈芯慢慢暖了起來。）'],['sirenora','……啊。看得見了。'],['sirenora','從我待的地方，正好看得見這盞燈。']],()=>{ S.lamp3=1; logJ('為霧羽海葵龍點了一盞歸宿之燈。'); save(); SFX.chime&&SFX.chime(); render(); }); }
+ act:()=>{ if(lampWait()){ const S=CS(); return dialogueScript([['self','（休息處最高的那一層，有一盞還沒亮過的燈。）'],['self','（手放上去的時候，燈芯慢慢暖了起來。）'],['sirenora','……啊。看得見了。'],['sirenora','從我待的地方，正好看得見這盞燈。']],()=>{ S.lamp3=1; try{ sting('lamp'); }catch(e){} logJ('為霧羽海葵龍點了一盞歸宿之燈。'); save(); SFX.chime&&SFX.chime(); render(); }); }
   sense('（霧羽海葵龍的燈，靜靜地亮著。從帷幔那一角，正好看得見它。）'); }});
 { const st=document.createElement('style'); st.textContent=`#scene .mote.sprite.lamp3 .lb{white-space:nowrap}#scene .mote.sprite.lamp3.lit .spr img{animation:lamp3g 3.2s ease-in-out infinite}@keyframes lamp3g{0%,100%{filter:drop-shadow(0 0 8px rgba(255,210,130,.7))}50%{filter:drop-shadow(0 0 18px rgba(255,220,150,.95))}}#scene .mote.sprite.lamp3.unlit .spr img{filter:brightness(.85)}`; document.head.appendChild(st); }
 { const zn=zoneNeeded; zoneNeeded=function(k){ return zn(k)||(k==='veil'&&chapOn()&&!!state.chap&&!!(state.chap.said||{})[3]&&!chapDone(3)); }; }
@@ -19349,4 +19349,83 @@ function fcCard(){ const voy=state.currentPhase==='voyage'&&state.voyage, to=voy
 { const np=navPanel; navPanel=function(){ const r=np.apply(this,arguments); try{ const ov=[...document.querySelectorAll('#layer .ov.navov')].pop(); if(ov){ const h=fcCard(); if(h) ov.insertAdjacentHTML('beforeend',h); const v=state.voyage; if(state.currentPhase==='voyage'&&v&&v.sky){ v.sky.fcNew=0; save(); hsRefresh(); } } }catch(e){ console.error(e); } return r; }; }
 { const st=document.createElement('style'); st.textContent=`.ov.navov .fc-card{position:fixed;left:max(28px,env(safe-area-inset-left));bottom:max(28px,env(safe-area-inset-bottom));z-index:3;width:min(280px,70vw);padding:10px 14px;border-radius:12px;background:rgba(10,12,34,.86);border:1px solid rgba(232,201,131,.4);color:#f2ead6;font-size:13px;line-height:1.6}
 .fc-card b{color:#f3dca0;letter-spacing:.14em;font-size:12px}.fc-card h4{margin:2px 0;font-size:17px;letter-spacing:.1em;color:#fff6e0}.fc-card p{margin:2px 0}.fc-card em{font-style:normal;color:#9fe0a8}.fc-card .fc-w{opacity:.8;font-size:12px}`; document.head.appendChild(st); }
+
+/* ================================================================
+   2026-12-06：聲音與氣氛
+   ・重要時刻的短樂句（章節開始／結束、回憶水晶、乘客回家、點燈、種回大地、撐過危機）
+   ・渡守的歌：音樂盒旋律。值勤室在月界時，偶爾聽得到一小段；終章時完整響起
+   ・聲音設定：音樂、音效（含環境音）分開調，音量條上標出建議範圍
+   ・畫面：航行時窗外的光影流動、界染高時畫面邊緣變暗、危機時燈光閃爍＋畫面震動
+   ================================================================ */
+const AUDIO_DEF={music:40,sfx:100};
+const audioV=k=>{ const v=PREFS['v_'+k]; return typeof v==='number'?v:AUDIO_DEF[k]; };
+function audioApply(){ try{ BGM.vol=.6*audioV('music')/100; if(BGM.el&&BGM.on&&!BGM.el.paused) BGM.el.volume=Math.min(1,BGM.vol); }catch(e){} try{ if(SFX._bus) SFX._bus.gain.value=2.6*audioV('sfx')/100; }catch(e){} }
+{ const b0=SFX.bus; SFX.bus=function(){ const had=!!this._bus; const g=b0.apply(this,arguments); if(g&&!had) g.gain.value=2.6*audioV('sfx')/100; return g; }; }
+audioApply();
+/* 音樂盒的一個音 */
+function mbNote(f,t,dur,vol){ if(!SFX.on()) return; const c=SFX.init(); if(!c) return; const b=SFX.bus(); [[1,1],[2,.28],[3.01,.08]].forEach(([m,a])=>{ const o=c.createOscillator(), g=c.createGain(); o.type='sine'; o.frequency.value=f*m; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol*a,t+.008); g.gain.exponentialRampToValueAtTime(.0001,t+dur*(m===1?1:.5)); o.connect(g); g.connect(b); o.start(t); o.stop(t+dur+.05); }); }
+const mf=n=>440*Math.pow(2,(n-69)/12);
+function playNotes(N,beat,vol,dur){ const c=SFX.init(); if(!c||!SFX.on()) return 0; let t=c.currentTime+.05; N.forEach(([n,b])=>{ if(n) mbNote(mf(n),t,dur||1.6,vol); t+=b*beat; }); return (t-c.currentTime); }
+function bgmDuck(sec){ try{ if(!BGM.el||!BGM.on) return; BGM.fadeTo(BGM.vol*.3,400); clearTimeout(bgmDuck.t); bgmDuck.t=setTimeout(()=>{ if(BGM.on) BGM.fadeTo(BGM.vol,1500); },sec*1000); }catch(e){} }
+const STING={
+ chapter:[[[62,1],[69,1],[74,1],[78,2]],.32,.07],
+ chapterEnd:[[[78,1],[76,1],[74,1],[69,1],[74,3]],.36,.06],
+ memory:[[[81,.5],[78,.5],[76,.5],[81,2]],.28,.05],
+ home:[[[74,1],[78,1],[81,1],[79,1],[78,1],[74,3]],.4,.06],
+ lamp:[[[69,1],[74,1],[78,1],[86,3]],.3,.055],
+ sow:[[[67,.5],[71,.5],[74,.5],[79,2]],.26,.05],
+ relief:[[[62,1],[66,1],[69,1],[74,3]],.3,.05]};
+function sting(k){ const S=STING[k]; if(!S||!SFX.on()) return; const d=playNotes(S[0],S[1],S[2],2); bgmDuck(d+1); }
+{ const sm=shareMem; shareMem=function(id){ const had=(state.sharedMem||[]).some(m=>m.id===id); const r=sm.apply(this,arguments); if(!had&&(state.sharedMem||[]).some(m=>m.id===id)) try{ sting('memory'); }catch(e){} return r; }; }
+{ const cs3=crSettle; crSettle=function(){ const r=cs3.apply(this,arguments); try{ setTimeout(()=>sting('relief'),600); }catch(e){} return r; }; }
+/* 渡守的歌（原創旋律，3/4 拍的搖籃曲） */
+const FERRY_SONG=[[74,1],[76,1],[78,1],[81,2],[78,1],[76,2],[74,1],[71,3],
+ [74,1],[76,1],[78,1],[83,2],[81,1],[78,3],[0,1],[76,1],[78,1],
+ [81,1],[83,1],[81,1],[78,2],[76,1],[74,2],[76,1],[78,3],
+ [76,1],[74,1],[71,1],[69,2],[71,1],[74,6]];
+function ferrySong(full,vol){ if(!SFX.on()) return 0; const N=full?FERRY_SONG:FERRY_SONG.slice(0,8); const d=playNotes(N,.5,vol||.05,2.2); bgmDuck(d+1.5); return d; }
+/* 值勤室在月界：偶爾聽得到渡守在哼的那一段 */
+setInterval(()=>{ try{ if(!RUNNING||!state||!state.gRoom||!state.trainMoon||document.hidden) return; const t=Date.now(); if(t-(ferrySong.lastGuard||0)<45000) return; ferrySong.lastGuard=t; ferrySong(false,.022); }catch(e){} },5000);
+/* 終章：渡守的歌完整響起 */
+{ const fe2=finaleExtra; finaleExtra=function(){ const r=fe2.apply(this,arguments); try{ setTimeout(()=>{ try{ BGM.stop(2000); }catch(e){} ferrySong(true,.06); },1800); }catch(e){} return r; }; }
+
+/* 聲音設定 */
+function audioPanel(){ const on=PREFS.sound!==false;
+ const row=(k,lbl,max,lo,hi,hint)=>`<div class="aud-row"><div class="aud-h"><b>${lbl}</b><span class="aud-v" data-v="${k}">${audioV(k)}</span></div><div class="aud-bar"><i class="aud-rec" style="left:${lo/max*100}%;width:${(hi-lo)/max*100}%" title="建議範圍"></i><input type="range" min="0" max="${max}" step="1" value="${audioV(k)}" data-aud="${k}" aria-label="${lbl}音量"></div><small>建議 ${lo}～${hi}${hint?'・'+hint:''}</small></div>`;
+ const ov=panel(`<div class="eyebrow">設定</div><h2>聲音</h2>
+  <div class="aud-row"><label class="aud-sw"><input type="checkbox" data-aud-on ${on?'checked':''}> <b>音樂與音效</b></label></div>
+  ${row('music','音樂',100,30,55,'')}
+  ${row('sfx','音效',150,80,120,'含環境音')}
+  <div class="zask"><button class="btn ghost" data-aud-test="music">試聽：渡守的歌</button><button class="btn ghost" data-aud-test="sfx">試聽：音效</button></div>`,'small audov');
+ ov.querySelectorAll('[data-aud]').forEach(r=>r.oninput=()=>{ const k=r.dataset.aud; PREFS['v_'+k]=+r.value; savePrefs(); ov.querySelector(`[data-v="${k}"]`).textContent=r.value; audioApply(); });
+ ov.querySelector('[data-aud-on]').onchange=e=>{ const want=e.target.checked; if(want!==(PREFS.sound!==false)) act('sound','toggle'); };
+ ov.querySelectorAll('[data-aud-test]').forEach(b=>b.onclick=()=>{ if(b.dataset.audTest==='music') ferrySong(false,.05); else SFX.chime(); }); }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-act="sound:toggle"]'); if(!b) return; e.stopPropagation(); e.preventDefault(); audioPanel(); },true);
+
+/* 畫面氣氛 */
+{ const mk=(id)=>{ let el=document.getElementById(id); if(!el){ el=document.createElement('div'); el.id=id; el.setAttribute('aria-hidden','true'); document.body.appendChild(el); } return el; };
+ setInterval(()=>{ try{ if(!state) return; const run=typeof RUNNING!=='undefined'&&RUNNING;
+  const v=mk('voyfx'); v.classList.toggle('on',run&&state.currentPhase==='voyage'&&!document.querySelector('#layer .cine'));
+  const tv=mk('taintvig'), t=run?TAINT.val():0; tv.style.opacity=t<30?0:Math.min(.9,(t-30)/70*.95).toFixed(2); }catch(e){} },800); }
+function crJolt(strong){ const sc=document.getElementById('scene'); document.body.classList.remove('cr-flick'); void document.body.offsetWidth; document.body.classList.add('cr-flick'); if(sc){ sc.classList.remove('cr-shake'); void sc.offsetWidth; sc.classList.add('cr-shake'); }
+ try{ SFX.noise(.5,120,60,strong?.08:.05); }catch(e){} setTimeout(()=>{ document.body.classList.remove('cr-flick'); if(sc) sc.classList.remove('cr-shake'); },900); }
+{ const co=crOutbreak; crOutbreak=function(){ const r=co.apply(this,arguments); try{ crJolt(true); setTimeout(()=>crJolt(false),1400); }catch(e){} return r; }; }
+{ const cs4=crStart; crStart=function(){ const r=cs4.apply(this,arguments); try{ setTimeout(()=>crJolt(false),300); }catch(e){} return r; }; }
+setInterval(()=>{ try{ const C=state&&state.crisis; if(!RUNNING||!C||C.done||C.stage!=='W4'||document.querySelector('#layer .dlg,#layer .cine')) return; if(Math.random()<.5) crJolt(false); }catch(e){} },12000);
+{ const dz=crDisaster; crDisaster=function(){ const r=dz.apply(this,arguments); try{ crJolt(true); setTimeout(()=>crJolt(true),900); }catch(e){} return r; }; }
+{ const st=document.createElement('style'); st.textContent=`
+#voyfx{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity 2s;mix-blend-mode:screen;
+ background:repeating-linear-gradient(100deg,transparent 0 120px,rgba(170,200,255,.07) 140px,transparent 190px 340px,rgba(255,230,180,.05) 360px,transparent 400px 560px);background-size:1200px 100%;animation:voyflow 7s linear infinite;
+ -webkit-mask-image:linear-gradient(transparent,#000 8%,#000 62%,transparent 80%);mask-image:linear-gradient(transparent,#000 8%,#000 62%,transparent 80%)}
+#voyfx.on{opacity:1}@keyframes voyflow{from{background-position:0 0}to{background-position:-1200px 0}}
+#taintvig{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity 1.5s;background:radial-gradient(ellipse at center,transparent 50%,rgba(30,6,40,.55) 80%,rgba(12,0,18,.92) 100%)}
+body.cr-flick::after{content:'';position:fixed;inset:0;z-index:6;pointer-events:none;background:rgba(10,0,10,.0);animation:crflick .85s steps(1) 1}
+@keyframes crflick{0%{background:rgba(8,0,14,.55)}12%{background:rgba(0,0,0,0)}22%{background:rgba(8,0,14,.4)}30%{background:rgba(255,80,60,.08)}45%{background:rgba(8,0,14,.3)}60%,100%{background:rgba(0,0,0,0)}}
+#scene.cr-shake{animation:crshake .6s cubic-bezier(.36,.07,.19,.97) 1}
+@keyframes crshake{10%,90%{transform:translate(-2px,1px)}20%,80%{transform:translate(4px,-2px)}30%,50%,70%{transform:translate(-6px,2px)}40%,60%{transform:translate(6px,-1px)}}
+@media (prefers-reduced-motion:reduce){#scene.cr-shake{animation:none}#voyfx{animation:none}}
+.aud-row{margin:12px 0}.aud-h{display:flex;justify-content:space-between;align-items:baseline}.aud-h b{letter-spacing:.12em}.aud-v{color:#f3dca0;font-variant-numeric:tabular-nums}
+.aud-bar{position:relative;height:26px;display:flex;align-items:center}.aud-bar input{position:relative;width:100%;z-index:1;accent-color:#e8c983;background:transparent}
+.aud-rec{position:absolute;top:50%;height:10px;margin-top:-5px;border-radius:6px;background:rgba(159,224,168,.28);border:1px solid rgba(159,224,168,.55)}
+.aud-row small{opacity:.7;font-size:12px}.aud-sw{display:flex;gap:8px;align-items:center;cursor:pointer}`; document.head.appendChild(st); }
 </script>
