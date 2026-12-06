@@ -19816,4 +19816,12 @@ setInterval(()=>{ try{ if(!RUNNING||!state||!veilSky()||state.storyFlags.veilTol
 .hyb-note{display:block;margin-top:4px;color:#f6d8f0;opacity:.9}
 #trk .tk-ad{cursor:pointer}`; document.head.appendChild(st); }
 
+
+/* 2026-12-07：追蹤欄——「新的目標」跟上面的主要目標一模一樣時，不重複列出 */
+{ const tr4=trkRender; trkRender=function(){ const r=tr4.apply(this,arguments); try{ const el=document.getElementById('trk'); if(!el) return r; const m=el.querySelector('.tk.main div'); if(!m) return r; const mt=(m.childNodes[0]&&m.childNodes[0].textContent||'').trim();
+  el.querySelectorAll('.tk-new').forEach(x=>{ const d=x.querySelector('div'), t=(d&&d.childNodes[0]&&d.childNodes[0].textContent||'').trim(); if(t&&t===mt) x.remove(); }); }catch(e){} return r; }; }
+
+/* 2026-12-07：新手值勤——號誌還沒轉綠、還沒確認時，步驟徽章指向「號誌」，不要指向曦淵（不然點曦淵只會被說「號誌還沒確認」） */
+{ const sb=stepBadge; stepBadge=function(id){ try{ if(dutyOn()&&!state.storyFlags.dutyLearned&&state.currentPhase==='docked'&&!state.duty.signal&&!dragonAway()){ const cur=DUTY_STEPS[dutyNow()]; if(cur&&cur[0]==='cab-dragon'){ if(id==='cab-dragon') return ''; if(id==='cab-signal') return sb.call(this,'cab-dragon'); } } }catch(e){} return sb.apply(this,arguments); }; }
+
 </script>
