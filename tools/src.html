@@ -1,7 +1,9 @@
 <title>曦月渡</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=Noto+Sans+TC:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=LXGW+WenKai+TC:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=Noto+Sans+TC:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=LXGW+WenKai+TC:wght@400;700&display=swap" media="print" onload="this.media='all'">
+<div id="boot" aria-hidden="true" style="position:fixed;inset:0;z-index:9999;background:#070914;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#e8c983;font-family:serif;letter-spacing:.4em;transition:opacity .8s"><div style="font-size:34px">曦月渡</div><div style="margin-top:16px;font-size:13px;color:#a9add0;letter-spacing:.2em">列車正在醒來……</div></div>
+<script>setTimeout(function(){var b=document.getElementById("boot");if(b)b.remove();},20000);</script>
 <style>
 /* Layout: a fixed 16:9 first-person stage (pans sideways on portrait phones) under a thin glass HUD; panels float over it. */
 :root{
@@ -4432,7 +4434,7 @@ function whoPanel(tab){ const ab=Object.keys(PASSENGERS).filter(aboard), gone=go
  const card=id=>{ const P=PASSENGERS[id], s=state.passengers[id], pl=s.place||'habitat', a=v&&v.asks&&v.asks.find(x=>x.id===id&&x.st==='on');
   const where=(state.companion===id?'跟你在一起':(PLACE_NAME[pl]||''))+(a?`・想和你一起${{deck:'去展望台',stars:'看星星',garden:'去溫室',zone:'調整休息區',proj:'看星座投影'}[a.type]||''}`:'')+(state.wish&&state.wish.id===id?`・想要一株${PLANTS[state.wish.p].name}`:'');
   const ch=[]; if(typeof reqOn==='function'&&reqOn(id)) ch.push(['req','✉ 委託']); if((s.talks||0)<((P.talks||[]).length)) ch.push(['talk','! 想說話']); if(s.packing) ch.push(['leave','◷ 準備下車']); if(typeof paxSleepy==='function'&&paxSleepy(id)) ch.push(['sleep','☾ 月光下會睏']);
-  return `<li class="pxc pxk"><span class="pxk-pic" style="position:relative">${trainStage('sanct')>=2&&(s.stage||0)>=2?'<i class="pxk-lamp" title="歸宿之燈"></i>':''}${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">${where}</small>${ch.length?`<span class="pxc-ch">${ch.map(c=>`<em class="c-${c[0]}">${c[1]}</em>`).join('')}</span>`:''}${state.companion===id?'':`<button type="button" class="pxc-go" data-pxgo="${id}">帶我去</button>`}</li>`; };
+  return `<li class="pxc pxk"><span class="pxk-pic" style="position:relative">${trainStage('sanct')>=2&&(s.stage||0)>=2?'<i class="pxk-lamp" title="歸宿之燈"></i>':''}${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">${where}</small>${ch.length?`<span class="pxc-ch">${ch.map(c=>`<em class="c-${c[0]}">${c[1]}</em>`).join('')}</span>`:''}${state.companion===id?'':`<span class="pxc-btns"><button type="button" class="pxc-go" data-pxgo="${id}">帶我去</button>${callOk(id)?`<button type="button" class="pxc-go pxc-call" data-pxcall="${id}">叫牠過來</button>`:''}</span>`}</li>`; };
  const hcard=id=>{ const P=PASSENGERS[id], s=state.passengers[id], L=s.leftAt&&LOCATIONS[s.leftAt];
   return `<li class="pxc pxk pxk-home" style="--lc:${P.color||'#e8c983'}"><span class="pxk-pic"><i class="pxk-lamp"></i>${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">在${L?L.name:'旅途中'}找到了歸宿</small>${s.leftJ?`<small class="pxk-j">第 ${s.leftJ} 趟旅程</small>`:''}</li>`; };
  const ord=ab.slice().sort((x,y)=>{ const w=id=>(typeof reqOn==='function'&&reqOn(id)?4:0)+(((state.passengers[id].talks||0)<((PASSENGERS[id].talks||[]).length))?2:0)+(state.passengers[id].packing?1:0); return w(y)-w(x); });
@@ -4443,7 +4445,7 @@ function whoPanel(tab){ const ab=Object.keys(PASSENGERS).filter(aboard), gone=go
  const ov=panel(`<div class="eyebrow">值勤精靈的感應</div><h2>乘客名冊</h2>${trainStage('sanct')>=2?`<p class="pxc-lamps"><i class="pxk-lamp"></i>歸宿之燈・${lampN} 盞</p>`:''}<div class="pxc-tabs" role="tablist"><button type="button" role="tab" data-pxt="on">正在旅途<em>${ab.length}</em></button><button type="button" role="tab" data-pxt="home">已找到歸宿<em>${gone.length}</em></button></div><div class="pxc-body"></div>`,'small whoov pxov');
  const draw=t=>{ whoPanel.tab=t; ov.querySelectorAll('[data-pxt]').forEach(b=>{ const on=b.dataset.pxt===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
   const bd=ov.querySelector('.pxc-body'); bd.innerHTML=body(t);
-  bd.querySelectorAll('[data-pxgo]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); SFX.tap(); paxGo(b.dataset.pxgo); }); };
+  bd.querySelectorAll('[data-pxgo]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); SFX.tap(); paxGo(b.dataset.pxgo); }); bd.querySelectorAll('[data-pxcall]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); SFX.tap(); paxCall(b.dataset.pxcall); }); };
  ov.querySelectorAll('[data-pxt]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); SFX.tap(); draw(b.dataset.pxt); });
  draw(tab); return ov; };
 /* 棲息車廂休息處的「歸宿之燈」：打開乘客名冊的「已找到歸宿」 */
@@ -5140,13 +5142,14 @@ function podDrawer(focus,hsid){ let sel=focus||0;
  return hsDrawer(hsid,api=>{ const draw=say=>{ const c=state.pods[sel], P=c&&PLANTS[c.p], m=state.storyFlags.natureLight||'dawn', items=[]; let note=say||'';
    if(!c){ const list=Object.keys(PLANTS).filter(p=>seedN(p)>0);
     if(!note) note=list.length?`${POD_N[sel]}艙是空的。要種哪一顆種子？`:`${POD_N[sel]}艙是空的，可是典藏櫃裡沒有能種的種子了。`;
-    list.forEach(p=>{ const Q=PLANTS[p], kn=seedKnown(p); items.push({t:kn?Q.seed:'未鑑定的種子',s:`${kn?TRAIT[traitOf(p)][0]+'・':''}${state.wish&&state.wish.p===p&&kn?PASSENGERS[state.wish.id].name+'想要的・':''}×${seedN(p)}${kn?'':'・先請守望藤看看'}`,off:!kn,on:()=>{ state.pods[sel]={p,st:0,j:state.journeyCount,...(bankOn(2)&&vitOf(p)<=1?{slow:1}:{})}; seedAdd(p,-1); state.storyFlags.gt_plant=1; logJ(`在培育艙・${POD_N[sel]}種下${Q.seed}。`,'grow'); save(); SFX.glass(); render();
+    list.forEach(p=>{ const Q=PLANTS[p], kn=seedKnown(p); items.push({t:kn?Q.seed:'未鑑定的種子',s:`${kn&&hybHint(sel,p)?'✿ '+hybHint(sel,p)+'・':''}${kn?TRAIT[traitOf(p)][0]+'・':''}${state.wish&&state.wish.p===p&&kn?PASSENGERS[state.wish.id].name+'想要的・':''}×${seedN(p)}${kn?'':'・先請守望藤看看'}`,off:!kn,on:()=>{ state.pods[sel]={p,st:0,j:state.journeyCount,...(bankOn(2)&&vitOf(p)<=1?{slow:1}:{})}; seedAdd(p,-1); state.storyFlags.gt_plant=1; logJ(`在培育艙・${POD_N[sel]}種下${Q.seed}。`,'grow'); save(); SFX.glass(); render();
      /* 種下之後：先停下來看看它，再決定接下來要做什麼 */
      api.set({note:`<span class="hdw-seed">${seedImg(p)?`<img src="${seedImg(p)}" alt="">`:''}</span>把${Q.seed}輕輕放進培育液裡。<br>種子慢慢沉下去，停在發光的液體中間，輕輕地轉了一圈。`,items:[{t:'再看一下',on:()=>draw(`${Q.seed}靜靜地浮在${POD_N[sel]}艙裡。……好像在適應新的家。`)}]}); }}); });
    } else if(c.st>=2){ if(!note) note=`${P.name}開花了！`; items.push({t:'收成',cls:'on',on:()=>harvest()},{t:'陪它一下',on:()=>touch()});
    } else { const ok=lightOk(c), tended=c.tk===stopKey(), nx=P.rare&&c.st===0?'長出葉子':'開花';
     if(!note) note=`${P.name}${c.st===1?'正在長葉子':'剛種下去'}。${P.light==='any'?'什麼光都可以':`喜歡${LIGHT_N[P.light]}，現在是${LIGHT_N[m]}`}。<br>${ok?`光是對的，航行一趟就會${nx}。`:tended?'光不對，不過今天陪過它了，這一趟還是會長。':'<b>光不對：不陪它的話，這一趟不會長。</b>去晶石那邊調光，或是陪它一下。'}<br><small>${c.care?'✓ 陪過（收成多一顆種子）':'陪過的植物，收成多一顆種子'}・${c.fed?'✓ 澆灌過（收成多一株）':'澆灌過的植物，收成多一株'}</small>${state.trainMoon&&P.light==='dawn'?'<br>月界的列車裡照不到晨光，要多陪陪它才會長。':''}`;
     items.push({t:'陪它一下',on:()=>touch()}); const w=waterBtns(sel); if(w) items.push({html:w}); }
+   try{ podExtra(sel,items,draw); if(c&&!say) note+=hybNote(sel); }catch(e){ console.error(e); }
    if((state.grown||[]).length) items.push({html:purifyBtn('plant')});
    if(state.trainMoon) note=`<span class="moon-note">☾ 月界：晨光照不進來，晨光系的植物要陪它才會長。</span><br>`+note; api.set({note,items}); };
   const pick=()=>api.set({note:'要看哪一個培育艙？',items:state.pods.map((c,k)=>({t:`${POD_N[k]}艙`,s:!c?'空著':PLANTS[c.p].name+'・'+(c.st>=2?'開花了':c.st===1?'長葉中':'剛種下'),cls:k===sel?'on':'',on:()=>{ sel=k; draw(); }}))});
@@ -5154,7 +5157,7 @@ function podDrawer(focus,hsid){ let sel=focus||0;
   const harvest=()=>{ wishHarvest(state.pods[sel].p); const k=sel, c=state.pods[k], P=PLANTS[c.p], first=!(state.grown||[]).includes(c.p), n=P.rare?1:2;
    const nP=n+(c.fed?1:0), nS=n+(c.care?1:0); plantAdd(c.p,nP); seedAdd(c.p,nS); state.grown=state.grown||[]; if(first) state.grown.push(c.p); if(P.legacy) addItem('plant_'+c.p,true);
    const pol=!P.rare&&(state.journeyCount+k)%2===0; if(pol){ state.materials=state.materials||{}; state.materials.pollen=matCount('pollen')+1; }
-   let hy=null; [k-1,k+1].forEach(j=>{ const o=state.pods[j]; if(hy||!o||o.st<2) return; const h=HYB[[c.p,o.p].sort().join('+')]; if(!h) return;
+   let hy=null; [k-1,k+1].forEach(j=>{ const o=state.pods[j]; if(hy||!o||o.st<2||c.pol||o.pol) return; const h=HYB[[c.p,o.p].sort().join('+')]; if(!h) return;
     const seen=(state.hybridSeen||[]).includes(h); if(!seen||Math.random()<.5){ hy={h,o:o.p,j}; state.hybridSeen=state.hybridSeen||[]; if(!seen) state.hybridSeen.push(h); seedAdd(h,1); logJ(`${P.name}和${PLANTS[o.p].name}的花粉混在一起，結出了${PLANTS[h].seed}。`,'grow'); } });
    state.pods[k]=null; state.storyFlags.gt_harvest=1; logJ(`培育艙・${POD_N[k]}的${P.name}收成了。`,'grow'); save(); SFX.chime(); render();
    draw(`收成了 ${nP} 株<b>${P.name}</b>，還有 ${nS} 顆${P.seed}。${c.care||c.fed?`<br><small>${c.care?'陪過它，多結了一顆種子。':''}${c.fed?'澆灌過，多收了一株。':''}</small>`:''}${pol?'花心抖下了一點花粉。':''}${first?'<br>生命日誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了，結出了<b>${PLANTS[hy.h].seed}</b>！`:''}`); };
@@ -6601,12 +6604,12 @@ function constPanel(sel){ const sky=skyHere(), ov=panel('','stage csov'), pn=ov.
  pn.addEventListener('click',e=>{ if(pn._view||e.target.closest('.cs-3d,.cs-sw,.cs-home,h2,.close,.hint1,.say-box,.mesay,button,.cs-board,.fl-acts')) return; if(performance.now()<(pn._dragT||0)) return; closeOv(ov); });
  const POS=[[50,17],[79,33],[79,67],[50,83],[21,67],[21,33]];
  let face=sky==='sun'?0:1;
- const disc=sk=>{ const L=CONSTS.filter(c=>c.sky===sk); return `<div class="cs-disc ${sk}">${L.map((c,k)=>{ const ok=constDone(c.id), op=constOpen(c.id), can=c.sky===sky&&op; return op?`<button class="cs-slot ${ok?'got':''}" data-cs="${c.id}" style="left:${POS[k%6][0]}%;top:${POS[k%6][1]}%" ${!can&&!ok?'disabled':''}>${constRound(c,ok)}<span>${ok||can?c.name:'？？？'}</span>${ok?'':`<small>${can?'可以連線':`要在${sk==='sun'?'日界':'月界'}的天空下`}</small>`}</button>`:`<div class="cs-slot veil" style="left:${POS[k%6][0]}%;top:${POS[k%6][1]}%"><i></i><small>${CONST_OPEN[c.id][1]}</small></div>`; }).join('')}
-   <div class="cs-hub">${sk==='sun'?'日界':'月界'}的天空</div></div>`; };
+ const disc=sk=>{ const L=CONSTS.filter(c=>c.sky===sk); return `<div class="cs-disc ${sk}">${L.map((c,k)=>{ const ok=constDone(c.id), op=constOpen(c.id), can=(c.sky===sky||(c.sky==='veil'&&veilSky()))&&op; return op?`<button class="cs-slot ${ok?'got':''}" data-cs="${c.id}" style="left:${POS[k%6][0]}%;top:${POS[k%6][1]}%" ${!can&&!ok?'disabled':''}>${constRound(c,ok)}<span>${ok||can?c.name:'？？？'}</span>${ok?'':`<small>${can?'可以連線':sk==='veil'?'要在月界的列車航行時':`要在${sk==='sun'?'日界':'月界'}的天空下`}</small>`}</button>`:`<div class="cs-slot veil" style="left:${POS[k%6][0]}%;top:${POS[k%6][1]}%"><i></i><small>${CONST_OPEN[c.id][1]}</small></div>`; }).join('')}
+   <div class="cs-hub">${sk==='sun'?'日界':sk==='veil'?'隱藏':'月界'}的天空</div></div>`; };
  /* 星座盤：日界、月界，之後每六個「乘客指給你看的星座」再多一面盤 */
  const homeDisc=k=>{ const H=homeList(), L=H.slice(k*6,k*6+6); return `<div class="cs-disc home">${L.map((c,i)=>{ const ok=constDone(c.id); return `<button class="cs-slot ${ok?'got':''}" data-cs="${c.id}" style="left:${POS[i][0]}%;top:${POS[i][1]}%">${constRound(c,ok)}<span>${c.name}</span></button>`; }).join('')}
    <div class="cs-hub">乘客的星空${Math.ceil(H.length/6)>1?' '+(k+1):''}</div></div>`; };
- const discN=()=>2+Math.ceil(homeList().length/6), discAt=k=>k===0?disc('sun'):k===1?disc('moon'):homeDisc(k-2), discName=k=>k===0?'日界':k===1?'月界':'乘客的星空'+(discN()>3?' '+(k-1):'');
+ const vo=veilOn()?1:0, discN=()=>2+vo+Math.ceil(homeList().length/6), discAt=k=>k===0?disc('sun'):k===1?disc('moon'):vo&&k===2?disc('veil'):homeDisc(k-2-vo), discName=k=>k===0?'日界':k===1?'月界':vo&&k===2?'隱藏的星空':'乘客的星空'+(discN()>3+vo?' '+(k-1-vo):'');
  const list=()=>{ const N=discN(); face=Math.min(face,N-1); pn.innerHTML=`<button class="close" aria-label="關閉">✕</button><div class="eyebrow">星月觀測車廂</div><h2>星座盤</h2>
   <div class="cs-3d"><div class="cs-flip" style="transform:rotateY(0deg)"><div class="cs-face f0">${discAt(face)}</div><div class="cs-face f1">${discAt(face===0?1:0)}</div></div></div>
   <div class="cs-sw">${Array.from({length:N},(_,k)=>`<button data-face="${k}" class="${k===face?'on':''}">${discName(k)}</button>`).join('')}</div>
@@ -6686,7 +6689,7 @@ function skyBook(tab){ const log=state.skyLog||[], seen=state.skySeen||[];
    return ok?`<div class="sb-c"><p class="jr-no">星象</p><h3 class="jr-h">${S.name}</h3><div class="sb-art"><svg viewBox="0 0 1600 600" preserveAspectRatio="xMidYMid slice">${ART.defs}<rect width="1600" height="600" fill="#14163a"/>${stars(60,k.length*5,0,0,1600,600)}${skyFx(k)}</svg></div><p class="jr-p">${S.desc}</p>${SKY_ME[k]?penNote('jr-me',SKY_ME[k]):''}<p class="jr-me">看了 ${Math.max(rec.length,1)} 次${rec.length?`，第一次是第 ${rec[0].j} 趟旅程`:''}。${who.length?`那時候${who.join('、')}也在旁邊。`:'那時候只有我一個人。'}</p></div>`
     :`<div class="sb-c unk"><p class="jr-no">星象</p><h3 class="jr-h">？？？</h3><div class="jr-blot"></div><p class="jr-p">還沒看過的星象。聽說${SKY_HINT[k]}會出現。</p></div>`; });
  const conP=CONSTS.map(c=>{ const r=log.find(x=>x.k==='const'&&x.id===c.id), ok=constDone(c.id);
-   return ok?`<div class="sb-c"><p class="jr-no">星座・${c.sky==='sun'?'日界':'月界'}的天空</p><h3 class="jr-h">${c.name}</h3><div class="sb-art">${constSvg(c,true,true)}</div><p class="jr-p">${c.lore}</p>${CONST_ME[c.id]?penNote('jr-me',CONST_ME[c.id]):''}${r?`<p class="jr-me">第 ${r.j} 趟旅程，在星座盤上連出來的。</p>`:''}</div>`
+   return ok?`<div class="sb-c"><p class="jr-no">星座・${c.sky==='sun'?'日界':c.sky==='veil'?'隱藏':'月界'}的天空</p><h3 class="jr-h">${c.name}</h3><div class="sb-art">${constSvg(c,true,true)}</div><p class="jr-p">${c.lore}</p>${CONST_ME[c.id]?penNote('jr-me',CONST_ME[c.id]):''}${r?`<p class="jr-me">第 ${r.j} 趟旅程，在星座盤上連出來的。</p>`:''}</div>`
     :`<div class="sb-c unk"><p class="jr-no">星座</p><h3 class="jr-h">？？？</h3><div class="sb-art">${constSvg(c,true)}</div><p class="jr-p">還沒連成星座的星點。要在${c.sky==='sun'?'日界':'月界'}的天空才看得見。</p></div>`; });
  const logP=`<h3 class="jr-h">觀測日誌</h3>${log.length?`<ul class="nb-list">${log.slice().reverse().map(x=>`<li><span>No.${x.j}　${x.k==='sky'?`觀賞了${SKY[x.type].name}${(x.with||[]).length?`，和${x.with.map(id=>PASSENGERS[id]&&PASSENGERS[id].name).filter(Boolean).join('、')}一起`:''}`:`在星座盤連出了${(CONSTS.find(c=>c.id===x.id)||{}).name}`}</span></li>`).join('')}</ul>`:'<p class="nb-empty">還沒有觀測紀錄。星象出現時去火車尾展望台看看，或用星座盤連連看。</p>'}`;
  const pages=skyP.concat(conP,[logP]), at={sky:0,const:skyP.length,log:skyP.length+conP.length};
@@ -7316,7 +7319,7 @@ function gardenPanel(focus){ const ov=panel('','stage garden'), pn=ov.querySelec
  const harvest=k=>{ const c=state.pods[k], P=PLANTS[c.p], first=!(state.grown||[]).includes(c.p), n=P.rare?1:2;
   const nP=n+(c.fed?1:0), nS=n+(c.care?1:0); plantAdd(c.p,nP); seedAdd(c.p,nS); state.grown=state.grown||[]; if(first) state.grown.push(c.p); if(P.legacy) addItem('plant_'+c.p,true);
   const pol=!P.rare&&(state.journeyCount+k)%2===0; if(pol){ state.materials=state.materials||{}; state.materials.pollen=matCount('pollen')+1; }
-  let hy=null; [k-1,k+1].forEach(j=>{ const o=state.pods[j]; if(hy||!o||o.st<2) return; const h=HYB[[c.p,o.p].sort().join('+')]; if(!h) return;
+  let hy=null; [k-1,k+1].forEach(j=>{ const o=state.pods[j]; if(hy||!o||o.st<2||c.pol||o.pol) return; const h=HYB[[c.p,o.p].sort().join('+')]; if(!h) return;
    const seen=(state.hybridSeen||[]).includes(h); if(!seen||Math.random()<.5){ hy={h,o:o.p,j}; state.hybridSeen=state.hybridSeen||[]; if(!seen) state.hybridSeen.push(h); seedAdd(h,1); logJ(`${P.name}和${PLANTS[o.p].name}的花粉混在一起，結出了${PLANTS[h].seed}。`,'grow'); } });
   state.pods[k]=null; state.storyFlags.gt_harvest=1; logJ(`培育艙・${POD_N[k]}的${P.name}收成了。`,'grow'); save(); SFX.chime();
   say=`收成了 ${nP} 株<b>${P.name}</b>，還有 ${nS} 顆${P.seed}。${c.care||c.fed?`<br><small>${c.care?'陪過它，多結了一顆種子。':''}${c.fed?'澆灌過，多收了一株。':''}</small>`:''}${pol?'花心抖下了一點花粉。':''}${first?'<br>生命日誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？旁邊${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了。結出了一顆從沒見過的種子：<b>${PLANTS[hy.h].seed}</b>！`:''}`; render(); draw(); };
@@ -14946,8 +14949,8 @@ const ACT1=(()=>{
  let el=null, cv=null, g=null, lay=null, lg=null, W=0, H=0, DPR=1, raf=0, last=0, T=0, saveT=0;
  let img=new Image(), dark=null, rim=null, tex=null, mist=null; img.src=SPR;
  /* 從背後看：精靈飛翔的背影（動態，拆成格子圖）；睡著的時候：閉著眼睛的精靈 */
- const BSH={img:new Image(),W:399,H:220,cols:8,n:52,fps:10}; BSH.img.src='spirit-back-sheet.webp';
- const SLP=new Image(); SLP.src='spirit-sleep.webp';
+ const BSH={img:new Image(),W:399,H:220,cols:8,n:52,fps:10}; const SLP=new Image();
+ setTimeout(()=>{ BSH.img.src='spirit-back-sheet.webp'; SLP.src='spirit-sleep.webp'; },2500);   /* 2026-12-07：開場用不到，等標題畫面出來之後再載入 */
  const bshDraw=(x,cx,cy,h,a)=>{ if(a<=.01) return; const k=Math.floor(T*BSH.fps)%BSH.n, hb=h*.92, wb=hb*BSH.W/BSH.H; x.globalAlpha=a; x.drawImage(BSH.img,(k%BSH.cols)*BSH.W,Math.floor(k/BSH.cols)*BSH.H,BSH.W,BSH.H,cx-wb/2,cy-hb/2,wb,hb); x.globalAlpha=1; };
  img.onload=()=>prep();
  const P={x:0,y:3,z:0,yaw:0,pitch:0,vx:0,vy:0,vz:0,vt:0,bank:0};
@@ -18745,7 +18748,7 @@ function ferryPage(){ const C=questCats().find(c=>c.k==='ferry'); return C?`<h3 
 @media (max-width:600px){ .ov.jr .nbd-h b{font-size:16px;letter-spacing:.02em} .ov.jr .nbd-h span{white-space:nowrap;font-size:12px} }
 .ov.jr .nbd-b{padding:0 2px 8px}.ov.jr .nbd-b .nb-list{margin-top:0}.ov.jr .nb-h2{visibility:hidden}`; document.head.appendChild(st); }
 
-function boot(){ try{ new Image().src=INTRO_BG; }catch(e){} try{ normalizeState(); }catch(e){ gameErr(e); } try{ render(); }catch(e){ gameErr(e); } try{ showMain(); }catch(e){ gameErr(e); } }
+function boot(){ try{ new Image().src=INTRO_BG; }catch(e){} try{ normalizeState(); }catch(e){ gameErr(e); } try{ render(); }catch(e){ gameErr(e); } try{ showMain(); }catch(e){ gameErr(e); } setTimeout(()=>{ const b=document.getElementById('boot'); if(b){ b.style.opacity=0; setTimeout(()=>b.remove(),900); } },200); }
 boot();
 
 /* ================================================================
@@ -19711,5 +19714,100 @@ body:has(#layer .ov:not(.closing)) #decobar{opacity:0;pointer-events:none}
 .aud-box{margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}.aud-box>b{letter-spacing:.12em}.aud-tunes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.aud-box small{opacity:.7;font-size:12px}
 #trk .tk-ch.ok{opacity:.75}#trk .tk-ch.miss{opacity:.55}
 @media (max-width:560px){#decobar{font-size:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px)}.skitb{font-size:13px}}`; document.head.appendChild(st); }
+
+
+/* ================================================================
+   2026-12-07：12～18
+   12. 第六章以後：列車已經想起來了——值勤交給曦淵、列車自己廣播、玩家在車上時自己發車。
+       還在外面散步的乘客，偶爾會沒趕上，留在那一站；下次停靠那裡時再上車
+   13. 溫室：「全部陪一下」
+   14. 乘客名冊：「叫牠過來」
+   16. 月界航行：星座盤多一面「隱藏的星空」（溫室不會因為月界退步，只是晨光植物要陪才會長，跟原本一樣）
+   17. 混種：自己挑兩株種在隔壁，兩邊都開花時「幫它們授粉」，一定會結出變種
+   ================================================================ */
+
+/* ---------- 12. 列車自己廣播、自己發車 ---------- */
+const trainSelf=()=>{ if(window.__trainSelfTest) return true; try{ if(chapOn()) return chapReached(6)||chapDone(6)||chapCur()===7; }catch(e){} return (state.journeyCount||0)>=16; };
+const AD={key:'',t:0};
+const AD_DWELL=150000, AD_COUNT=60000;
+const adBusy=()=>document.hidden||!!document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing),#layer .board,#mainscreen,.hdw');
+function adMissOk(id){ try{ if(typeof HERO_IDS==='function'&&HERO_IDS().includes(id)) return false; }catch(e){} if(typeof ACT5_ID!=='undefined'&&id===ACT5_ID) return false;
+ try{ if(byeOn(id)) return false; }catch(e){} try{ if(typeof reqOn==='function'&&reqOn(id)) return false; }catch(e){} return !state.passengers[id].missedN; }
+function autoDepart(){ const d=state.duty, loc=state.currentLocation, out=outsideList().filter(id=>id!==state.companion);
+ const cand=out.filter(adMissOk); let miss=null; if(cand.length&&Math.random()<.35) miss=cand[Math.floor(Math.random()*cand.length)];
+ out.filter(id=>id!==miss).forEach(id=>{ try{ roamBack(id,true); }catch(e){} });
+ if(miss){ const s=state.passengers[miss]; s.aboard=false; s.place=undefined; s.roamAt=0; s.missed={loc,j:state.journeyCount}; s.missedN=(s.missedN||0)+1; s.records=s.records||[]; s.records.push({j:state.journeyCount,t:`在${LOCATIONS[loc].name}散步，沒趕上列車。`});
+  logJ(`${PASSENGERS[miss].name}還在${LOCATIONS[loc].name}的月台外面……列車沒有等到牠。`,'life'); }
+ d.signal=true; d.doors=true; save();
+ startDeparture();
+ if(miss) setTimeout(()=>sense(`（……${PASSENGERS[miss].name}沒有回來。列車已經開了。下次停靠${LOCATIONS[loc].name}的時候，牠應該會在那裡等。）`),6000); }
+setInterval(()=>{ try{ if(!RUNNING||!state||state.currentPhase==='voyage'||!state.introDone||state.currentLocation==='origin') return; if(typeof proOn==='function'&&proOn()) return; if(!trainSelf()) return;
+ const d=state.duty; if(!d) return; if(!(d.auto||d.reported)){ if(state.currentPhase==='docked'&&!(state.crisis&&!state.crisis.done)&&!adBusy()){ window.__dutySilent=1; try{ dutyAuto(); }finally{ window.__dutySilent=0; } } return; } const key=stopKey(); if(AD.key!==key){ AD.key=key; AD.t=0; }
+ if(!adBusy()) AD.t+=1000; if(state.crisis&&!state.crisis.done) return; if((state.pendingEvents||[]).some(id=>EVENTS[id])) return;
+ if(!d.mic&&AD.t>=AD_DWELL+(d.extra||0)){ const w=sigWhy(), L=LOCATIONS[state.currentLocation].name; d.mic=true; d.selfAnn=1; d.sigAt=Date.now()+w.sec*1000; d.depAt=d.sigAt+AD_COUNT; logJ('列車自己做了發車廣播。'); save(); try{ CAB.sched(); }catch(e){} announceNow(w.ann(L)); render();
+  if(!state.storyFlags.selfAnnTold){ state.storyFlags.selfAnnTold=1; save(); setTimeout(()=>sense('（列車自己廣播了。……它記得怎麼做了。）'),6500); } try{ trkRender(true); }catch(e){} return; }
+ if(d.mic&&!d.depAt){ d.depAt=Math.max(Date.now(),d.sigAt||0)+AD_COUNT; save(); try{ trkRender(true); }catch(e){} }
+ if(d.mic&&d.depAt&&Date.now()>=d.depAt){ if(state.currentPhase==='outside'){ if(!d.waitSaid){ d.waitSaid=1; save(); announceNow('各位旅客，列車正在等最後一位旅客回來。'); } return; }
+  if(adBusy()) return; if(typeof crBlockDepart==='function'&&crBlockDepart()) return; d.depAt=0; autoDepart(); } }catch(e){ console.error(e); } },1000);
+/* 追蹤欄：多久之後發車；可以再停一會兒 */
+{ const tr3=trkRender; trkRender=function(){ const r=tr3.apply(this,arguments); try{ const el=document.getElementById('trk'); if(!el||!state) return r; el.querySelectorAll('.tk-ad').forEach(x=>x.remove()); const d=state.duty;
+  if(!trainSelf()||state.currentPhase==='voyage'||!d||!d.mic||!d.depAt) return r; if(!el.querySelector('h4')) el.insertAdjacentHTML('afterbegin','<h4>追蹤中</h4>');
+  const s=Math.max(0,Math.ceil((d.depAt-Date.now())/1000)); el.insertAdjacentHTML('beforeend',`<div class="tk tk-ad" style="--c:#e8c983" data-adtk><i>⟳</i><div>列車自己準備出發<small>${s>0?`大約 ${s} 秒後發車`:state.currentPhase==='outside'?'在等你回到車上':'就要發車了'}・點這裡可以再停一會兒</small></div></div>`);
+  const b=el.querySelector('[data-adtk]'); if(b) b.onclick=e=>{ e.stopPropagation(); adHold(); }; }catch(e){ console.error(e); } return r; }; }
+setInterval(()=>{ try{ const b=document.querySelector('#trk .tk-ad small'), d=state&&state.duty; if(!b||!d||!d.depAt) return; const s=Math.max(0,Math.ceil((d.depAt-Date.now())/1000)); b.textContent=`${s>0?`大約 ${s} 秒後發車`:state.currentPhase==='outside'?'在等你回到車上':'就要發車了'}・點這裡可以再停一會兒`; }catch(e){} },1000);
+function adHold(){ const d=state.duty; if(!d||!d.depAt) return; confirmPop('要讓列車再停一會兒嗎？<br><small>（大約多停三分鐘。想馬上出發，就去控制晶盤。）</small>','再停一會兒',()=>{ d.depAt=Math.max(d.depAt,Date.now())+180000; save(); announceNow('各位旅客，列車將在本站多停留一段時間。'); try{ trkRender(true); }catch(e){} }); }
+/* 錯過的乘客：下次停靠那一站，牠會在月台上等 */
+{ const va3=voyageArrive; voyageArrive=function(){ const v=state.voyage, dest=v&&v.to; const r=va3.apply(this,arguments);
+  try{ const back=Object.keys(PASSENGERS).filter(id=>{ const s=state.passengers[id]; return s&&s.missed&&s.missed.loc===dest&&!s.left; });
+   back.forEach(id=>{ const s=state.passengers[id], n=state.journeyCount-s.missed.j; s.aboard=true; delete s.missed; s.records.push({j:state.journeyCount,t:`在${LOCATIONS[dest].name}的月台上等到了列車，回到車上。`}); logJ(`${PASSENGERS[id].name}在${LOCATIONS[dest].name}的月台上等到了列車。`,'life'); save();
+    let k=0; const go=()=>{ if(!RUNNING||state.currentPhase==='voyage') return; if(++k>30) return; if(adBusy()||state.crisis&&!state.crisis.done) return setTimeout(go,3000);
+     dialogueScript([['self',`月台上……有誰在揮手。`],[id,'……你們回來了！'],[id,n>3?'我在這裡等了好久好久。……還以為，你們不會再來了。':'我在這裡等了好久。'],[id,'這段時間，我看了好多這裡的東西。……等一下，說給你聽。'],['self','對不起，上次沒等到你。歡迎回來。']],()=>render()); };
+    setTimeout(go,14000); }); }catch(e){ console.error(e); } return r; }; }
+function missHTML(){ const L=Object.keys(PASSENGERS).filter(id=>{ const s=state.passengers[id]; return s&&s.missed&&!s.left; }); if(!L.length) return '';
+ return `<p class="pxc-miss">${L.map(id=>`${PASSENGERS[id].name}留在了${LOCATIONS[state.passengers[id].missed.loc].name}`).join('、')}・下次停靠那裡時會再上車</p>`; }
+{ const wp=whoPanel; whoPanel=function(){ const r=wp.apply(this,arguments); try{ const ov=[...document.querySelectorAll('#layer .ov.whoov')].pop(), h=missHTML(); if(ov&&h&&!ov.querySelector('.pxc-miss')){ const t=ov.querySelector('.pxc-tabs'); if(t) t.insertAdjacentHTML('afterend',h); } }catch(e){} return r; }; }
+
+/* ---------- 13. 全部陪一下 ---------- */
+function podTouchAll(){ const k=stopKey(); let n=0; (state.pods||[]).forEach(c=>{ if(!c) return; let did=false; if(!c.care){ c.care=1; did=true; } if(c.st<2&&c.tk!==k){ c.tk=k; did=true; } if(did) n++; }); save(); return n; }
+/* ---------- 17. 混種規劃 ---------- */
+Object.entries(PLANTS).forEach(([p,P])=>{ if(P.from) HYB[P.from.slice().sort().join('+')]=p; });
+const hybKnown=h=>(state.hybridSeen||[]).includes(h);
+function hybHint(sel,p){ const out=[]; [sel-1,sel+1].forEach(j=>{ const o=(state.pods||[])[j]; if(!o) return; const h=HYB[[p,o.p].sort().join('+')]; if(!h) return; out.push(hybKnown(h)?`和${POD_N[j]}艙的${PLANTS[o.p].name}一起開花，可以授粉結出${PLANTS[h].seed}`:`和${POD_N[j]}艙的${PLANTS[o.p].name}好像合得來……`); }); return out.join('；'); }
+function hybNote(sel){ const c=(state.pods||[])[sel]; if(!c) return ''; const L=Object.entries(HYB).filter(([k])=>k.split('+').includes(c.p)); if(!L.length) return '';
+ const nb=[sel-1,sel+1].map(j=>{ const o=(state.pods||[])[j]; if(!o) return null; const h=HYB[[c.p,o.p].sort().join('+')]; return h?`${POD_N[j]}艙的${PLANTS[o.p].name}和它是一對${o.st>=2&&c.st>=2?'，兩邊都開花了，可以授粉':'，兩邊都開花時可以授粉'}`:null; }).filter(Boolean);
+ const kn=L.filter(([k,h])=>hybKnown(h)).map(([k,h])=>`${PLANTS[k.split('+').find(x=>x!==c.p)].name}→${PLANTS[h].name}`), unk=L.length-kn.length;
+ return `<br><small class="hyb-note">✿ 混種：${nb.length?nb.join('；'):'把合得來的植物種在隔壁，兩邊一起開花，就能授粉結出變種'}${kn.length?`。知道的組合：${kn.join('、')}`:''}${unk?`。還有 ${unk} 種組合沒有發現`:''}</small>`; }
+function podExtra(sel,items,draw){ const k=stopKey(), need=(state.pods||[]).filter(x=>x&&(!x.care||(x.st<2&&x.tk!==k))).length;
+ if(need>=2) items.push({t:'全部陪一下',s:`${need} 個培育艙`,on:()=>{ const n=podTouchAll(); try{ podMe(sel); }catch(e){} SFX.tone(988,0,.4,'sine',.02); render(); draw(`走過每一個培育艙，摸摸葉子，跟它們說說話。<br>……${n} 個培育艙都陪過了。<br><small>✦ 陪過的植物，收成時會多結一顆種子；光不對的，這一趟也會長。</small>`); }});
+ const c=(state.pods||[])[sel]; if(!c||c.st<2||c.pol) return;
+ [sel-1,sel+1].forEach(j=>{ const o=(state.pods||[])[j]; if(!o||o.st<2||o.pol) return; const h=HYB[[c.p,o.p].sort().join('+')]; if(!h) return;
+  items.push({t:'幫它們授粉',s:`和${POD_N[j]}艙的${PLANTS[o.p].name}`,cls:'on',on:()=>{ const first=!hybKnown(h); c.pol=1; o.pol=1; seedAdd(h,1); state.hybridSeen=state.hybridSeen||[]; if(first) state.hybridSeen.push(h);
+   logJ(`幫${PLANTS[c.p].name}和${PLANTS[o.p].name}授粉，結出了${PLANTS[h].seed}。`,'grow'); save(); SFX.chime(); render();
+   draw(`用羽尖沾了一點${PLANTS[c.p].name}的花粉，輕輕點在${PLANTS[o.p].name}的花心。<br>……花心亮了一下，結出了一顆<b>${PLANTS[h].seed}</b>！${first?'<br><small>✦ 第一次的組合。種下去，會長出新的植物。</small>':''}`); }}); }); }
+
+/* ---------- 14. 叫牠過來 ---------- */
+const CALL_PL={habitat:undefined,nature:'nature',observation:'observation',observatory:'deck'};
+function callOk(id){ if(!aboard(id)||state.companion===id||state.currentPhase==='outside'||state.gRoom) return false; const car=state.currentCarriage; if(!(car in CALL_PL)) return false;
+ const want=CALL_PL[car], s=state.passengers[id]; if((s.place||undefined)===want||(want===undefined&&(!s.place||s.place==='habitat'))) return false;
+ try{ if(typeof crBusy==='function'&&crBusy(id)) return false; }catch(e){} if(want==='deck'&&deckList().length>=DECK_SLOT.length) return false; return true; }
+function paxCall(id){ if(!callOk(id)) return; const car=state.currentCarriage, want=CALL_PL[car], n=PASSENGERS[id].name; closeAll(); sense(`（叫了${n}一聲。……牠聽到了，往這邊走過來。）`);
+ setTimeout(()=>{ if(state.currentCarriage!==car||!aboard(id)) return; const s=state.passengers[id]; s.place=want; s.roamAt=want?Date.now():0; s.roamChat=0; save(); render(); SFX.tone(1046,0,.4,'sine',.02); },1600); }
+
+/* ---------- 16. 隱藏的星空（月界的列車航行時才看得見） ---------- */
+CONSTS.push(
+ {id:'v_ferry',name:'渡舟座',sky:'veil',S:[[60,160],[120,180],[200,185],[280,180],[340,160],[200,90],[200,140]],E:[[0,1],[1,2],[2,3],[3,4],[2,6],[6,5]],lore:'一艘小小的舟，只在月光照著的航道上看得見。舟上有一個很小的光點，像是在掌舵。'},
+ {id:'v_lantern',name:'迷燈座',sky:'veil',S:[[200,50],[170,90],[230,90],[160,150],[240,150],[200,190],[200,225]],E:[[0,1],[0,2],[1,3],[2,4],[3,5],[4,5],[5,6]],lore:'一盞提燈。傳說迷路的小光，是看著這盞燈找到列車的。',clue:'clue_veil'},
+ {id:'v_door',name:'無門座',sky:'veil',S:[[120,60],[280,60],[120,210],[280,210],[200,40],[200,135]],E:[[0,1],[1,3],[3,2],[2,0],[0,4],[4,1],[5,0],[5,1]],lore:'一扇沒有門板的門框。從日界看不見它——只有月光，照得出還開著的那一邊。'});
+CLUES.clue_veil={title:'月光才照得到的燈',text:'只有在月界的列車航行時，星座盤上才浮現「迷燈座」。它的星點排列，和展望台欄杆上的燈座一模一樣。渡守或許是用這盞燈，替迷路的生命指路。'};
+CONST_OPEN.v_ferry=[()=>true,'']; CONST_OPEN.v_lantern=[()=>true,'']; CONST_OPEN.v_door=[()=>(state.consts||[]).includes('v_ferry')||(state.consts||[]).includes('v_lantern'),'連好另一個隱藏的星座之後浮現'];
+const veilSky=()=>state.currentPhase==='voyage'&&!!state.trainMoon;
+const veilOn=()=>veilSky()||CONSTS.some(c=>c.sky==='veil'&&constDone(c.id));
+/* 第一次在月界航行時：提醒一下 */
+setInterval(()=>{ try{ if(!RUNNING||!state||!veilSky()||state.storyFlags.veilTold||CONSTS.filter(c=>c.sky==='veil').every(c=>constDone(c.id))) return; if(adBusy()) return; state.storyFlags.veilTold=1; save(); sense('（月光照在航道上……觀測車廂的星座盤，好像多了一面平常看不到的星空。）'); }catch(e){} },5000);
+
+{ const st=document.createElement('style'); st.textContent=`.pxc-btns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.pxc-call{background:rgba(159,224,168,.14)!important;border-color:rgba(159,224,168,.5)!important}
+.pxc-miss{margin:6px 0 0;font-size:12.5px;color:#f3dca0;opacity:.85}
+.hyb-note{display:block;margin-top:4px;color:#f6d8f0;opacity:.9}
+#trk .tk-ad{cursor:pointer}`; document.head.appendChild(st); }
 
 </script>
