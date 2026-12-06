@@ -4713,7 +4713,7 @@ const NOTEQ={q:[],busy:false};
 function noteTop(t){ t=t.replace(/^✦\s*/,''); if(NOTEQ.q.includes(t)) return; NOTEQ.q.push(t); BL.push('',t); noteNext(); }
 function toastShow(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),2200); }
 /* 2026-12-06 G：畫面上方的訊息排成一列——廣播、乘客心情、新的值勤不再疊在一起；最新的在最上面，幾秒後淡出；值勤、危機停留比較久；點一下打開回看 */
-const LANE={max:4};
+const LANE={max:3};
 function laneEl(){ let el=$('#msglane'); if(!el){ el=document.createElement('div'); el.id='msglane'; el.setAttribute('aria-live','polite'); document.body.appendChild(el);
   el.addEventListener('click',e=>{ if(e.target.closest('.ml-it')){ try{ backlogPanel(); }catch(_){} } }); } return el; }
 function laneKind(t){ if(/^新的值勤|值勤：/.test(t)) return ['duty','!',7000]; if(/^月界的列車|^停在月界|^回到日界/.test(t)) return ['moon','☾',6000]; if(/界染|危險|侵蝕|警告|小心|快要/.test(t)) return ['warn','⚠',7000];
@@ -4730,14 +4730,14 @@ function annTry(){ if(!ANN.q) return; if(document.querySelector('#layer .cine,#l
  const t=ANN.q; ANN.q=null; SFX.tone(784,0,.5,'sine',.025); SFX.tone(1046,.18,.6,'sine',.025); laneAdd(t,'ann','♪',Math.max(6000,t.length*45+4000),'列車廣播',true); };
 function annHide(){ document.querySelectorAll('#msglane .k-ann').forEach(x=>{ x.classList.add('out'); setTimeout(()=>x.remove(),500); }); clearInterval(ANN.iv); };
 { const st=document.createElement('style'); st.textContent=`
-#msglane{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);z-index:58;width:min(560px,calc(100vw - 32px));display:flex;flex-direction:column;gap:6px;pointer-events:none;transition:opacity .3s}
+#msglane{position:fixed;right:64px;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:58;width:min(340px,calc(100vw - 96px));display:flex;flex-direction:column;gap:6px;pointer-events:none;transition:opacity .3s}
 body:has(#layer .ov:not(.closing)) #msglane,body:has(#layer .cine:not(.clear)) #msglane{opacity:0}
 #msglane .ml-it{pointer-events:auto;cursor:pointer;display:flex;align-items:flex-start;gap:10px;padding:7px 14px 7px 12px;border-radius:10px;background:rgba(10,12,34,.82);border:1px solid rgba(255,255,255,.08);border-left:3px solid var(--mc,#b7b3d8);color:#fff6e0;font-family:var(--f-display);font-size:14px;line-height:1.55;letter-spacing:.05em;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:0;transform:translateY(-6px);transition:opacity .35s,transform .35s;--mc:#b7b3d8}
 #msglane .ml-it.on{opacity:1;transform:none}#msglane .ml-it.on:nth-child(n+2){opacity:.78}#msglane .ml-it.on:nth-child(n+3){opacity:.55}#msglane .ml-it.out{opacity:0!important;transform:translateY(-4px)}
 #msglane .ml-ic{flex:none;width:18px;text-align:center;color:var(--mc);font-weight:700}#msglane .ml-x{flex:1;min-width:0}
 #msglane .ml-lb{color:var(--mc);margin-right:8px;font-size:12.5px;letter-spacing:.14em}
 #msglane .k-duty{--mc:#f0a05a}#msglane .k-warn{--mc:#f07a7a}#msglane .k-ann{--mc:#e8c983}#msglane .k-mood{--mc:#9fd88a}#msglane .k-get{--mc:#7fd6cf}#msglane .k-moon{--mc:#b9c6ff}
-@media (max-width:560px){#msglane{top:calc(env(safe-area-inset-top,0px) + 64px)}#msglane .ml-it{font-size:13px}}
+@media (max-width:560px){#msglane{right:12px;top:calc(env(safe-area-inset-top,0px) + 58px);width:calc(100vw - 24px)}#msglane .ml-it{font-size:13px}}
 `; document.head.appendChild(st); }
 function locSvg(id){ return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">${ART.defs}${LOCATIONS[id].art()}</svg>`; }
 
@@ -5192,6 +5192,7 @@ function dutyAuto(){ const d=state.duty, v=TAINT.val(), e=state.spirit.equipment
  if(!d.scan){ const res={value:v,level:taintLevel(v),journey:state.journeyCount,at:Date.now()}; state.spirit.contamination=res; state.spirit.contaminationLog.push(res); d.scan=true; }
  d.briefing=true; d.signal=true; d.doors=true; d.reported=true; d.auto=1;
  logJ(`值勤交給曦淵一起確認（${trainNo()}）：界染度 ${v}，各項正常。`); save(); render(); SFX.chime();
+ if(window.__dutySilent) return;   /* 第三章以後自動交給曦淵：不跳對話，只在下方提示 */
  dialogueScript([['dragon',`都確認好了。界染度 ${v}，${taintLevel(v)}；符牒、號誌、車門都沒問題。`],['dragon','把手放上控制晶盤吧，我們出發。']],()=>render()); }
 function dragonTalk(){
  const first=!state.storyFlags.metDragon;
@@ -8283,7 +8284,7 @@ const HSDEF=[
  {id:'obs-coord',scene:'observation',name:()=>'座標顯示器　'+(state.currentPhase==='voyage'&&state.voyage?'航行中 → '+LOCATIONS[state.voyage.to].coord:LOCATIONS[state.currentLocation].coord+'・'+String(state.journeyCount*7+5).padStart(3,'0')),readout:true,at:{x:50,y:22},layer:1,track:false},
  {id:'obs-anomrec',scene:'observation',name:'異象紀錄晶石',show:()=>false,at:{x:73.7,y:52},layer:3,act:()=>anomPanel(),ver:()=>anomFound().length,
   imp:()=>anomFound().length>0&&seenOf('obs-anomrec')!==String(anomFound().length)},
- {id:'obs-anomaly',scene:'observation',name:'異常光點（記錄時會沾上一點界染）',at:{x:38,y:10},layer:2,act:'obs:anomaly',track:false,show:()=>state.journeyCount>1&&!state.collectibles.includes('anomaly_rift'),imp:()=>true},
+ {id:'obs-anomaly',scene:'observation',name:'異常光點（會沾上界染）',at:{x:38,y:10},layer:2,act:'obs:anomaly',track:false,show:()=>state.journeyCount>1&&!state.collectibles.includes('anomaly_rift'),imp:()=>true},
  {id:'obs-front',scene:'observation',name:'前往火車尾展望台',shape:'door',at:{x:50,y:50},act:'go:observatory'},
  {id:'obs-skybook',scene:'observation',name:'觀星紀錄本',at:{x:6,y:68},layer:3,track:false,act:()=>skyBook(),ver:()=>((state.skyLog||[]).length)},
  {id:'obs-const',scene:'observation',name:'星座盤',at:{x:77.5,y:64},layer:3,track:false,act:()=>constPanel(),ver:()=>(state.consts||[]).length+'@'+skyHere()},
@@ -9395,7 +9396,7 @@ const crActive=()=>!!(state.crisis&&!state.crisis.done&&(state.crisis.stage!=='W
 function crSealMsg(h){ if(!crSealed(h.scene)) return null; if(h.shape==='door'||String(h.id).startsWith('cr-')||h.id==='cab-core'||h.id==='cab-disc') return null; return `${CAR_N(h.scene)}封鎖中。到駕駛室的控制晶盤，淨化或解除封鎖。`; }
 /* 徵兆的熱點：只在徵兆所在的車廂、危險徵兆以上才出現（細微徵兆只有感覺） */
 const CR_SIGN_N={observation:'儀器的讀數',observatory:'車尾外的動靜',cab:'核心的聲音',nature:'植物的紋路',habitat:'角落的聲響',memory:'奇怪的光斑'};
-const CR_SIGN_AT={observation:{x:76,y:62},observatory:{x:60,y:20},cab:{x:40,y:84},nature:{x:70,y:74},habitat:{x:38,y:86},memory:{x:84,y:86}};
+const CR_SIGN_AT={observation:{x:62,y:76},observatory:{x:60,y:20},cab:{x:40,y:84},nature:{x:70,y:74},habitat:{x:38,y:86},memory:{x:84,y:86}};
 HSDEF.push(...Object.keys(CR_SIGN_AT).map(car=>({id:'cr-'+car,scene:car,get name(){ const C=state.crisis; return C&&C.stage==='W4'?'危機':CR_SIGN_N[car]; },at:CR_SIGN_AT[car],layer:3,track:false,cls:'cr-hs',
  show:()=>{ const C=state.crisis; return !!(C&&!C.done&&CRISES[C.id].where===car&&(crVisible()||C.stage==='W4')); },imp:()=>true,act:()=>crPanel()})));
 HSDEF.forEach(h=>{ const o=h.lock; h.lock=()=>(o&&o())||crSealMsg(h); });
@@ -17245,11 +17246,11 @@ const lampWait=()=>chapOn()&&!!state.chap&&!!(state.chap.said||{})[3]&&!state.ch
 const LAMP_SVG=lit=>'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 110"><defs><radialGradient id="g" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="${lit?'#fff6d0':'#5a6488'}"/><stop offset=".55" stop-color="${lit?'#ffc86a':'#39405e'}"/><stop offset="1" stop-color="${lit?'#e08a3a':'#232842'}"/></radialGradient>${lit?'<radialGradient id="h" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".75"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient>':''}</defs>${lit?'<circle cx="30" cy="62" r="30" fill="url(#h)"/>':''}<path d="M30 2v14" stroke="#c9a65a" stroke-width="2"/><circle cx="30" cy="4" r="3" fill="none" stroke="#c9a65a" stroke-width="2"/><path d="M18 22h24l-4-6H22z" fill="#c9a65a"/><path d="M16 26q14-8 28 0v58q-14 8-28 0z" fill="url(#g)" stroke="#d8b46a" stroke-width="2"/><path d="M16 46h28M16 66h28M30 26v66" stroke="#d8b46a" stroke-width="1" opacity=".45"/>${lit?'<ellipse cx="30" cy="58" rx="4" ry="7" fill="#fffbe8"/>':'<ellipse cx="30" cy="60" rx="2" ry="4" fill="#7a7f99"/>'}<path d="M18 88h24l-3 8H21z" fill="#c9a65a"/><path d="M26 30q-6 14 0 40" stroke="#fff" stroke-width="2" fill="none" opacity="${lit?.5:.18}" stroke-linecap="round"/></svg>`);
 const LAMP_IMG={on:LAMP_SVG(1),off:LAMP_SVG(0)};
 const lampLit=()=>!!(state.chap&&state.chap.lamp3);
-HSDEF.push({id:'hab-lamp3',scene:'habitat',get name(){ return lampLit()?'霧羽海葵龍的燈':'還沒亮過的燈'; },shape:'npc',get cls(){ return 'lamp3 '+(lampLit()?'lit':'unlit'); },sx:';--sh:11%;--ar:60/110',at:{x:12,y:58},layer:3,track:false,
+HSDEF.push({id:'hab-lamp3',scene:'habitat',get name(){ return lampLit()?'霧羽海葵龍的燈':'還沒亮過的燈'; },shape:'npc',get cls(){ return 'lamp3 '+(lampLit()?'lit':'unlit'); },sx:';--sh:17%;--ar:60/110',at:{x:8,y:62},layer:3,track:false,
  get sprite(){ return lampLit()?LAMP_IMG.on:LAMP_IMG.off; }, show:()=>lampWait()||lampLit(), imp:()=>lampWait(),
  act:()=>{ if(lampWait()){ const S=CS(); return dialogueScript([['self','（休息處最高的那一層，有一盞還沒亮過的燈。）'],['self','（手放上去的時候，燈芯慢慢暖了起來。）'],['sirenora','……啊。看得見了。'],['sirenora','從我待的地方，正好看得見這盞燈。']],()=>{ S.lamp3=1; logJ('為霧羽海葵龍點了一盞歸宿之燈。'); save(); SFX.chime&&SFX.chime(); render(); }); }
   sense('（霧羽海葵龍的燈，靜靜地亮著。從帷幔那一角，正好看得見它。）'); }});
-{ const st=document.createElement('style'); st.textContent=`#scene .mote.sprite.lamp3.lit .spr img{animation:lamp3g 3.2s ease-in-out infinite}@keyframes lamp3g{0%,100%{filter:drop-shadow(0 0 8px rgba(255,210,130,.7))}50%{filter:drop-shadow(0 0 18px rgba(255,220,150,.95))}}#scene .mote.sprite.lamp3.unlit .spr img{filter:brightness(.85)}`; document.head.appendChild(st); }
+{ const st=document.createElement('style'); st.textContent=`#scene .mote.sprite.lamp3 .lb{white-space:nowrap}#scene .mote.sprite.lamp3.lit .spr img{animation:lamp3g 3.2s ease-in-out infinite}@keyframes lamp3g{0%,100%{filter:drop-shadow(0 0 8px rgba(255,210,130,.7))}50%{filter:drop-shadow(0 0 18px rgba(255,220,150,.95))}}#scene .mote.sprite.lamp3.unlit .spr img{filter:brightness(.85)}`; document.head.appendChild(st); }
 { const zn=zoneNeeded; zoneNeeded=function(k){ return zn(k)||(k==='veil'&&chapOn()&&!!state.chap&&!!(state.chap.said||{})[3]&&!chapDone(3)); }; }
 /* 展望台：第一章的心意任務就要用到，所以護樹靈精說完話就開門 */
 const deckOpen=()=>sysOpen(2)||(chapOn()&&!!state.chap&&!!(state.chap.said||{})[1]);
@@ -18961,13 +18962,13 @@ HSDEF.push({id:'guard-lamp',scene:'guard',get name(){ return state.storyFlags.gL
 function springMe(){ const h=document.querySelector('#scene [data-hs="hab-spring"]'); const sc=$('#scene'); if(!sc) return; let x=innerWidth*.5, y=innerHeight*.74;
  if(h){ const r=(h.querySelector('.mk')||h).getBoundingClientRect(); x=r.left+r.width/2; y=r.top+r.height/2; }
  document.querySelectorAll('.springme').forEach(e=>e.remove()); const H='22vh';
- const el=document.createElement('div'); el.className='springme'; el.style.cssText=`left:${x}px;top:${y}px;--h:${H}`;
+ const el=document.createElement('div'); el.className='springme'; el.style.cssText=`left:${x}px;top:${y-46}px;--h:${H}`;
  el.innerHTML=`<div class="sm-clip"><img class="meimg" src="${ME_IMG}" alt="" style="height:${H}"></div><i class="sm-rip"></i><i class="sm-rip r2"></i><i class="sm-rip r3"></i><i class="sm-glint"></i>`;
  document.body.appendChild(el); SFX.tone(659,0,1.4,'sine',.02);
  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),900); },5200); }
-{ const st=document.createElement('style'); st.textContent=`.springme{position:fixed;z-index:30;pointer-events:none;transform:translate(-50%,-100%);animation:smin .8s ease-out;transition:opacity .9s}.springme.out{opacity:0}
+{ const st=document.createElement('style'); st.textContent=`.springme{position:fixed;z-index:46;pointer-events:none;transform:translate(-50%,-100%);animation:smin .8s ease-out;transition:opacity .9s}.springme.out{opacity:0}
 .springme .sm-clip{overflow:hidden;height:calc(var(--h,22vh)*.62);display:flex;justify-content:center;align-items:flex-start;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
-.springme .sm-clip img{filter:drop-shadow(0 0 14px rgba(190,240,255,.7));animation:smbob 2.6s ease-in-out infinite}
+.springme{width:max-content}.springme .sm-clip img{flex:none;width:auto;filter:drop-shadow(0 0 14px rgba(190,240,255,.7));animation:smbob 2.6s ease-in-out infinite}
 .springme .sm-rip{position:absolute;left:50%;bottom:-6px;width:120px;height:26px;margin-left:-60px;border-radius:50%;border:2px solid rgba(200,245,255,.75);animation:smrip 2.4s ease-out infinite}.springme .sm-rip.r2{animation-delay:.8s}.springme .sm-rip.r3{animation-delay:1.6s}
 .springme .sm-glint{position:absolute;left:50%;bottom:-10px;width:160px;height:30px;margin-left:-80px;border-radius:50%;background:radial-gradient(ellipse,rgba(190,240,255,.45),transparent 70%)}
 @keyframes smin{from{opacity:0;transform:translate(-50%,-80%)}to{opacity:1;transform:translate(-50%,-100%)}}@keyframes smbob{0%,100%{transform:translateY(4%)}50%{transform:translateY(0)}}@keyframes smrip{from{transform:scale(.5);opacity:.9}to{transform:scale(1.8);opacity:0}}`; document.head.appendChild(st); }
@@ -18977,7 +18978,7 @@ BOOKS.note.L=[['任務',()=>notebookPanel()],['生命日誌',()=>openBook('life'
 { const bn=bookNav; bookNav=function(fam,idx){ if(fam==='note'&&idx===0) return bn('note',0); if(fam==='life'&&idx===0) return bn('note',1); }; }
 
 /* 2026-12-06：第三章以後，停靠時曦淵直接把值勤做好（不用按鈕）；只剩車內廣播和控制晶盤 */
-setInterval(()=>{ try{ if(!RUNNING||!state||!state.duty||state.duty.auto||state.duty.reported) return; if(document.querySelector('#layer .cine,#mainscreen')) return; if(!dutyAutoOk()) return; dutyAuto(); }catch(e){} },1500);
+setInterval(()=>{ try{ if(!RUNNING||!state||!state.duty||state.duty.auto||state.duty.reported) return; if(document.querySelector('#layer .cine,#mainscreen')) return; if(!dutyAutoOk()) return; window.__dutySilent=1; try{ dutyAuto(); }finally{ window.__dutySilent=0; } }catch(e){} },1500);
 /* 渡守的椅子：跟著主線解鎖，一次只多聽見一段 */
 const gChairN=()=>{ let n=1; try{ if(chapOn()){ if(chapDone(6)) n++; if(chapCur()===7||chapDone(7)) n++; } else { if((state.journeyCount||0)>=14) n++; if((state.journeyCount||0)>=16) n++; } }catch(e){} if(state.ending) n+=2; return Math.min(GCHAIR.length,n); };
 guardChair=function(){ const G=state.storyFlags; G.gChairHeard=G.gChairHeard||0; const can=gChairN();
@@ -19143,7 +19144,7 @@ HSDEF.forEach(h=>{ const m=/^(hab-p-|rm-p-|ot-p-)(\w+)$/.exec(h.id); if(!m) retu
 Object.keys(PASSENGERS).forEach(id=>{ const P=PASSENGERS[id];
  HSDEF.push({id:'cr-h-'+id,get scene(){ const h=crHelper(id); return h&&(h.mode==='auto'||h.mode==='go')?h.car:'-'; },get name(){ const h=crHelper(id), S=state.crisis&&crSolOf(id,CRISES[state.crisis.id]); return h&&h.mode==='auto'?`${P.name}・${S?S.n:'幫忙中'}`:`${P.name}（等你）`; },
   shape:'npc',cls:P.sprite?'idle-stand':'idle-drift',color:()=>P.color,sprite:P.sprite?P.image:null,get sx(){ return P.sprite?`;--sh:17%;--ar:${P.ar||'590/420'}`:''; },
-  get at(){ const h=crHelper(id); if(!h) return {x:-50,y:-50}; const sp=CR_SPOT[h.car][h.spot], same=Object.entries(crH()||{}).filter(([k,x])=>x.spot===h.spot&&(x.mode==='auto'||x.mode==='go')).map(([k])=>k), n=Math.max(0,same.indexOf(id)); return {x:Math.max(6,Math.min(94,sp.x+(sp.x>50?-9:9)+(sp.x>50?-10:10)*n)),y:Math.min(88,sp.y+18+n*3)}; },layer:4,track:false,show:()=>crBusy(id),
+  get at(){ const h=crHelper(id); if(!h) return {x:-50,y:-50}; const sp=CR_SPOT[h.car][h.spot], same=Object.entries(crH()||{}).filter(([k,x])=>x.spot===h.spot&&(x.mode==='auto'||x.mode==='go')).map(([k])=>k), n=Math.max(0,same.indexOf(id)); return {x:Math.max(8,Math.min(90,sp.x+(sp.x>50?-9:9)+(sp.x>50?-10:10)*n)),y:Math.max(66,Math.min(86,sp.y+18))+n*3}; },layer:4,track:false,show:()=>crBusy(id),
   act:()=>{ const h=crHelper(id), S=crSolOf(id,CRISES[state.crisis.id]); if(!h) return; if(h.mode==='auto') return dialogue(id,[S?S.line:'……我在這裡處理。','這裡交給我。你去顧別的地方。'],null,()=>render()); dialogue(id,[`${CR_SPOT[h.car][h.spot].n}，就在那邊。點它，我們一起弄。`],null,()=>render()); }},
  {id:'cr-fix-'+id,get scene(){ const h=crHelper(id); return h&&h.mode==='go'?h.car:'-'; },get name(){ const h=crHelper(id); return h?CR_SPOT[h.car][h.spot].n:''; },
   get at(){ const h=crHelper(id); if(!h) return {x:-50,y:-50}; const sp=CR_SPOT[h.car][h.spot]; return {x:sp.x,y:sp.y}; },layer:4,track:false,cls:'cr-fix',show:()=>{ const h=crHelper(id); return !!h&&h.mode==='go'; },imp:()=>true,
@@ -19183,8 +19184,8 @@ function crLook(){ const C=state.crisis; if(!crScene()) return crPanel(); const 
  dialogueScript(sc,()=>{ render(); hsRefresh(); }); }
 HSDEF.forEach(h=>{ if(/^cr-(observation|observatory|cab|nature|habitat|memory)$/.test(h.id)){ const oa=h.act; h.act=()=>crScene()?crLook():oa(); } });
 /* 2. 精靈自己做得到的事：出事的車廂裡的熱點 */
-Object.keys(CR_SELF_OPS).forEach(k=>{ const O=CR_SELF_OPS[k]; HSDEF.push({id:'crs-'+k,get scene(){ const C=state.crisis; return C&&!C.done?CRISES[C.id].where:'-'; },get name(){ const A=CR_ACT[k], c=Object.entries(A.cost||{}).filter(([m])=>m!=='energy').map(([m,n])=>m==='purify'?'淨化材料 1':`${(MATS[m]||{}).name||m} ${n}`).join('、'); return O.n+(c?`（${c}）`:''); },
- get at(){ const C=state.crisis; const car=C?CRISES[C.id].where:'observation', a=CR_SIGN_AT[car]||{x:50,y:60}; return {x:Math.max(6,Math.min(94,a.x+O.d[0])),y:Math.max(10,Math.min(90,a.y+O.d[1]))}; },layer:4,track:false,cls:'cr-self',
+Object.keys(CR_SELF_OPS).forEach(k=>{ const O=CR_SELF_OPS[k]; HSDEF.push({id:'crs-'+k,get scene(){ const C=state.crisis; return C&&!C.done?CRISES[C.id].where:'-'; },get name(){ const A=CR_ACT[k], c=Object.entries(A.cost||{}).filter(([m])=>m!=='energy').map(([m,n])=>m==='purify'?'淨化材料 1':`${(MATS[m]||{}).name||m} ${n}`).join('、'); return O.n+(c?`（${c.replace(/ \d+/g,'').replace('潮汐晶砂','晶砂')}）`:''); },
+ get at(){ const C=state.crisis; const car=C?CRISES[C.id].where:'observation', a=CR_SIGN_AT[car]||{x:50,y:60}; return {x:Math.max(12,Math.min(80,a.x+O.d[0])),y:Math.max(14,Math.min(88,a.y+O.d[1]))}; },layer:4,track:false,cls:'cr-self',
  show:()=>crSelfAvail().includes(k),imp:()=>true,
  act:()=>{ const r=crDo(k); if(!r) return; if(r.bad) return sense(`（${r.t}）`); const E=CRISES[state.crisis?state.crisis.id:'A01']; dialogueScript([['self',O.say]].concat(crLines(r.t).filter(x=>x[1]!==CR_ACT[k].n+'。')),()=>{ render(); hsRefresh(); crMaybeEnd(); }); }}); });
 /* 3. 危機的摘要卡（只能看，沒有選項） */
@@ -19220,7 +19221,7 @@ setInterval(()=>{ try{ let el=document.getElementById('crpill'); const C=state&&
  if(!on){ if(el&&!(state&&state.disaster)) el.remove(); return; } if(!el){ el=document.createElement('button'); el.id='crpill'; el.type='button'; el.onclick=e=>{ e.stopPropagation(); crSummary(); }; document.body.appendChild(el); }
  const E=CRISES[C.id], H=crH()||{}, n=Object.values(H).filter(h=>h.mode==='auto'||h.mode==='done').length, W4=C.stage==='W4';
  const t=`⚠ ${C.intel>=3?E.n:C.intel>=2?CR_CAT[E.cat]:'不對勁'}・${W4?'發生中':C.stage==='W3'?'快要發生了':'還有時間'}${n?`・${n} 位在幫忙`:''}`; if(el.textContent!==t) el.textContent=t; el.classList.toggle('now',W4); }catch(e){} },1000);
-{ const st=document.createElement('style'); st.textContent=`#crpill{position:fixed;right:16px;top:calc(env(safe-area-inset-top,0px) + 118px);z-index:56;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,150,120,.55);background:rgba(40,14,24,.82);color:#ffd9c8;font:inherit;font-size:13px;letter-spacing:.06em;cursor:pointer}#crpill.now{animation:crp 1.4s ease-in-out infinite}@keyframes crp{50%{box-shadow:0 0 16px 4px rgba(255,110,80,.5)}}
+{ const st=document.createElement('style'); st.textContent=`#crpill{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 12px);z-index:56;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,150,120,.55);background:rgba(40,14,24,.82);color:#ffd9c8;font:inherit;font-size:13px;letter-spacing:.06em;cursor:pointer}#crpill.now{animation:crp 1.4s ease-in-out infinite}@keyframes crp{50%{box-shadow:0 0 16px 4px rgba(255,110,80,.5)}}
 .crs-l{list-style:none;padding:0;margin:4px 0 8px}.crs-l li{padding:4px 0 4px 18px;position:relative;font-size:14px}.crs-l li::before{content:'・';position:absolute;left:2px}.crs-l li.ok{color:#a8e0b0}.crs-l li.go{color:#ffc79a}.crs-l li.find{color:#f3dca0}
 #scene .cr-self .mk,#phs .cr-self .mk{background:radial-gradient(circle,#e8fbff,#7fd6ff 60%,transparent 72%)!important;box-shadow:0 0 16px 5px rgba(120,200,255,.6)!important}`; document.head.appendChild(st); }
 
