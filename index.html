@@ -16285,7 +16285,7 @@ function act6Wake(){ const a=state.act6;
 function act6Badge(h){ if(!act6On()) return ''; const a=state.act6, c=state.currentCarriage, C=A6C(), B=t=>`<span class="step cur"><b>✦</b><i>${t}</i></span>`;
  if(!a.woke) return c==='cab'&&h.id==='cab-disc'?B('碰碰水晶'):'';
  if(C&&!C.done){ if(h.id==='cr-observation'&&C.intel<3&&C.stage!=='W4') return B('看看徵兆');
-  if(C.burst&&(h.id==='cr-observation'||h.id==='cab-disc')) return B('應變');   /* 爆發後面板被關掉了，也找得到回去的地方 */
+  if(C.burst){ const hh=(C.helpers||{})[ACT5_ID], me=crSelfAvail(); if(hh&&hh.mode==='find'&&h.id.endsWith('-p-'+ACT5_ID)) return B('請索拉幫忙'); if(hh&&hh.mode==='go'&&h.id==='cr-fix-'+ACT5_ID) return B('一起處理'); if(me.length&&h.id==='crs-'+me[0]) return B('我也來'); }   /* 爆發後面板被關掉了，也找得到回去的地方 */
   if(h.id.endsWith('-p-'+ACT5_ID)&&a.said.mind&&!a.said.calmed) return B('安撫'); }
  if(a.resolved&&!a.said.pured&&((state.carPol||{}).habitat||0)>0&&h.id==='cab-disc') return B('淨化');
  return ''; }
@@ -16317,7 +16317,7 @@ function act6Tick(){ if(!state||!state.act5||!state.act5.done) return; if(!state
   if(!a.said.mind&&C.stage!=='W4'&&(v.progress>=.35||(a.said.id&&v.progress>=.25))){ C.stage='W3'; crSign(); trainTAdd(2); save();
    return a6say('mind',[[ACT5_ID,'……值勤精靈。月光一直在拉我的觸手。'],[ACT5_ID,'我、我有點怕……'],['self','棲息車廂的空氣……好像變得混濁了。'],['dragon','乘客的不安，也是一種意念。意念會讓界染沾得更深。'],['dragon','去陪陪牠吧。']]); }
   if(a.said.mind&&C.stage!=='W4'&&(v.progress>=.6||(a.said.calmed&&v.progress>=.5))&&!a.said.burst){
-   return a6say('burst',[['dragon','潮水要上來了。'],['dragon','精靈不戰鬥。觀察、操作列車、淨化、照護……還有，請乘客幫忙。'],['dragon','索拉懂月界的潮汐。問問牠。']],()=>{ const o=window.CRISIS_TEST; window.CRISIS_TEST=true; try{ crOutbreak(); }finally{ window.CRISIS_TEST=o; } }); }
+   return a6say('burst',[['dragon','潮水要上來了。'],['dragon','精靈不戰鬥。看清楚、淨化、照顧大家……還有，請乘客幫忙。'],['dragon','列車有自己的保護。我到外面去擋著。'],['dragon','索拉懂月界的潮汐。去找牠，帶牠到觀測車廂。']],()=>{ const o=window.CRISIS_TEST; window.CRISIS_TEST=true; try{ crOutbreak(); }finally{ window.CRISIS_TEST=o; } }); }
   if(a.said.burst&&!C.burst&&!act4Busy()){ const o=window.CRISIS_TEST; window.CRISIS_TEST=true; try{ crOutbreak(); }finally{ window.CRISIS_TEST=o; } return; }   /* 中途離開又回來：補上爆發 */
   return; }
  /* 淨化 */
@@ -19122,7 +19122,7 @@ const crHelper=id=>{ const H=crH(); return H&&H[id]||null; };
 const crBusy=id=>{ const h=crHelper(id); return !!h&&(h.mode==='auto'||h.mode==='go'); };
 function crSpotFor(id,car){ const L=CR_SPOT[car]||CR_SPOT.observation, H=crH()||{}, used=Object.values(H).map(h=>h.spot); let k=[...id].reduce((a,c)=>a+c.charCodeAt(0),0)%L.length; for(let i=0;i<L.length&&used.includes(k);i++) k=(k+1)%L.length; return k; }
 /* 主動的乘客：自己去 */
-setInterval(()=>{ try{ if(!RUNNING||!state) return; const C=state.crisis; if(!C||C.done||!(C.intel>=2||C.stage==='W4')) return; const E=CRISES[C.id]; if(!E) return; const H=crH();
+setInterval(()=>{ try{ if(!RUNNING||!state) return; const C=state.crisis; if(!C||C.done||C.id==='T01'||!(C.intel>=2||C.stage==='W4')) return; const E=CRISES[C.id]; if(!E) return; const H=crH();
  Object.keys(PASSENGERS).filter(aboard).forEach(id=>{ if(H[id]||C.pax.some(p=>p.id===id)||paxSt(id)!=='ok') return; const S=crSolOf(id,E); if(!S||!CR_AUTO_T.includes(S.t)) return;
   const W=paxWill(id,{...E,sevN:C.sevN}); if(W.k!=='active') return; H[id]={mode:'auto',car:E.where,spot:crSpotFor(id,E.where)}; crPaxSol(id); save(); if(state.currentCarriage===E.where) render(); else hsRefresh(); }); }catch(e){} },2000);
 /* 應變面板：其他乘客的辦法 → 去找牠 */
@@ -19135,7 +19135,7 @@ setInterval(()=>{ try{ if(!RUNNING||!state) return; const C=state.crisis; if(!C|
    b.onclick=e=>{ e.stopPropagation(); H[id]=H[id]||{mode:'find',car:E.where,spot:crSpotFor(id,E.where)}; save(); closeOv(ov); SFX.tap&&SFX.tap(); setTimeout(()=>{ sense(`（去找${nm(id)}。牠現在在${paxWhere(id)||'車上某個地方'}。）`); hsRefresh(); },300); }; }); }catch(e){ console.error(e); } return r; }; }
 function paxWhere(id){ const sp=paxSpot(id); if(!sp) return ''; return CAR_N(sp[0]); }
 /* 找到牠：說好之後，牠先跑過去 */
-function crMeet(id){ const h=crHelper(id); if(!h||h.mode!=='find') return false; const C=state.crisis, E=CRISES[C.id], S=crSolOf(id,E); if(!S) return false;
+function crMeet(id){ if(typeof act6CalmReady==='function'&&act6CalmReady()&&id===ACT5_ID) return false; const h=crHelper(id); if(!h||h.mode!=='find') return false; const C=state.crisis, E=CRISES[C.id], S=crSolOf(id,E); if(!S) return false;
  const W=paxWill(id,{...E,sevN:C.sevN}), spot=CR_SPOT[h.car][h.spot];
  if(W.k==='refuse'){ delete crH()[id]; C.pax.push({id,k:'refuse',v:0}); save(); dialogue(id,[W.t||'……對不起。我，現在沒辦法。'],null,()=>render()); return true; }
  h.mode='go'; save(); dialogue(id,[`……${CAR_N(h.car)}的${spot.n}？`,S.line,`我先過去。你也快來。`],null,()=>{ render(); sense(`（${nm(id)}往${CAR_N(h.car)}跑過去了。到那裡，找「${spot.n}」。）`); }); return true; }
@@ -19164,23 +19164,23 @@ Object.keys(PASSENGERS).forEach(id=>{ const P=PASSENGERS[id];
    列車：有自己的緊急保護機制，會自動啟動；精靈只能查看
    曦淵：危機發生時在列車外面迎戰，不在駕駛室
    不再有「安排乘客避難」
-   序章的第一次異常（T01）維持原本的教學流程
+   序章的第一次異常（T01）也一樣：爆發後才去找索拉；索拉不會自己跑去，要你帶
    ================================================================ */
 const CR_TRAIN_OPS={route:'自動修正航線',pause:'減速，等危險過去',lowpower:'降低能源輸出，讓列車不顯眼',shield:'展開防護結界',core:'穩定能源核心',calib:'重新校準導航',couple:'鎖緊車廂之間的連接',inspect:'掃描車體外側',isolate:'關上受影響車廂的門'};
 const CR_SELF_OPS={purify:{n:'淨化這裡的污濁',d:[-14,-12],say:'點燃身上的光，把污濁一點一點淨化掉。'},repair:{n:'先把破口補起來',d:[14,-12],say:'用晨露和晶砂，把裂開的地方先補起來。'},calm:{n:'慢慢靠近，安撫牠',d:[0,-22],say:'慢慢靠近，讓牠知道沒有人要傷害牠。'},regulate:{n:'穩住這裡的環境',d:[-24,0],say:'把界域調節晶石的光調穩，環境慢慢安定下來。'}};
-const crScene=()=>{ const C=state.crisis; return !!(C&&!C.done&&C.id!=='T01'); };
+const crScene=()=>{ const C=state.crisis; return !!(C&&!C.done); };
 function crAutoProtect(){ const C=state.crisis; if(!C||C.done||C.autoP) return; const E=CRISES[C.id];
  const ops=Object.keys(CR_TRAIN_OPS).filter(k=>E.eff[k]&&E.eff[k]!=='intel'&&(E.eff[k]==='avoid'||E.eff[k]==='reduce'||typeof E.eff[k]==='number')).slice(0,2);
- C.autoP=ops.length?ops:['shield']; if(ops.length) C.reduce=(C.reduce||0)+1; if(C.sevN>=3||E.eff.xiyuan){ C.xi=true; C.xiOut=1; } save(); }
+ C.autoP=ops.length?ops:['shield']; if(ops.length) C.reduce=(C.reduce||0)+1; if(C.sevN>=3||E.eff.xiyuan){ C.xi=true; } save(); }
 function crFindSetup(){ const C=state.crisis; if(!C||C.done) return []; const E=CRISES[C.id], H=crH(); const L=[];
- Object.keys(PASSENGERS).filter(aboard).forEach(id=>{ if(H[id]||C.pax.some(p=>p.id===id)||paxSt(id)!=='ok') return; const S=crSolOf(id,E); if(!S) return; const sp=crSpotFor(id,E.where); if(CR_AUTO_T.includes(S.t)&&paxWill(id,{...E,sevN:C.sevN}).k==='active'){ H[id]={mode:'auto',car:E.where,spot:sp}; crPaxSol(id); return; } H[id]={mode:'find',car:E.where,spot:sp}; L.push(id); }); save(); return L; }
-const crSelfAvail=()=>{ const C=state.crisis; if(!crScene()||!(C.intel>=2||C.stage==='W4')) return []; const E=CRISES[C.id]; return Object.keys(CR_SELF_OPS).filter(k=>E.eff[k]&&E.eff[k]!=='intel'&&!C.acts.includes(k)); };
+ Object.keys(PASSENGERS).filter(aboard).forEach(id=>{ if(H[id]||C.pax.some(p=>p.id===id)||paxSt(id)!=='ok') return; const S=crSolOf(id,E); if(!S) return; const sp=crSpotFor(id,E.where); if(C.id!=='T01'&&CR_AUTO_T.includes(S.t)&&paxWill(id,{...E,sevN:C.sevN}).k==='active'){ H[id]={mode:'auto',car:E.where,spot:sp}; crPaxSol(id); return; } H[id]={mode:'find',car:E.where,spot:sp}; L.push(id); }); save(); return L; }
+const crSelfAvail=()=>{ const C=state.crisis; if(!crScene()||!(C.intel>=2||C.stage==='W4')) return []; const E=CRISES[C.id]; return Object.keys(CR_SELF_OPS).filter(k=>E.eff[k]&&E.eff[k]!=='intel'&&!C.acts.includes(k)&&!(C.id==='T01'&&k==='calm')&&!crCanPay(CR_ACT[k].cost)); };   /* 序章：安撫是去陪索拉 */
 /* 1. 不對勁的地方：點了就是「看看」 */
 function crLook(){ const C=state.crisis; if(!crScene()) return crPanel(); const E=CRISES[C.id];
  if(C.stage==='W4') return crSummary();
  const before=C.intel||0; crInvestigate(); if(!state.crisis) return;   /* 虛驚一場 */
  const sc=[['self',C.intel>=3?E.inv:C.intel>=2?`看起來，是「${CR_CAT[E.cat]}」一類的事。`:'確實有什麼不對勁。……再仔細看看。']];
- if(C.intel>=2){ crAutoProtect(); const L=crFindSetup(), all=Object.entries(crH()).filter(([id,h])=>h.mode==='find').map(([id])=>id);
+ if(C.intel>=2){ crAutoProtect(); const L=C.id==='T01'?[]:crFindSetup(), all=Object.entries(crH()).filter(([id,h])=>h.mode==='find').map(([id])=>id);
   sc.push(['self',`列車自己的保護機制啟動了：${C.autoP.map(k=>CR_TRAIN_OPS[k]||CR_ACT[k].n).join('、')}。`]);
   if(all.length) sc.push(['self',`能幫忙的：${all.map(id=>`${nm(id)}（在${paxWhere(id)||'車上'}）`).join('、')}。去找牠們。`]);
   const me=crSelfAvail(); if(me.length) sc.push(['self',`我自己，也可以在這裡${me.map(k=>CR_SELF_OPS[k].n).join('、')}。`]); }
@@ -19207,7 +19207,7 @@ function crSummary(){ const C=state.crisis; if(!C||C.done) return crPanel(); con
   ${W4?'<p class="cr-how">撐一下。大家做完能做的，危機就會過去。</p>':''}`,'small crsum'); }
 { const cp=crPanel; crPanel=function(){ if(crScene()&&!(state.disaster&&state.disaster.st<4)) return crSummary(); return cp.apply(this,arguments); }; }
 /* 4. 爆發：曦淵到外面去；不再等你按「就這樣應對」，時間到或大家做完就結算 */
-crOutbreak=function(){ const C=state.crisis; if(!C||C.done) return; if(!C.real) return crFalseEnd(); C.stage='W4'; C.burst=Math.max(1,state.journeyCount); C.w4At=Date.now(); crAutoProtect(); crFindSetup(); save(); document.body.classList.add('cr-alert');
+crOutbreak=function(){ const C=state.crisis; if(!C||C.done) return; if(!C.real) return crFalseEnd(); C.stage='W4'; C.burst=Math.max(1,state.journeyCount); C.w4At=Date.now(); C.xiOut=1; crAutoProtect(); crFindSetup(); save(); document.body.classList.add('cr-alert');
  const E=CRISES[C.id]; if(navigator.webdriver&&!window.CRISIS_TEST) return; setTimeout(()=>crBurstFx(E,()=>{ SFX.tone(220,0,1.2,'square',.02); dialogueScript([['self',`——${E.n}。`],['self',E.inv],['dragon','我到外面去擋著！裡面……交給你們了。']],()=>{ render(); sense(`（到${CAR_N(E.where)}去。能幫忙的乘客、我做得到的事，都在那裡。）`); }); }),400); };
 function crMaybeEnd(){ const C=state.crisis; if(!crScene()||C.stage!=='W4') return; const H=crH()||{}; const left=Object.values(H).some(h=>h.mode==='find'||h.mode==='go')||crSelfAvail().length>0; if(!left&&Date.now()-(C.w4At||0)>6000) crSettle(); }
 function crSettle(){ const C=state.crisis; if(!C||C.done) return; const r=crResolve(); if(!r) return; document.body.classList.remove('cr-alert');
