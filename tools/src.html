@@ -5175,7 +5175,7 @@ const taintLevel=v=>v<20?'純淨':v<50?'微染':'重染';
 const TAINT={
  /* 2026-12-06：精靈的界染併進列車界染——只有一個數字（存在 state.trainTaint）。
     顯示和各種門檻用的「界染度」＝(列車界染−24)×2（0–100）：新遊戲 30 → 12；精靈沾上 n → 列車 +n/2 */
- val(){ return Math.max(0,Math.min(100,Math.round((trainT()-24)*2))); },
+ val(){ const t=state.trainTaint==null?60:state.trainTaint; return Math.max(0,Math.min(100,Math.round((t-24)*2))); },
  set(v){ state.trainTaint=Math.max(0,Math.min(100,24+v/2)); this.fx(); },
  add(n){ trainTAdd(n/2); this.fx(); },
  key(){ return state.journeyCount+(state.currentPhase==='voyage'?'v':'d')+'@'+state.currentLocation; },   // 每次停靠／每段航行
@@ -8370,7 +8370,7 @@ const ancientN=()=>(state.engr||[]).length+Object.entries(state.hiddenFound||{})
 const trainT=()=>Math.round(state.trainTaint==null?60:state.trainTaint);
 /* 玩家看到的是「列車修復」：起始值 30 是 0%，0 是 100%（界染只剩精靈身上的那一個） */
 const repairPct=()=>Math.max(0,Math.min(100,Math.round((30-trainT())/30*100)));
-function trainTAdd(n,why){ state.trainTaint=Math.max(0,Math.min(100,trainT()+n)); if(why&&n<0){ state.trainLog=state.trainLog||[]; state.trainLog.push({j:state.journeyCount,t:why,k:'repair'}); if(state.trainLog.length>60) state.trainLog.shift(); } }
+function trainTAdd(n,why){ state.trainTaint=Math.max(0,Math.min(100,(state.trainTaint==null?60:state.trainTaint)+n));   /* 不先四捨五入：精靈的界染一次加半格 */ if(why&&n<0){ state.trainLog=state.trainLog||[]; state.trainLog.push({j:state.journeyCount,t:why,k:'repair'}); if(state.trainLog.length>60) state.trainLog.shift(); } }
 /* 到站時列車界染的變化：航道、晨光、會吸收界染的生命、開花的晨光植物、精靈自己乾不乾淨 */
 function trainArrive(dest){ let n=realmKey(dest)==='moon'?3:1, why=[]; if(realmKey(dest)==='sun'){ n-=3; why.push('晨光'); }
  const ab=['mnemo','yixi'].filter(aboard).length; if(ab){ n-=ab; why.push('會吸收界染的生命'); }

@@ -37,11 +37,8 @@ with sync_playwright() as p:
     # 到站後碰晶盤：先問曦淵，才出現列車狀態
     ev("state.act5={boarded:true,done:true,said:{}};state.act6={woke:true,started:true,resolved:true,said:{after:1,taint:1,id:1,mind:1,calmed:1,burst:1},done:false};state.carPol={habitat:20};state.materials={mosslight:2};save();render()"); pg.wait_for_timeout(1500)
     ev("hsClick('cab-disc',document.querySelector('[data-hs=\"cab-disc\"]')||document.body)"); pg.wait_for_timeout(700)
-    print('DBG',ev("[act6On(),act6CrDirect(),(document.querySelector('#layer .dlg')||{innerText:''}).innerText.slice(0,80)]"))
-    ok('E1 touching the disc after arriving: you ask 曦淵 first (no sudden window)', ev("!!document.querySelector('#layer .dlg')") and not ev("!!document.querySelector('#layer .crov')"))
-    for _ in range(8):
-        if ev("!!document.querySelector('#layer .dlg')"): ev("document.querySelector('#layer .dlg').click()"); pg.wait_for_timeout(300)
-    pg.wait_for_timeout(600); ok('E2 then the status window, with a line saying what it is', ev("!!document.querySelector('#layer .crov')") and '需要照顧' in ev("document.querySelector('.crov').innerText"), ev("[...document.querySelectorAll('#layer > *')].map(e=>e.className+':'+e.innerText.slice(0,60))"))
+    pg.wait_for_timeout(2500)
+    ok('E1 no carriage taint any more: touching the disc after arriving opens the normal disc panel (no purification window)', not ev("!!document.querySelector('#layer .crov')") and not ev("act6CrDirect()"))
     ev("closeAll();state.act6.done=true;state.carPol={};save()")
     # 星河浮島：可以靠近淨化的星光泉
     ev("closeAll();state.currentLocation='starIslands';state.visitedLocations.push('starIslands');state.currentPhase='outside';TAINT.add(20);save();render()"); pg.wait_for_timeout(800); ev("closeAll()")

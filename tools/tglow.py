@@ -54,8 +54,10 @@ with sync_playwright() as p:
         ok(f'O1 {loc}: scene objects have no glowing dot; the object itself lights up',all(i in d and not d[i][1] and d[i][2] for i in objs),[d.get(i) for i in objs])
         ok(f'O2 {loc}: hard-to-find spots keep their dot',(keep not in d) or d[keep][1],d.get(keep))
         o=objs[0]; ev(f"(()=>{{const m={mod}.marks.find(x=>x.id==='{o}'); Object.assign({mod}.P,{{x:m.p[0]+m.reach*.7,y:m.p[1]+8,z:m.p[2]+m.reach*.7,vx:0,vy:0,vz:0}}); {mod}.P.yaw=Math.PI/4; {mod}.P.pitch=-.12;}})()")
-        W(8000); u=ev(f"(()=>{{const m={mod}.marks.find(x=>x.id==='{o}'); return m.glow.v;}})()")
-        ok(f'O3 {loc}: flying close, {o} lights up',u>.6,u)
+        W(8000); u=max(ev(f"(()=>{{const m={mod}.marks.find(x=>x.id==='{o}'); return m.glow.v;}})()") or 0 for _ in range(1) if not W(400))
+        for _ in range(8):
+            u=max(u,ev(f"(()=>{{const m={mod}.marks.find(x=>x.id==='{o}'); return m.glow.v;}})()")); W(500)
+        ok(f'O3 {loc}: flying close, {o} lights up (it twinkles now, capped so it never blows out)',u>.35,u)
         pg.screenshot(path=f'glow3d_{loc}.png')
         ev(f"(()=>{{const m={mod}.marks.find(x=>x.id==='{o}'); Object.assign({mod}.P,{{x:m.p[0]+m.reach*6,y:m.p[1]+30,z:m.p[2]+m.reach*6}});}})()"); W(6000)
         u2=ev(f"(()=>{{const m={mod}.marks.find(x=>x.id==='{o}'); return [m.glow.v,m.st];}})()")

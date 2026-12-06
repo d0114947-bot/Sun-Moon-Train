@@ -20,7 +20,7 @@ with sync_playwright() as p:
     v1=ev("(()=>{ const s=DF3D.amb.find(a=>a[0]==='stream'&&a[1]===0); return s; })()")
     ev(f"window.__iv=setInterval(()=>Object.assign(DF3D.P,{{x:{v1[1]},y:6,z:{v1[3]}+3,vx:0,vy:0,vz:0}}),40);window.__t=[]"); pg.wait_for_timeout(6000)
     nv=ev("window.__t.filter(x=>x[0]==='n'&&x[1]===900).map(x=>x[2])"); ev("clearInterval(window.__iv)")
-    ev(f"window.__iv=setInterval(()=>Object.assign(DF3D.P,{{x:{v1[1]},y:6,z:{v1[3]}+50,vx:0,vy:0,vz:0}}),40);window.__t=[]"); pg.wait_for_timeout(6000)
+    ev(f"window.__iv=setInterval(()=>Object.assign(DF3D.P,{{x:{v1[1]},y:6,z:{v1[3]}+50,vx:0,vy:0,vz:0}}),40)"); pg.wait_for_timeout(2500); ev("window.__t=[]"); pg.wait_for_timeout(6000)
     fv=ev("window.__t.filter(x=>x[0]==='n'&&x[1]===900).map(x=>x[2])"); ev("clearInterval(window.__iv)")
     ok('B3 the stream is louder up close than a bit away', nv and (not fv or max(nv)>fv[-1]*1.5), (nv[:3],fv[:3]))
     # 熱點的光：會閃，有上限
