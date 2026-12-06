@@ -4453,14 +4453,15 @@ whoPanel=function(tab){ const ab=Object.keys(PASSENGERS).filter(aboard), gone=go
  const card=id=>{ const P=PASSENGERS[id], s=state.passengers[id], pl=s.place||'habitat', a=v&&v.asks&&v.asks.find(x=>x.id===id&&x.st==='on');
   const where=(state.companion===id?'跟你在一起':(PLACE_NAME[pl]||''))+(a?`・想和你一起${{deck:'去展望台',stars:'看星星',garden:'去溫室',zone:'調整休息區',proj:'看星座投影'}[a.type]||''}`:'')+(state.wish&&state.wish.id===id?`・想要一株${PLANTS[state.wish.p].name}`:'');
   const ch=[]; if(typeof reqOn==='function'&&reqOn(id)) ch.push(['req','✉ 委託']); if((s.talks||0)<((P.talks||[]).length)) ch.push(['talk','! 想說話']); if(s.packing) ch.push(['leave','◷ 準備下車']);
-  return `<li class="pxc pxk"><span class="pxk-pic">${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">${where}</small>${ch.length?`<span class="pxc-ch">${ch.map(c=>`<em class="c-${c[0]}">${c[1]}</em>`).join('')}</span>`:''}${state.companion===id?'':`<button type="button" class="pxc-go" data-pxgo="${id}">帶我去</button>`}</li>`; };
+  return `<li class="pxc pxk"><span class="pxk-pic" style="position:relative">${trainStage('sanct')>=2&&(s.stage||0)>=2?'<i class="pxk-lamp" title="歸宿之燈"></i>':''}${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">${where}</small>${ch.length?`<span class="pxc-ch">${ch.map(c=>`<em class="c-${c[0]}">${c[1]}</em>`).join('')}</span>`:''}${state.companion===id?'':`<button type="button" class="pxc-go" data-pxgo="${id}">帶我去</button>`}</li>`; };
  const hcard=id=>{ const P=PASSENGERS[id], s=state.passengers[id], L=s.leftAt&&LOCATIONS[s.leftAt];
   return `<li class="pxc pxk pxk-home" style="--lc:${P.color||'#e8c983'}"><span class="pxk-pic"><i class="pxk-lamp"></i>${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">在${L?L.name:'旅途中'}找到了歸宿</small>${s.leftJ?`<small class="pxk-j">第 ${s.leftJ} 趟旅程</small>`:''}</li>`; };
  const ord=ab.slice().sort((x,y)=>{ const w=id=>(typeof reqOn==='function'&&reqOn(id)?4:0)+(((state.passengers[id].talks||0)<((PASSENGERS[id].talks||[]).length))?2:0)+(state.passengers[id].packing?1:0); return w(y)-w(x); });
  const body=t=>t==='home'
   ?`<p class="pxc-sub">每一盞燈，都是一位陪伴過的生命。牠們已經回到了自己的地方。</p>${gone.length?`<ul class="pxc-list pxg">${gone.map(hcard).join('')}</ul>`:'<p class="pxc-empty">還沒有乘客下車回家。陪牠們走到家鄉的時候，這裡會亮起一盞燈。</p>'}`
   :`<p class="pxc-sub">車上 ${ab.length} 位・點「帶我去」，畫面會指出方向</p>${ab.length?`<ul class="pxc-list pxg">${ord.map(card).join('')}</ul>`:'<p class="pxc-empty">車上現在只有我和曦淵。</p>'}`;
- const ov=panel(`<div class="eyebrow">值勤精靈的感應・歸宿之燈</div><h2>乘客名冊</h2><div class="pxc-tabs" role="tablist"><button type="button" role="tab" data-pxt="on">正在旅途<em>${ab.length}</em></button><button type="button" role="tab" data-pxt="home">已找到歸宿<em>${gone.length}</em></button></div><div class="pxc-body"></div>`,'small whoov pxov');
+ const lampN=Object.keys(PASSENGERS).filter(id=>{ const x=state.passengers[id]; return x&&((x.stage||0)>=2||x.left); }).length;
+ const ov=panel(`<div class="eyebrow">值勤精靈的感應</div><h2>乘客名冊</h2>${trainStage('sanct')>=2?`<p class="pxc-lamps"><i class="pxk-lamp"></i>歸宿之燈・${lampN} 盞</p>`:''}<div class="pxc-tabs" role="tablist"><button type="button" role="tab" data-pxt="on">正在旅途<em>${ab.length}</em></button><button type="button" role="tab" data-pxt="home">已找到歸宿<em>${gone.length}</em></button></div><div class="pxc-body"></div>`,'small whoov pxov');
  const draw=t=>{ whoPanel.tab=t; ov.querySelectorAll('[data-pxt]').forEach(b=>{ const on=b.dataset.pxt===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
   const bd=ov.querySelector('.pxc-body'); bd.innerHTML=body(t);
   bd.querySelectorAll('[data-pxgo]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); SFX.tap(); paxGo(b.dataset.pxgo); }); };
@@ -4489,6 +4490,7 @@ button.pxk{cursor:pointer}button.pxk:hover{border-color:var(--gold)!important;ba
 .pxk-home .pxk-pic img,.pxk-home .pxk-pic svg{filter:saturate(.8) brightness(.92)}
 .pxk-lamp{position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:#ffe2a0;box-shadow:0 0 10px 3px rgba(255,214,140,.7);z-index:1}
 .pxk .pxk-j{display:block;font-size:11px;opacity:.6}
+.pxc-lamps{margin:-6px 0 8px;font-size:13px;letter-spacing:.12em;color:#f3dca0;display:flex;align-items:center;gap:8px}.pxc-lamps .pxk-lamp{position:static}
 @media (max-width:420px){.pxg{grid-template-columns:repeat(2,1fr)}.pxk .pxk-pic{height:100px!important}}`; document.head.appendChild(st); }
 /* ================================================================
    乘客的歸途與離別
@@ -6392,7 +6394,7 @@ function zoneInfo(k){ if(HDW.skip==='zone:'+k&&performance.now()<HDW.skipT) retu
   ${typeof act5On==='function'&&act5On()?here.filter(id=>!careOk(id)).map(id=>`<p class="cs-rec a5-react">${PASSENGERS[id].name}${careReact(id).replace(/^（牠/,'').replace(/。）$/,'。')}</p>`).join(''):''}
   ${zoneLcd(k,e)}
   <div class="care-dials">${Object.entries(CARE_DIM).map(([d,Dm])=>`<div class="dial"><span class="dn">${dimName(d,k)}</span><div class="seg">${Dm.lv.map((n,i)=>`<button class="${e[d]===i?'on':''}" data-dk="${d}" data-dv="${i}">${n}</button>`).join('')}</div></div>`).join('')}</div>
-  ${k==='rest'?(trainStage('sanct')>=2?`<div class="zask"><button class="btn ghost" data-home>歸宿之燈・${Object.values(state.passengers||{}).filter(x=>x.left).length} 盞</button></div>`:'<p class="cs-rec">這個角落……似乎曾經供其他生命休息。</p>'):''}${zoneTraces(k)}${zonePlantRow(k)}${k==='spring'?purifyBtn('spring'):''}`;
+  ${k==='rest'?(trainStage('sanct')>=2?'<p class="cs-rec">上方亮著歸宿之燈。每一盞，都記在乘客名冊裡。</p>':'<p class="cs-rec">這個角落……似乎曾經供其他生命休息。</p>'):''}${zoneTraces(k)}${zonePlantRow(k)}${k==='spring'?purifyBtn('spring'):''}`;
   pn.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{ state.zoneEnv=state.zoneEnv||{}; state.zoneEnv[k]=Object.assign(zoneEnv(k),{[b.dataset.dk]:+b.dataset.dv}); save();
    SFX.tone(660+(+b.dataset.dv)*110,0,.25,'sine',.02); careCheck(); render(); draw(); });
   pn.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>askMove(b.dataset.ask,k,draw)); { const hb=pn.querySelector('[data-home]'); if(hb) hb.onclick=()=>{ closeOv(ov); setTimeout(habHome,320); }; } zonePlantBind(pn,k,draw); };
@@ -17180,7 +17182,7 @@ chapSteps=function(n){ const C=CHAP[n-1], S=state.chap||{said:{},arr:{},heart:{}
  if(said){
   if(n===1){ out.push({k:'engr',loc:'dawnForest',t:'在火車尾展望台，拓下老樹的刻紋',sub:here==='dawnForest'?'展望台地板上的刻紋':'回到晨曦森林停靠時，到展望台的地板',done:ENGR_OK('dawnForest')}); out.push({k:'rub',t:'到記憶車廂的刻紋拓本，對照牆上的字',sub:'記憶典藏車廂・刻紋拓本',done:!!S.rub1}); }
   if(n===2) out.push({k:'const',t:'在星座盤上連起「星鯨座」',sub:'星月觀測車廂的星座盤；星鯨座在月界的天空',done:constDone('whale')});
-  if(n===3){ out.push({k:'care',t:'把帷幔區調到海葵龍覺得舒服',sub:'棲息車廂・帷幔區',done:careOk('sirenora')}); out.push({k:'lamp',t:'在休息處，為牠點一盞歸宿之燈',sub:'棲息車廂・休息處',done:!!S.lamp3}); }
+  if(n===3){ out.push({k:'care',t:'把帷幔區調到海葵龍覺得舒服',sub:'棲息車廂・帷幔區',done:careOk('sirenora')}); out.push({k:'lamp',t:'為牠點亮休息處上方那一盞燈',sub:'棲息車廂・休息處上方',done:!!S.lamp3}); }
   if(n===4) out.push({k:'bloom',t:'讓一株晨光系的植物開花（晨鈴花、金穗扇都可以）',sub:'溫室的培育艙；種下之後，要等一兩趟旅程才會開。種子在晨曦森林的採集點找得到',done:dawnBloom()});
   if(n===6){ out.push({k:'engr',loc:'timeriftSea',t:'在火車尾展望台，拓下時隙之海的刻紋',sub:here==='timeriftSea'?'展望台地板上的刻紋':'停在時隙之海的時候，到展望台的地板',done:ENGR_OK('timeriftSea')}); out.push({k:'rub',t:'到刻紋拓本，把兩半的刻紋放在一起',sub:'記憶典藏車廂・刻紋拓本',done:!!S.rub6}); }
  }
@@ -17189,17 +17191,26 @@ chapSteps=function(n){ const C=CHAP[n-1], S=state.chap||{said:{},arr:{},heart:{}
  return out; };
 /* 目標列要亮的熱點 */
 { const gh=goalHsIds; goalHsIds=function(){ const c=chapCur(); if(!c) return gh(); const st=chapGoalStep(c); if(!st) return gh(); const C=CHAP[c-1];
-  switch(st.k){ case 'crystal': return ['mem-crystal']; case 'engr': return ['ot-floor','obs-front']; case 'rub': return ['mem-rubbing']; case 'const': return ['obs-const']; case 'care': return ['hab-veil','hab-p-sirenora']; case 'lamp': return ['hab-rest'];
+  switch(st.k){ case 'crystal': return ['mem-crystal']; case 'engr': return ['ot-floor','obs-front']; case 'rub': return ['mem-rubbing']; case 'const': return ['obs-const']; case 'care': return ['hab-veil','hab-p-sirenora']; case 'lamp': return ['hab-lamp3'];
    case 'bye': return heartHeroes().filter(h=>aboard(h)&&!((state.chap.bye7||{})[h])).flatMap(h=>['hab-p-'+h,'rm-p-'+h]); case 'heart': return ['hab-p-'+C.hero]; }
   return gh(); }; }
 /* 回憶水晶、刻紋拓本、休息處：記下做過了 */
 HSDEF.forEach(h=>{
  if(h.id==='mem-crystal'){ const a=h.act; h.act=()=>{ if(chapOn()&&chapCur()===1){ CS().crys1=1; save(); } return a(); }; }
  if(h.id==='mem-rubbing'){ const a=h.act; h.act=()=>{ if(chapOn()){ const S=CS(); if(S.said&&S.said[1]&&ENGR_OK('dawnForest')) S.rub1=1; if(S.said&&S.said[6]&&ENGR_OK('timeriftSea')&&ENGR_OK('dawnForest')) S.rub6=1; save(); } return a(); }; }
- if(h.id==='hab-rest'){ const a=h.act; h.act=()=>{ if(lampWait()){ const S=CS(); return dialogueScript([['self','（休息處最高的那一層，有一盞還沒亮過的燈。）'],['self','（手放上去的時候，燈芯慢慢暖了起來。）'],['sirenora','……啊。看得見了。'],['sirenora','從我待的地方，正好看得見這盞燈。']],()=>{ S.lamp3=1; logJ('為霧羽海葵龍點了一盞歸宿之燈。'); save(); render(); }); } return a(); }; }
+ /* 2026-12-06：為霧羽海葵龍點燈，改成點棲息車廂裡那一盞實體的燈（hab-lamp3） */
 });
 const lampWait=()=>chapOn()&&!!state.chap&&!!(state.chap.said||{})[3]&&!state.chap.lamp3&&careOk('sirenora')&&chapReached(3)&&!chapDone(3);
-{ const zn=zoneNeeded; zoneNeeded=function(k){ return zn(k)||(k==='rest'&&lampWait())||(k==='veil'&&chapOn()&&!!state.chap&&!!(state.chap.said||{})[3]&&!chapDone(3)); }; }
+/* 霧羽海葵龍的燈：只有這一盞要點。委託進行中，休息處上方出現一盞沒亮的燈；點亮之後，就一直亮在那裡 */
+const LAMP_SVG=lit=>'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 110"><defs><radialGradient id="g" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="${lit?'#fff6d0':'#5a6488'}"/><stop offset=".55" stop-color="${lit?'#ffc86a':'#39405e'}"/><stop offset="1" stop-color="${lit?'#e08a3a':'#232842'}"/></radialGradient>${lit?'<radialGradient id="h" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".75"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient>':''}</defs>${lit?'<circle cx="30" cy="62" r="30" fill="url(#h)"/>':''}<path d="M30 2v14" stroke="#c9a65a" stroke-width="2"/><circle cx="30" cy="4" r="3" fill="none" stroke="#c9a65a" stroke-width="2"/><path d="M18 22h24l-4-6H22z" fill="#c9a65a"/><path d="M16 26q14-8 28 0v58q-14 8-28 0z" fill="url(#g)" stroke="#d8b46a" stroke-width="2"/><path d="M16 46h28M16 66h28M30 26v66" stroke="#d8b46a" stroke-width="1" opacity=".45"/>${lit?'<ellipse cx="30" cy="58" rx="4" ry="7" fill="#fffbe8"/>':'<ellipse cx="30" cy="60" rx="2" ry="4" fill="#7a7f99"/>'}<path d="M18 88h24l-3 8H21z" fill="#c9a65a"/><path d="M26 30q-6 14 0 40" stroke="#fff" stroke-width="2" fill="none" opacity="${lit?.5:.18}" stroke-linecap="round"/></svg>`);
+const LAMP_IMG={on:LAMP_SVG(1),off:LAMP_SVG(0)};
+const lampLit=()=>!!(state.chap&&state.chap.lamp3);
+HSDEF.push({id:'hab-lamp3',scene:'habitat',get name(){ return lampLit()?'霧羽海葵龍的燈':'還沒亮過的燈'; },shape:'npc',get cls(){ return 'lamp3 '+(lampLit()?'lit':'unlit'); },sx:';--sh:11%;--ar:60/110',at:{x:12,y:58},layer:3,track:false,
+ get sprite(){ return lampLit()?LAMP_IMG.on:LAMP_IMG.off; }, show:()=>lampWait()||lampLit(), imp:()=>lampWait(),
+ act:()=>{ if(lampWait()){ const S=CS(); return dialogueScript([['self','（休息處最高的那一層，有一盞還沒亮過的燈。）'],['self','（手放上去的時候，燈芯慢慢暖了起來。）'],['sirenora','……啊。看得見了。'],['sirenora','從我待的地方，正好看得見這盞燈。']],()=>{ S.lamp3=1; logJ('為霧羽海葵龍點了一盞歸宿之燈。'); save(); SFX.chime&&SFX.chime(); render(); }); }
+  sense('（霧羽海葵龍的燈，靜靜地亮著。從帷幔那一角，正好看得見它。）'); }});
+{ const st=document.createElement('style'); st.textContent=`#scene .mote.sprite.lamp3.lit .spr img{animation:lamp3g 3.2s ease-in-out infinite}@keyframes lamp3g{0%,100%{filter:drop-shadow(0 0 8px rgba(255,210,130,.7))}50%{filter:drop-shadow(0 0 18px rgba(255,220,150,.95))}}#scene .mote.sprite.lamp3.unlit .spr img{filter:brightness(.85)}`; document.head.appendChild(st); }
+{ const zn=zoneNeeded; zoneNeeded=function(k){ return zn(k)||(k==='veil'&&chapOn()&&!!state.chap&&!!(state.chap.said||{})[3]&&!chapDone(3)); }; }
 /* 展望台：第一章的心意任務就要用到，所以護樹靈精說完話就開門 */
 const deckOpen=()=>sysOpen(2)||(chapOn()&&!!state.chap&&!!(state.chap.said||{})[1]);
 /* 主角留在車上直到終章 */
