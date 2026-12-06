@@ -4170,7 +4170,7 @@ function renderHUD(){
  const G=goalNow();
  $('#hud').innerHTML=`<div class="hl"><div class="loc">${head}</div>${G?`<button class="goal" data-act="goal:open" title="打開筆記本的任務"><b>目標</b><span>${G.t}</span>${G.sub?`<small>${G.sub}</small>`:''}</button>`:''}</div>
  <div class="train" aria-label="車廂位置">${cars}<span class="cn">${where}</span></div>
- <div class="right">${pend}${state.mirrorAt==='carry'?'<button class="snd nbk mirb" data-act="mirror:open" aria-label="映心鏡"><span class="mir-ic"></span>映心鏡</button>':''}${state.currentPhase==='voyage'&&state.voyage&&state.voyage.fin!=null?'<button class="evt where" data-act="arrprep:open">到站準備</button>':''}${Object.keys(PASSENGERS).some(aboard)?'<button class="snd nbk" data-act="who:open" aria-label="乘客在哪裡"><span>✦</span>乘客</button>':''}<button class="snd nbk" data-act="notes:open" aria-label="筆記本"><span>🗒️</span>筆記本</button><button class="snd ${PREFS.sound===false?'off':''}" data-act="sound:toggle" aria-label="音效開關">♪</button></div>`;
+ <div class="right">${pend}${state.mirrorAt==='carry'?'<button class="snd nbk mirb" data-act="mirror:open" aria-label="映心鏡"><span class="mir-ic"></span>映心鏡</button>':''}${state.currentPhase==='voyage'&&state.voyage&&state.voyage.fin!=null?'<button class="evt where" data-act="arrprep:open">到站準備</button>':''}${Object.keys(PASSENGERS).some(id=>aboard(id)||state.passengers[id]&&state.passengers[id].left)?'<button class="snd nbk" data-act="who:open" aria-label="乘客名冊"><span>✦</span>乘客</button>':''}<button class="snd nbk" data-act="notes:open" aria-label="筆記本"><span>🗒️</span>筆記本</button><button class="snd ${PREFS.sound===false?'off':''}" data-act="sound:toggle" aria-label="音效開關">♪</button></div>`;
 }
 
 { const st=document.createElement('style'); st.textContent=`/* 2026-12-06 E：映心鏡的狀態收進鏡子下方的半透明卡片，加上界染量表 */
@@ -4452,14 +4452,28 @@ function whoPanel(){ const ab=Object.keys(PASSENGERS).filter(aboard); const v=st
 /* 2026-12-06：乘客名冊——每位一張卡片：頭像、在哪裡、想說話／有委託／準備下車，「帶我去」會指出方向 */
 function paxGo(id){ const sp=paxSpot(id), h=sp&&HSDEF.find(x=>x.id===sp[1]); if(state.companion===id) return toast(`${PASSENGERS[id].name}就在你旁邊。`); if(!h) return toast(`${PASSENGERS[id].name}現在不在車廂裡。`);
  closeAll(); setTimeout(()=>{ const o=goalTargets; goalTargets=()=>[h]; try{ goalPoint(); }catch(e){} goalTargets=o; },260); }
-whoPanel=function(){ const ab=Object.keys(PASSENGERS).filter(aboard), v=state.voyage;
+/* 2026-12-06：乘客名冊併入歸宿之燈——兩個分頁：「正在旅途」（車上的乘客）、「已找到歸宿」（下車回家的乘客） */
+const goneList=()=>Object.keys(PASSENGERS).filter(id=>state.passengers[id]&&state.passengers[id].left).sort((x,y)=>(state.passengers[x].leftJ||0)-(state.passengers[y].leftJ||0));
+whoPanel=function(tab){ const ab=Object.keys(PASSENGERS).filter(aboard), gone=goneList(), v=state.voyage;
+ if(!tab) tab=whoPanel.tab||'on'; if(tab==='on'&&!ab.length&&gone.length) tab='home'; whoPanel.tab=tab;
  const card=id=>{ const P=PASSENGERS[id], s=state.passengers[id], pl=s.place||'habitat', a=v&&v.asks&&v.asks.find(x=>x.id===id&&x.st==='on');
   const where=(state.companion===id?'跟你在一起':(PLACE_NAME[pl]||''))+(a?`・想和你一起${{deck:'去展望台',stars:'看星星',garden:'去溫室',zone:'調整休息區',proj:'看星座投影'}[a.type]||''}`:'')+(state.wish&&state.wish.id===id?`・想要一株${PLANTS[state.wish.p].name}`:'');
   const ch=[]; if(typeof reqOn==='function'&&reqOn(id)) ch.push(['req','✉ 委託']); if((s.talks||0)<((P.talks||[]).length)) ch.push(['talk','! 想說話']); if(s.packing) ch.push(['leave','◷ 準備下車']);
   return `<li class="pxc pxk"><span class="pxk-pic">${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">${where}</small>${ch.length?`<span class="pxc-ch">${ch.map(c=>`<em class="c-${c[0]}">${c[1]}</em>`).join('')}</span>`:''}${state.companion===id?'':`<button type="button" class="pxc-go" data-pxgo="${id}">帶我去</button>`}</li>`; };
+ const hcard=id=>{ const P=PASSENGERS[id], s=state.passengers[id], L=s.leftAt&&LOCATIONS[s.leftAt];
+  return `<li class="pxc pxk pxk-home" style="--lc:${P.color||'#e8c983'}"><span class="pxk-pic"><i class="pxk-lamp"></i>${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">在${L?L.name:'旅途中'}找到了歸宿</small>${s.leftJ?`<small class="pxk-j">第 ${s.leftJ} 趟旅程</small>`:''}</li>`; };
  const ord=ab.slice().sort((x,y)=>{ const w=id=>(typeof reqOn==='function'&&reqOn(id)?4:0)+(((state.passengers[id].talks||0)<((PASSENGERS[id].talks||[]).length))?2:0)+(state.passengers[id].packing?1:0); return w(y)-w(x); });
- const ov=panel(`<div class="eyebrow">值勤精靈的感應</div><h2>乘客在哪裡</h2><p class="pxc-sub">車上 ${ab.length} 位・點「帶我去」，畫面會指出方向</p>${ab.length?`<ul class="pxc-list pxg">${ord.map(card).join('')}</ul>`:'<p>車上現在只有我和曦淵。</p>'}`,'small whoov pxov');
- ov.querySelectorAll('[data-pxgo]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); SFX.tap(); paxGo(b.dataset.pxgo); }); return ov; };
+ const body=t=>t==='home'
+  ?`<p class="pxc-sub">每一盞燈，都是一位陪伴過的生命。牠們已經回到了自己的地方。</p>${gone.length?`<ul class="pxc-list pxg">${gone.map(hcard).join('')}</ul>`:'<p class="pxc-empty">還沒有乘客下車回家。陪牠們走到家鄉的時候，這裡會亮起一盞燈。</p>'}`
+  :`<p class="pxc-sub">車上 ${ab.length} 位・點「帶我去」，畫面會指出方向</p>${ab.length?`<ul class="pxc-list pxg">${ord.map(card).join('')}</ul>`:'<p class="pxc-empty">車上現在只有我和曦淵。</p>'}`;
+ const ov=panel(`<div class="eyebrow">值勤精靈的感應・歸宿之燈</div><h2>乘客名冊</h2><div class="pxc-tabs" role="tablist"><button type="button" role="tab" data-pxt="on">正在旅途<em>${ab.length}</em></button><button type="button" role="tab" data-pxt="home">已找到歸宿<em>${gone.length}</em></button></div><div class="pxc-body"></div>`,'small whoov pxov');
+ const draw=t=>{ whoPanel.tab=t; ov.querySelectorAll('[data-pxt]').forEach(b=>{ const on=b.dataset.pxt===t; b.classList.toggle('on',on); b.setAttribute('aria-selected',on); });
+  const bd=ov.querySelector('.pxc-body'); bd.innerHTML=body(t);
+  bd.querySelectorAll('[data-pxgo]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); SFX.tap(); paxGo(b.dataset.pxgo); }); };
+ ov.querySelectorAll('[data-pxt]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); SFX.tap(); draw(b.dataset.pxt); });
+ draw(tab); return ov; };
+/* 棲息車廂休息處的「歸宿之燈」：打開乘客名冊的「已找到歸宿」 */
+habHome=function(){ return whoPanel('home'); };
 { const st=document.createElement('style'); st.textContent=`
 .ov.pxov .panel{width:min(720px,94vw)}.pxc-sub{opacity:.75;font-size:13px;margin:-4px 0 10px}
 /* 2026-12-06：乘客名冊、邀請一起下車，用同一種卡片——矩形、圖像大、文字在圖像下方 */
@@ -4474,6 +4488,13 @@ button.pxk{cursor:pointer}button.pxk:hover{border-color:var(--gold)!important;ba
 .pxk .pxc-ch{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}.pxc-ch em{font-style:normal;font-size:11.5px;padding:2px 8px;border-radius:999px;color:#fff;white-space:nowrap}
 .pxc-ch .c-req{background:#b9606f}.pxc-ch .c-talk{background:#c0703a}.pxc-ch .c-leave{background:#4677b4}
 .pxk .pxc-go{margin-top:auto;width:100%;font:inherit;font-size:12.5px;padding:5px 10px;border-radius:8px;border:1px solid #d8b46a;background:transparent;color:#f3dca0;cursor:pointer}.pxk .pxc-go:hover{background:rgba(216,180,106,.18)}
+.pxc-tabs{display:flex;gap:8px;margin:4px 0 8px}.pxc-tabs button{flex:1;font:inherit;font-size:14px;letter-spacing:.1em;padding:8px 10px;border-radius:10px;border:1px solid rgba(232,201,131,.3);background:rgba(20,20,50,.4);color:#d9cfb6;cursor:pointer}
+.pxc-tabs button em{font-style:normal;margin-left:8px;font-size:12px;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.12)}
+.pxc-tabs button.on{background:rgba(216,180,106,.22);border-color:#d8b46a;color:#ffe9b8}.pxc-empty{opacity:.75;text-align:center;padding:24px 8px}
+.pxk-home .pxk-pic{position:relative;background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--lc) 35%,transparent),transparent 70%)!important}
+.pxk-home .pxk-pic img,.pxk-home .pxk-pic svg{filter:saturate(.8) brightness(.92)}
+.pxk-lamp{position:absolute;top:6px;right:8px;width:10px;height:10px;border-radius:50%;background:#ffe2a0;box-shadow:0 0 10px 3px rgba(255,214,140,.7);z-index:1}
+.pxk .pxk-j{display:block;font-size:11px;opacity:.6}
 @media (max-width:420px){.pxg{grid-template-columns:repeat(2,1fr)}.pxk .pxk-pic{height:100px!important}}`; document.head.appendChild(st); }
 /* ================================================================
    乘客的歸途與離別
@@ -6377,7 +6398,7 @@ function zoneInfo(k){ if(HDW.skip==='zone:'+k&&performance.now()<HDW.skipT) retu
   ${typeof act5On==='function'&&act5On()?here.filter(id=>!careOk(id)).map(id=>`<p class="cs-rec a5-react">${PASSENGERS[id].name}${careReact(id).replace(/^（牠/,'').replace(/。）$/,'。')}</p>`).join(''):''}
   ${zoneLcd(k,e)}
   <div class="care-dials">${Object.entries(CARE_DIM).map(([d,Dm])=>`<div class="dial"><span class="dn">${dimName(d,k)}</span><div class="seg">${Dm.lv.map((n,i)=>`<button class="${e[d]===i?'on':''}" data-dk="${d}" data-dv="${i}">${n}</button>`).join('')}</div></div>`).join('')}</div>
-  ${k==='rest'?(trainStage('sanct')>=2?`<div class="zask"><button class="btn ghost" data-home>歸宿之燈・${Object.values(state.passengers||{}).filter(x=>(x.stage||0)>=2||x.left).length} 盞</button></div>`:'<p class="cs-rec">這個角落……似乎曾經供其他生命休息。</p>'):''}${zoneTraces(k)}${zonePlantRow(k)}${k==='spring'?purifyBtn('spring'):''}`;
+  ${k==='rest'?(trainStage('sanct')>=2?`<div class="zask"><button class="btn ghost" data-home>歸宿之燈・${Object.values(state.passengers||{}).filter(x=>x.left).length} 盞</button></div>`:'<p class="cs-rec">這個角落……似乎曾經供其他生命休息。</p>'):''}${zoneTraces(k)}${zonePlantRow(k)}${k==='spring'?purifyBtn('spring'):''}`;
   pn.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{ state.zoneEnv=state.zoneEnv||{}; state.zoneEnv[k]=Object.assign(zoneEnv(k),{[b.dataset.dk]:+b.dataset.dv}); save();
    SFX.tone(660+(+b.dataset.dv)*110,0,.25,'sine',.02); careCheck(); render(); draw(); });
   pn.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>askMove(b.dataset.ask,k,draw)); { const hb=pn.querySelector('[data-home]'); if(hb) hb.onclick=()=>{ closeOv(ov); setTimeout(habHome,320); }; } zonePlantBind(pn,k,draw); };
