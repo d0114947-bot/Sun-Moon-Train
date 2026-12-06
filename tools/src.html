@@ -19096,4 +19096,59 @@ const PREV_KEY='xyd_prev_gone';
   if(!state.ngPlus||state.currentPhase!=='docked') return; let G=[]; try{ G=JSON.parse(localStorage.getItem(PREV_KEY)||'[]'); }catch(e){} const g=G.find(x=>x.loc===state.currentLocation&&PASSENGERS[x.id]&&!(state.storyFlags.ngWave||{})[x.id]); if(!g) return;
   state.storyFlags.ngWave=state.storyFlags.ngWave||{}; state.storyFlags.ngWave[g.id]=1; save(); setTimeout(()=>sense(`（遠遠的地方，有誰在對列車揮手……是${PASSENGERS[g.id].name}嗎？上一次旅程，送牠回家的那裡。）`),2500); }catch(e){} },3000); }
 { const st=document.createElement('style'); st.textContent=`.cr-moon{margin:6px 0 10px}.cr-moon .btn{width:100%;display:flex;flex-direction:column;align-items:center}.cr-moon small{font-size:11.5px;opacity:.8}`; document.head.appendChild(st); }
+
+/* ================================================================
+   2026-12-06：危機時乘客的幫忙要跟場景呼應
+   ・主動的乘客（一聽到就站出來的那種）：自己跑到出事的車廂開始動作，不會先跟你說——走過去才會看到牠在那裡忙
+   ・其他乘客：應變面板上按牠的辦法 → 去找到牠 → 牠答應後先跑到出事的車廂 → 到那裡點畫面上「破損的地方」，才會觸發牠的處理
+   破損的位置對應車廂受損圖上真的壞掉的地方
+   ================================================================ */
+const CR_SPOT={
+ nature:[{x:18,y:56,n:'裂開的培育艙'},{x:80,y:52,n:'冒火花的工作台'},{x:57,y:12,n:'破掉的天窗'}],
+ memory:[{x:10,y:30,n:'碎掉的窗'},{x:88,y:40,n:'冒火花的書架'},{x:60,y:12,n:'裂開的穹頂'}],
+ habitat:[{x:10,y:42,n:'破掉的窗'},{x:82,y:55,n:'著火的角落'},{x:92,y:48,n:'裂開的水晶缸'}],
+ observation:[{x:50,y:12,n:'碎掉的觀測窗'},{x:10,y:38,n:'冒火花的牆燈'},{x:88,y:66,n:'裂開的星圖桌'}],
+ cab:[{x:84,y:40,n:'冒火花的管線'},{x:55,y:12,n:'裂開的前窗'},{x:10,y:58,n:'失控的晶環'}],
+ observatory:[{x:30,y:62,n:'鬆脫的欄杆'},{x:70,y:56,n:'裂開的地板'}]};
+const CR_AUTO_T=['defend','combat','care','repair','nature'];   /* 自己動手就能做的事；感知、知識、避開航線要跟你說，所以要你去找 */
+const crH=()=>{ const C=state.crisis; return C&&!C.done?(C.helpers=C.helpers||{}):null; };
+const crHelper=id=>{ const H=crH(); return H&&H[id]||null; };
+const crBusy=id=>{ const h=crHelper(id); return !!h&&(h.mode==='auto'||h.mode==='go'); };
+function crSpotFor(id,car){ const L=CR_SPOT[car]||CR_SPOT.observation, H=crH()||{}, used=Object.values(H).map(h=>h.spot); let k=[...id].reduce((a,c)=>a+c.charCodeAt(0),0)%L.length; for(let i=0;i<L.length&&used.includes(k);i++) k=(k+1)%L.length; return k; }
+/* 主動的乘客：自己去 */
+setInterval(()=>{ try{ if(!RUNNING||!state) return; const C=state.crisis; if(!C||C.done||!(C.intel>=2||C.stage==='W4')) return; const E=CRISES[C.id]; if(!E) return; const H=crH();
+ Object.keys(PASSENGERS).filter(aboard).forEach(id=>{ if(H[id]||C.pax.some(p=>p.id===id)||paxSt(id)!=='ok') return; const S=crSolOf(id,E); if(!S||!CR_AUTO_T.includes(S.t)) return;
+  const W=paxWill(id,{...E,sevN:C.sevN}); if(W.k!=='active') return; H[id]={mode:'auto',car:E.where,spot:crSpotFor(id,E.where)}; crPaxSol(id); save(); if(state.currentCarriage===E.where) render(); else hsRefresh(); }); }catch(e){} },2000);
+/* 應變面板：其他乘客的辦法 → 去找牠 */
+{ const cp=crPanel; crPanel=function(){ const r=cp.apply(this,arguments); try{ const C=state.crisis, ov=[...document.querySelectorAll('#layer .ov.crov')].pop(); if(!ov||!C||C.done) return r; const E=CRISES[C.id], H=crH();
+  ov.querySelectorAll('[data-pax]').forEach(b=>{ const id=b.dataset.pax, h=H[id]; const sm=b.querySelector('small');
+   if(h&&h.mode==='auto'){ b.disabled=true; if(sm) sm.textContent='・已經自己跑去'+CAR_N(h.car)+'了'; return; }
+   if(h&&h.mode==='find'){ if(sm) sm.textContent='・去找牠：'+(paxWhere(id)||''); }
+   if(h&&h.mode==='go'){ b.disabled=true; if(sm) sm.textContent=`・在${CAR_N(h.car)}等你（${CR_SPOT[h.car][h.spot].n}）`; return; }
+   if(b.disabled) return; if(sm&&!h) sm.textContent+='・要去找牠';
+   b.onclick=e=>{ e.stopPropagation(); H[id]=H[id]||{mode:'find',car:E.where,spot:crSpotFor(id,E.where)}; save(); closeOv(ov); SFX.tap&&SFX.tap(); setTimeout(()=>{ sense(`（去找${nm(id)}。牠現在在${paxWhere(id)||'車上某個地方'}。）`); hsRefresh(); },300); }; }); }catch(e){ console.error(e); } return r; }; }
+function paxWhere(id){ const sp=paxSpot(id); if(!sp) return ''; return CAR_N(sp[0]); }
+/* 找到牠：說好之後，牠先跑過去 */
+function crMeet(id){ const h=crHelper(id); if(!h||h.mode!=='find') return false; const C=state.crisis, E=CRISES[C.id], S=crSolOf(id,E); if(!S) return false;
+ const W=paxWill(id,{...E,sevN:C.sevN}), spot=CR_SPOT[h.car][h.spot];
+ if(W.k==='refuse'){ delete crH()[id]; C.pax.push({id,k:'refuse',v:0}); save(); dialogue(id,[W.t||'……對不起。我，現在沒辦法。'],null,()=>render()); return true; }
+ h.mode='go'; save(); dialogue(id,[`……${CAR_N(h.car)}的${spot.n}？`,S.line,`我先過去。你也快來。`],null,()=>{ render(); sense(`（${nm(id)}往${CAR_N(h.car)}跑過去了。到那裡，找「${spot.n}」。）`); }); return true; }
+{ const t2=talk; talk=function(id,next){ if(crMeet(id)) return; return t2.apply(this,arguments); }; }
+{ const d2=deckTalk; deckTalk=function(id){ if(crMeet(id)) return; return d2.apply(this,arguments); }; }
+{ const r2=roamTalk; roamTalk=function(id){ if(crMeet(id)) return; return r2.apply(this,arguments); }; }
+/* 在出事的車廂：乘客本人（忙著的或等你的）＋破損的地方 */
+HSDEF.forEach(h=>{ const m=/^(hab-p-|rm-p-|ot-p-)(\w+)$/.exec(h.id); if(!m) return; const os=h.show; h.show=()=>!crBusy(m[2])&&(os?os():true); });
+Object.keys(PASSENGERS).forEach(id=>{ const P=PASSENGERS[id];
+ HSDEF.push({id:'cr-h-'+id,get scene(){ const h=crHelper(id); return h&&(h.mode==='auto'||h.mode==='go')?h.car:'-'; },get name(){ const h=crHelper(id), S=state.crisis&&crSolOf(id,CRISES[state.crisis.id]); return h&&h.mode==='auto'?`${P.name}・${S?S.n:'幫忙中'}`:`${P.name}（等你）`; },
+  shape:'npc',cls:P.sprite?'idle-stand':'idle-drift',color:()=>P.color,sprite:P.sprite?P.image:null,get sx(){ return P.sprite?`;--sh:17%;--ar:${P.ar||'590/420'}`:''; },
+  get at(){ const h=crHelper(id); if(!h) return {x:-50,y:-50}; const sp=CR_SPOT[h.car][h.spot]; return {x:Math.max(6,Math.min(94,sp.x+(sp.x>50?-9:9))),y:Math.min(88,sp.y+18)}; },layer:4,track:false,show:()=>crBusy(id),
+  act:()=>{ const h=crHelper(id), S=crSolOf(id,CRISES[state.crisis.id]); if(!h) return; if(h.mode==='auto') return dialogue(id,[S?S.line:'……我在這裡處理。','這裡交給我。你去顧別的地方。'],null,()=>render()); dialogue(id,[`${CR_SPOT[h.car][h.spot].n}，就在那邊。點它，我們一起弄。`],null,()=>render()); }},
+ {id:'cr-fix-'+id,get scene(){ const h=crHelper(id); return h&&h.mode==='go'?h.car:'-'; },get name(){ const h=crHelper(id); return h?CR_SPOT[h.car][h.spot].n:''; },
+  get at(){ const h=crHelper(id); if(!h) return {x:-50,y:-50}; const sp=CR_SPOT[h.car][h.spot]; return {x:sp.x,y:sp.y}; },layer:4,track:false,cls:'cr-fix',show:()=>{ const h=crHelper(id); return !!h&&h.mode==='go'; },imp:()=>true,
+  act:()=>{ const h=crHelper(id); if(!h) return; const sp=CR_SPOT[h.car][h.spot], E=CRISES[state.crisis.id], S=crSolOf(id,E);
+   dialogueScript([['self',`${sp.n}……就是這裡。`],[id,S?S.line:'……我試試看。'],['self',`${nm(id)}${({defend:'擋在破口前面，把光撐住了。',combat:'衝了上去，把衝進來的東西擋了回去。',care:'把附近的大家聚在一起，讓大家慢慢平靜下來。',repair:'把裂開的地方一點一點補了起來。',nature:'讓植物們安靜了下來，裂縫被葉子蓋住了。',sense:'閉上眼睛，聽出了危險是從哪裡來的。',know:'想起了以前的事，說出了該怎麼做。',realm:'看準了界壁的縫，告訴曦淵往哪裡繞。'})[S&&S.t]||'在那裡幫忙處理了。'}`]],()=>{
+    h.mode='done'; const r=crPaxSol(id); save(); render(); if(r&&r.t) setTimeout(()=>{ const sc=(typeof crLines==='function'?crLines(r.t):[]); if(sc&&sc.length) dialogueScript(sc,()=>render()); else sense(r.t.replace(/<[^>]+>/g,' ')); },300); }); }}); });
+/* 引路：去找乘客 → 去破損的地方 */
+{ const gt=goalTargets; goalTargets=function(){ const H=crH(); if(H){ const f=Object.entries(H).find(([id,h])=>h.mode==='go'); if(f){ const h=HSDEF.find(x=>x.id==='cr-fix-'+f[0]); if(h) return [h]; } const g=Object.entries(H).find(([id,h])=>h.mode==='find'); if(g){ const sp=paxSpot(g[0]); const h=sp&&HSDEF.find(x=>x.id===sp[1]); if(h) return [h]; } } return gt.apply(this,arguments); }; }
+{ const st=document.createElement('style'); st.textContent=`#scene .cr-fix .mk,#phs .cr-fix .mk{background:radial-gradient(circle,#ffd2a0,#ff7a4a 60%,transparent 72%)!important;box-shadow:0 0 18px 6px rgba(255,120,80,.65)!important;animation:crfix 1.1s ease-in-out infinite}@keyframes crfix{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}`; document.head.appendChild(st); }
 </script>
