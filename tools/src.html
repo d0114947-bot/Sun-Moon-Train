@@ -3787,7 +3787,7 @@ function dustGame(){ const k=skyNow(); if(!k||k.type!=='meteor'||k.dust) return;
  let iv=0; setTimeout(()=>{ ov.querySelector('.dg-t').textContent='接住它！'; iv=setInterval(spawn,620); spawn(); },1600);
  setTimeout(()=>{ clearInterval(iv); const c=Math.min(got,6); state.materials=state.materials||{}; state.materials.stardust=matCount('stardust')+c;
   if(c) logJ(`在展望台接住了 ${c} 份流星的星塵。`,'find'); save(); ov.classList.add('end');
-  ov.querySelector('.dg-t').innerHTML=c?`接住了 ${c} 份星塵。<br><small>收進溫室的種子典藏櫃了：可以在守望藤旁點燃淨化，也可以灑進培育艙。</small>`:'星塵從指縫間溜走了……';
+  ov.querySelector('.dg-t').innerHTML=c?`接住了 ${c} 份星塵。<br><small>收進溫室的種子典藏櫃了：可以在駕駛室的列車核心點燃淨化，也可以灑進培育艙。</small>`:'星塵從指縫間溜走了……';
   setTimeout(()=>{ ov.remove(); render(); },2600); },10400); }
 
 /* ================================================================
@@ -6692,10 +6692,10 @@ function skyBook(tab){ const log=state.skyLog||[], seen=state.skySeen||[];
 const MATS={
  dew:{name:'晨露',color:'#c9f2ff',use:'water',desc:'葉尖上收集到的晨露。澆灌培育艙，植物會立刻長大開花。'},
  sand:{name:'潮汐晶砂',color:'#bfc6ff',use:'water',desc:'會隨潮汐微微發光的細砂。灑進培育艙，植物會立刻長大開花。'},
- mosslight:{name:'光苔片',color:'#d8ffb0',use:'purify',desc:'林間光苔掉下的碎片。在守望藤旁點燃，柔光能淨化界染度。'},
- auroramoss:{name:'極光苔',color:'#b8ffe6',use:'purify',desc:'界壁極光的時候，長在幽夜培育艙玻璃上的苔。在守望藤旁點燃，會散出一整片極光。'},
- pollen:{name:'花粉',color:'#fff0a8',use:'purify',desc:'收成時從花心抖落的花粉。在守望藤旁點燃，花香能淨化界染度。'},
- stardust:{name:'星塵',color:'#e2d6ff',use:'purify',grow:1,desc:'從浮島邊緣掃起、或在危機時從展望台接住的星塵。在守望藤旁點燃，星光能淨化界染度；灑進培育艙，植物會多長一段。'}
+ mosslight:{name:'光苔片',color:'#d8ffb0',use:'purify',desc:'林間光苔掉下的碎片。在駕駛室的列車核心點燃，柔光能淨化界染度。'},
+ auroramoss:{name:'極光苔',color:'#b8ffe6',use:'purify',desc:'界壁極光的時候，長在幽夜培育艙玻璃上的苔。在駕駛室的列車核心點燃，會散出一整片極光。'},
+ pollen:{name:'花粉',color:'#fff0a8',use:'purify',desc:'收成時從花心抖落的花粉。在駕駛室的列車核心點燃，花香能淨化界染度。'},
+ stardust:{name:'星塵',color:'#e2d6ff',use:'purify',grow:1,desc:'從浮島邊緣掃起、或在危機時從展望台接住的星塵。在駕駛室的列車核心點燃，星光能淨化界染度；灑進培育艙，植物會多長一段。'}
 };
 const FORAGE={
  dawnForest:{spots:[[30,80],[84,86],[90,56],[14,64]],pool:[['dew',5],['mosslight',4],['sd:bell',3],['sd:mossgrass',3],['sd:goldreed',2],['sd:emberkern',1],['sd:spirepod',1],['sd:owlbur',1],['sd:duskchest',1],['sd:nightcap',1],['sd:hearthnut',1],['sd:deeproot',1],['sd:fuzzhusk',1],['sd:pearlgrain',1],['seed_sunfern',1]]},
@@ -6889,7 +6889,7 @@ function placeVisit(id){ const P=PLACES[id], first=!(state.places||[]).includes(
 function matButtons(use){ return Object.entries(MATS).filter(([m,M])=>M.use===use&&matCount(m)>0).map(([m,M])=>`<button class="btn ghost matb" data-mat="${m}">${itemImg(m)?`<img class="mbi" src="${itemImg(m)}" alt="">`:''}${use==='water'?'用':'點燃'}${M.name}${use==='water'?'澆灌':''}（剩 ${matCount(m)}）</button>`).join(''); }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-mat]'); if(!b) return; const m=b.dataset.mat, M=MATS[m]; if(matCount(m)<1) return;
  if(M.use==='water'||(M.grow&&b.dataset.slot!==undefined)){ const k=+(b.dataset.slot||0), c=(state.pods||[])[k]; if(!c||c.st>=2) return; state.materials[m]--; c.st=PLANTS[c.p].rare?c.st+1:2; logJ(`用${M.name}澆灌培育艙，${PLANTS[c.p].name}長大了一段。`,'grow'); save(); render(); fxPour(k,M.color); toast(`${M.name}灑進培育艙，${PLANTS[c.p].name}長大了`); const g=document.querySelector('#layer .ov.garden'); if(g&&g.redraw) g.redraw(); }
- else { state.materials[m]--; TAINT.add(-8); logJ(`在守望藤旁點燃${M.name}，界染度下降。`); save(); SFX.tone(1175,0,1.2,'sine',.03); fxBurstAt(b,M.color); b.outerHTML=`<p class="pur-done">${M.name}化成柔光散開，身上的沉重感又淡了一些。</p>`; } });
+ else { state.materials[m]--; TAINT.add(-8); logJ(`點燃${M.name}，界染度下降。`); save(); SFX.tone(1175,0,1.2,'sine',.03); fxBurstAt(b,M.color); b.outerHTML=`<p class="pur-done">${M.name}化成柔光散開，身上的沉重感又淡了一些。</p>`; } });
 /* 解鎖新界域：條件達成時，古代星圖解讀出座標 */
 const UNLOCK={
  reverseRealm:[['讀取 4 則守護者線索',()=>state.clues.length>=4],['在星座盤辨識出古列車座',()=>constDone('train')]],
@@ -8483,12 +8483,21 @@ function evoPlay(){ if(!EVO_Q.length||!RUNNING) return; if(typeof proQuiet==='fu
  const E=EVO_K[it.k]; E.tone.forEach((f,i)=>SFX.tone(f,i*.18,.9,'sine',.028)); const sc=$('#scene'); if(sc){ sc.style.setProperty('--grow',E.col); sc.classList.remove('grow-anim'); void sc.offsetWidth; sc.classList.add('grow-anim','grow-'+it.k); setTimeout(()=>sc.classList.remove('grow-anim','grow-'+it.k),3000); }
  toast(evoToast(it.k)); render(); const say=EVO_SAY[it.k+it.s]; if(say) setTimeout(()=>dialogueScript(say,()=>{ render(); setTimeout(evoPlay,800); }),900); else setTimeout(evoPlay,2500); }
 setInterval(()=>{ try{ if(RUNNING) evoSync(); }catch(e){} },4000);
+/* 2026-12-06：溫室裡長成的植物，點一下看簡介 */
+function plantCard(p){ const P=PLANTS[p]; if(!P) return; SFX.tap&&SFX.tap();
+ panel(`<div class="eyebrow">森羅溫室・${P.hybrid?'變種':P.rare?'稀有':'常見'}的植物</div><h2>${P.name}</h2><div class="plc">${PLANT_IMG[p]?`<img class="plc-img" src="${PLANT_IMG[p]}" alt="">`:''}<div class="plc-t">${P.lang?`<p class="plc-lang">「${P.lang}」</p>`:''}<p>${P.desc||''}</p>
+ <dl class="plc-dl"><dt>喜歡的光</dt><dd>${LIGHT_N[P.light||'any']}</dd><dt>來自</dt><dd>${plantOrigin(p)}</dd><dt>原生環境</dt><dd>${plantNative(p)}</dd></dl></div></div>`,'small care plcov'); }
+document.addEventListener('click',e=>{ const im=e.target.closest&&e.target.closest('.evo-nat .disp[data-plant]'); if(!im) return; e.stopPropagation(); plantCard(im.dataset.plant); },true);
+{ const st=document.createElement('style'); st.textContent=`.evo-nat .disp[data-plant]{pointer-events:auto;cursor:pointer;transition:filter .25s}.evo-nat .disp[data-plant]:hover{filter:drop-shadow(0 0 12px rgba(255,236,170,.95)) drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.plc{display:flex;gap:16px;align-items:flex-start}.plc-img{width:120px;max-height:180px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}.plc-t{flex:1;min-width:0}.plc-lang{font-style:italic;color:#f3dca0;line-height:1.7}
+.plc-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:10px 0 0}.plc-dl dt{opacity:.65}.plc-dl dd{margin:0}
+@media (max-width:480px){.plc{flex-direction:column;align-items:center}}`; document.head.appendChild(st); }
 /* ---------- 場景上的實際變化（圖層疊加：只在有熱點的那一面） ---------- */
 const NAT_SHELF=[[76,72],[84,70],[70,78],[92,76],[64,40],[72,38],[80,40],[6,84],[14,88],[24,86]];
 function evoLayer(c){ const vi=state[vKey(c)]||0, s=k=>trainStage(k); let h='';
  const rp=s('repair'); h+=`<div class="tr-veil tr-${rp}" aria-hidden="true"></div>`;   /* 車窗與水晶：受染時混濁，修復後清澈發光 */
  if(c==='nature'&&vi===0&&s('nature')>=2){ const g=[...new Set(state.grown||[])].filter(p=>PLANT_IMG[p]); const n=s('nature')>=4?10:s('nature')>=3?7:3;
-  h+=`<div class="evo-nat st${s('nature')}" aria-hidden="true">${s('nature')>=3?'<i class="vine-l"></i><i class="vine-r"></i><i class="soft"></i>':''}${g.slice(0,n).map((p,i)=>`<img class="disp ${PLANTS[p].hybrid||PLANTS[p].rare?'rare':''}" src="${PLANT_IMG[p]}" style="left:${NAT_SHELF[i][0]}%;top:${NAT_SHELF[i][1]}%" alt="">`).join('')}${s('nature')>=4?`<i class="grove ${skyNow()?'sky':''}"></i>`:''}</div>`; }
+  h+=`<div class="evo-nat st${s('nature')}" aria-hidden="true">${s('nature')>=3?'<i class="vine-l"></i><i class="vine-r"></i><i class="soft"></i>':''}${g.slice(0,n).map((p,i)=>`<img class="disp ${PLANTS[p].hybrid||PLANTS[p].rare?'rare':''}" data-plant="${p}" src="${PLANT_IMG[p]}" style="left:${NAT_SHELF[i][0]}%;top:${NAT_SHELF[i][1]}%" alt="${esc(PLANTS[p].name)}" title="${esc(PLANTS[p].name)}">`).join('')}${s('nature')>=4?`<i class="grove ${skyNow()?'sky':''}"></i>`:''}</div>`; }
  if(c==='habitat'&&vi===0&&s('sanct')>=2){ const L=Object.keys(PASSENGERS).filter(id=>state.passengers[id]&&(state.passengers[id].stage||0)>=2||state.passengers[id]&&state.passengers[id].left), m=s('sanct')>=4?L.length:s('sanct')>=3?Math.min(L.length,8):Math.min(Math.max(L.length,1),3);
   h+=`<div class="evo-sanct st${s('sanct')}" aria-hidden="true">${(L.length?L:[null]).slice(0,m).map((id,i)=>{ const x=20+((i*37)%60), y=10+((i*13)%10); return `<i class="lantern ${id&&state.passengers[id].left?'gone':''}" style="left:${x}%;top:${y}%;--lc:${id?PASSENGERS[id].color:'#ffd6e8'}"></i>`; }).join('')}${s('sanct')>=3?'<i class="nook"></i>':''}</div>`; }
  if(c==='memory'&&vi===0){ const a=s('ancient');
@@ -8928,14 +8937,74 @@ function bankPendTry(){ const B=bank(); if(!B.pend||state.currentCarriage!=='nat
 function bankCantCheck(){ const B=bank(); if(B.stage!==2||B.ev.home||B.ev.cant) return; if(state.journeyCount-(B.ev.s2||0)>=3){ B.ev.cant=state.journeyCount; B.pend='cant'; save(); } }
 function bankArrive(){ try{ bankLostCheck(); bankKeepTick(); bankCantCheck(); bankNewsTick(); }catch(e){} }
 /* ---------- 守望藤：依進度開放的知識（有自己的個性，不替你做事） ---------- */
+/* 2026-12-06：守望藤的聊天——每個話題有好幾段，輪流說、不會連續重複；每段之後可以選一句回話，守望藤回的也不一樣。
+   選單每次只拿出幾個話題（還沒聊過的優先），所以每次打開都不太一樣 */
+const VT_LIGHT=()=>LIGHT_N[state.storyFlags.natureLight||'dawn'];
+const VT_POD=()=>{ const L=(state.pods||[]).map((c,i)=>c&&PLANTS[c.p]?{i,c,P:PLANTS[c.p]}:null).filter(Boolean); return L.length?L[(state.journeyCount+L.length)%L.length]:null; };
+const VT_PAX=()=>{ const L=Object.keys(PASSENGERS).filter(id=>aboard(id)); return L.length?PASSENGERS[L[(state.journeyCount*3+L.length)%L.length]].name:''; };
 const VINE_TOPIC=[
- {k:'grow',n:'生長環境',s:1,t:()=>'每一株植物都有自己喜歡的光。晨光系的在早上醒來，月輝系的喜歡安靜的夜，星輝系的……很難伺候。<br>培育艙的光不對，它也會長，只是要你多陪陪它。'},
- {k:'keep',n:'保存建議',s:2,t:()=>{ const weak=Object.keys(PLANTS).filter(p=>seedN(p)>0&&vitOf(p)<=1); return weak.length?`${weak.slice(0,3).map(p=>`${PLANTS[p].seed}想要${KEEP_NEED[PLANTS[p].light||'any']}`).join('；')}。<br>把晶石的光調過去，下一站它們就會好一點。`:'櫃子裡的種子都睡得很好。……你很細心。'; }},
- {k:'rare',n:'特殊的植物',s:2,t:()=>'變種的植物，是兩株植物的花粉自己決定的。我也猜不到它們會長成什麼。<br>還有櫃子裡那三顆封著的古種……它們在等的，不是光。'},
- {k:'cross',n:'跨界復育',s:3,t:()=>{ const c=bank().comm.filter(x=>x.st==='on'); return c.length?`${c.map(x=>`${RCV[x.rcv].name}在等${PLANTS[x.p].name}`).join('；')}。<br>開過花的植物最好。種子的話，要有活力的。`:'你可以去問問那些失去植物的地方。古樹記得森林以前的樣子，星河的守潮者記得漂走的島。<br>我不能替你去。……我的根，在這裡。'; }},
- {k:'story',n:'植物的記憶',s:5,t:()=>'我是這節車廂的第一株植物。渡守把我種下的時候，說：「如果哪天我不在了，你就幫忙記得。」<br>我記得。每一顆經過這裡的種子，我都記得。'}];
-function vineTopicsRow(){ const L=VINE_TOPIC.filter(x=>bankOn(x.s)); return L.length?`<div class="row vine-topics">${L.map(x=>`<button class="btn ghost" data-vt="${x.k}">${x.n}</button>`).join('')}</div>`:''; }
-function vineTopicsBind(bub){ bub.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>{ const T=VINE_TOPIC.find(x=>x.k===b.dataset.vt); let o=bub.querySelector('.vine-say'); if(!o){ bub.insertAdjacentHTML('beforeend','<p class="vine-say"></p>'); o=bub.querySelector('.vine-say'); } o.innerHTML=T.t(); SFX.tone(784,0,.4,'sine',.02); }); }
+ {k:'today',n:'今天的溫室',s:1,v:[
+  {t:()=>{ const x=VT_POD(); return x?`現在是${VT_LIGHT()}。${POD_N[x.i]}艙的${x.P.name}${x.c.st>=2?'已經開了，它很得意。':x.P.light==='any'||x.P.light===(state.storyFlags.natureLight||'dawn')?'很舒服，葉子都打開了。':`……有點不服氣。它想要${LIGHT_N[x.P.light]}。`}`:`現在是${VT_LIGHT()}。培育艙都空著。……空著的艙，也在等。`; },
+   o:[['它需要什麼嗎？','光對了就好。光不對的話……你停靠的時候來陪它一下，它就會努力長。'],['那你呢？','我？我一直都在這裡。光是什麼顏色，我都習慣了。']]},
+  {t:()=>TAINT.val()>=35?'你身上有界染的味道。……葉子都往後縮了一點。':'今天的空氣很乾淨。你的腳步聲，也比平常輕。',
+   o:[['抱歉，嚇到它們了。','不是你的錯。外面的世界，本來就會沾在身上。沙發那邊，可以睡一會兒。'],['我會小心的。','嗯。你小心，它們就安心。']]},
+  {t:()=>'剛剛，有一片葉子掉下來了。不是生病，是它長好了，換一片新的。',
+   o:[['植物也會換衣服？','會。人也會吧。……你這趟回來，看起來就跟上一趟不太一樣。'],['掉下來的葉子呢？','我收著。每一片都收著。']]}]},
+ {k:'grow',n:'生長環境',s:1,v:[
+  {t:()=>'每一株植物都有自己喜歡的光。晨光系的在早上醒來，月輝系的喜歡安靜的夜，星輝系的……很難伺候。',
+   o:[['光不對會怎樣？','它還是會長，只是要你多陪陪它。被陪過的植物，就算光不對，那一趟也會長。'],['星輝系有多難？','它們只肯在星輝底下開花。……像某些不肯說話的乘客。']]},
+  {t:()=>'晨露和潮汐晶砂，你收著嗎？那是外面世界的水。',
+   o:[['用來做什麼？','澆進培育艙，植物會立刻長一段。常見的會直接開花；稀有的要兩次。'],['捨不得用。','留著也好。等到有一株你特別想看它開花的時候。']]},
+  {t:()=>'兩株開了花的植物放在隔壁，花粉會自己跑過去。',
+   o:[['然後呢？','收成的時候，偶爾會多一顆你沒見過的種子。……我也猜不到會是什麼。'],['它們會吵架嗎？','會。不過吵完，常常會結出很好的種子。']]}]},
+ {k:'sky',n:'天空',s:1,v:[
+  {t:()=>skyNow()?`天上現在有${SKY[skyNow().type].name}。……你感覺到了嗎？整節車廂的葉子都轉向同一邊。`:'天空很平靜的時候，植物睡得比較好。',
+   o:[['要怎麼讓它們看到？','去展望台看吧。你看見的光，也會從溫室的天窗灑下來。有些花，就是在等那一片天空。'],['你喜歡哪一種天空？','流星雨。……星星掉下來的時候，像有人在丟種子。']]},
+  {t:()=>'天窗上面那一片玻璃，渡守擦過很多次。',
+   o:[['為什麼？','祂說，植物看得見天空，才知道自己還在旅行。'],['我也來擦擦看。','……謝謝。玻璃會記得的。']]}]},
+ {k:'pax',n:'乘客們',s:1,need:()=>!!VT_PAX(),v:[
+  {t:()=>`${VT_PAX()}剛剛經過這裡。牠在沙發旁邊站了很久。`,
+   o:[['牠在做什麼？','聞花。……有些生命想家的時候，會去聞很像家鄉的味道。'],['我去找牠聊聊。','嗯。牠應該會想聽見你的聲音。']]},
+  {t:()=>'乘客們身上，都帶著一點自己世界的土。很少，可是根聞得出來。',
+   o:[['那你喜歡誰的土？','……祕密。'],['土會長出東西嗎？','偶爾。所以溫室的角落，有時候會冒出我沒種過的芽。']]}]},
+ {k:'keep',n:'保存建議',s:2,v:[
+  {t:()=>{ const weak=Object.keys(PLANTS).filter(p=>seedN(p)>0&&vitOf(p)<=1); return weak.length?`${weak.slice(0,3).map(p=>`${PLANTS[p].seed}想要${KEEP_NEED[PLANTS[p].light||'any']}`).join('；')}。`:'櫃子裡的種子都睡得很好。……你很細心。'; },
+   o:[['要怎麼照顧？','把晶石的光調過去。下一站，它們就會好一點。'],['它們會死掉嗎？','不會。最多睡得很深。……睡得深的種子，種下去要多等一趟才會醒。']]},
+  {t:()=>'種子是睡著的植物。睡著的時候，也在做夢。',
+   o:[['夢見什麼？','夢見自己的世界。……所以光要對，夢才不會變成惡夢。'],['真的嗎？','我也不知道。是渡守說的。祂說的話，我都相信。']]}]},
+ {k:'rare',n:'特殊的植物',s:2,v:[
+  {t:()=>'變種的植物，是兩株植物的花粉自己決定的。我也猜不到它們會長成什麼。',
+   o:[['有幾種？','我只見過幾種。剩下的……要你去讓它們相遇。'],['你也是變種嗎？','……不是。我只是活得比較久。']]},
+  {t:()=>'櫃子裡那三顆封著的古種……它們在等的，不是光。',
+   o:[['那是什麼？','是一個時刻。窗外的聲音、天空的潮水、日和月交換的一瞬間……它們會告訴你的。'],['我會叫醒它們的。','我知道。我等了很久，不差這幾趟。']]}]},
+ {k:'cross',n:'跨界復育',s:3,v:[
+  {t:()=>{ const c=bank().comm.filter(x=>x.st==='on'); return c.length?`${c.map(x=>`${RCV[x.rcv].name}在等${PLANTS[x.p].name}`).join('；')}。`:'你可以去問問那些失去植物的地方。古樹記得森林以前的樣子，星河的守潮者記得漂走的島。'; },
+   o:[['要帶什麼過去？','開過花的植物最好。種子的話，要有活力的。'],['你可以一起去嗎？','我不能。……我的根，在這裡。你替我去看看。']]},
+  {t:()=>'把植物送回去的時候，記得跟它說再見。',
+   o:[['它聽得懂嗎？','聽得懂。它們會記得是誰送它們回家的。'],['我會捨不得。','那就對了。捨不得，才表示你好好照顧過。']]}]},
+ {k:'self',n:'守望藤自己',s:3,v:[
+  {t:()=>'你很少問我自己的事。',
+   o:[['你幾歲了？','比這列車小一點，比曦淵大一點。……別告訴祂。'],['你會寂寞嗎？','以前會。現在，你常常來。']]},
+  {t:()=>'我的根，一路長到了車廂的地板下面。',
+   o:[['不會痛嗎？','不會。我在聽列車跑的聲音。軌道的聲音，像心跳。'],['那你聽得到別的車廂？','聽得到。棲息車廂很吵，典藏車廂很安靜。……駕駛室常常有人在嘆氣。']]}]},
+ {k:'story',n:'植物的記憶',s:5,v:[
+  {t:()=>'我是這節車廂的第一株植物。渡守把我種下的時候，說：「如果哪天我不在了，你就幫忙記得。」',
+   o:[['你都記得嗎？','記得。每一顆經過這裡的種子，我都記得。'],['渡守是怎樣的人？','祂澆水的時候，總是哼著同一首歌。……我到現在，還會在葉子裡聽見。']]},
+  {t:()=>'很久以前，這節車廂叫做「方舟」。',
+   o:[['為什麼？','因為每一個熄滅的世界，最後的一顆種子，都放在這裡。'],['現在呢？','現在，是你在照顧它們。……我覺得，名字可以換了。']]}]}];
+const vtRec=()=>{ state.storyFlags.vt=state.storyFlags.vt||{}; return state.storyFlags.vt; };
+function vtPick(){ const R=vtRec(), L=VINE_TOPIC.filter(x=>bankOn(x.s)&&(!x.need||x.need()));
+ const fresh=L.filter(x=>(R[x.k]||0)<x.v.length), old=L.filter(x=>(R[x.k]||0)>=x.v.length), sh=a=>a.map(x=>[x,Math.random()]).sort((p,q)=>p[1]-q[1]).map(x=>x[0]);
+ return sh(fresh).concat(sh(old)).slice(0,4); }
+function vineTopicsRow(){ const L=vtPick(); return L.length?`<div class="row vine-topics">${L.map(x=>`<button class="btn ghost ${(vtRec()[x.k]||0)<x.v.length?'vt-new':''}" data-vt="${x.k}">${x.n}</button>`).join('')}</div>`:''; }
+function vineTopicsBind(bub){ const say=h=>{ let o=bub.querySelector('.vine-say'); if(!o){ bub.insertAdjacentHTML('beforeend','<div class="vine-say"></div>'); o=bub.querySelector('.vine-say'); } o.innerHTML=h; SFX.tone(784,0,.4,'sine',.02); return o; };
+ const bind=()=>bub.querySelectorAll('[data-vt]').forEach(b=>b.onclick=()=>{ const T=VINE_TOPIC.find(x=>x.k===b.dataset.vt), R=vtRec(), n=R[T.k]||0, V=T.v[n%T.v.length]; R[T.k]=n+1; save();
+  const row=bub.querySelector('.vine-topics'); if(row) row.remove();
+  const o=say(`<p>${V.t()}</p><div class="row vine-reply">${V.o.map((x,i)=>`<button class="btn ghost" data-vo="${i}">${x[0]}</button>`).join('')}</div>`);
+  o.querySelectorAll('[data-vo]').forEach(c=>c.onclick=()=>{ const x=V.o[+c.dataset.vo]; o.innerHTML=`<p class="vs-me">「${x[0]}」</p><p>${x[1]}</p><div class="row"><button class="btn ghost" data-vmore>再聊聊別的</button></div>`; SFX.tone(988,0,.35,'sine',.018);
+   o.querySelector('[data-vmore]').onclick=()=>{ o.remove(); const back=bub.querySelector('#vb'); const r=back&&back.closest('.row'); (r||bub).insertAdjacentHTML(r?'beforebegin':'beforeend',vineTopicsRow()); bind(); }; }); });
+ bind(); }
+{ const st=document.createElement('style'); st.textContent=`.vine-say p{margin:6px 0 0}.vine-say .vs-me{opacity:.7;font-size:12.5px}.vine-reply{flex-wrap:wrap;gap:6px}.vine-reply .btn{font-size:12.5px;padding:4px 10px}.vine-topics .vt-new::after{content:'•';color:#9fd68a;margin-left:4px}`; document.head.appendChild(st); }
 /* ---------- 植物生命圖鑑（沿用筆記本的書頁設計）：欄位依階段開放 ---------- */
 function plantOrigin(p){ const L=Object.entries(FORAGE).filter(([l,F])=>F.pool.some(([m])=>m==='sd:'+p||m==='seed_'+p)).map(([l])=>LOCATIONS[l].name); const P=PLANTS[p];
  return P.hybrid?`${PLANTS[P.from[0]].name}和${PLANTS[P.from[1]].name}的變種`:L.length?L.join('、'):P.legacy?'守護者留下／乘客分給你的種子':'旅途中偶然得到'; }
