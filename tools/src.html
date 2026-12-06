@@ -4736,7 +4736,7 @@ const EQUIP = {
 };
 function dutyFresh(){ return {scan:false,briefing:false,signal:false,doors:false,reported:false}; }
 /* 出發前值勤的順序：熱點上會出現編號，下一步會寫出要做什麼 */
-const DUTY_STEPS=[['cab-scan','量測身體的界染度',()=>!!state.duty.scan&&!(state.spirit.contamination&&state.spirit.contamination.value>=50)],
+const DUTY_STEPS=[['cab-scan','量測界染度',()=>!!state.duty.scan&&!(state.spirit.contamination&&state.spirit.contamination.value>=50)],
  ['cab-equip','領取三件航程裝備',()=>equipAll()],['cab-brief','核對星途符牒',()=>!!state.duty.briefing],
  ['cab-mic','車內廣播',()=>!!state.duty.mic],['cab-doors','確認車門聯鎖安全燈',()=>!!state.duty.doors],['cab-dragon','向曦淵・蒼龍報備',()=>!!state.duty.reported||dragonAway()],
  ['cab-disc','觸碰水晶，啟動列車',()=>state.currentPhase!=='docked']];
@@ -5173,15 +5173,17 @@ const PURIFY={
 const SOOTHE={sirenora:{n:12,t:'霧羽海葵龍的扇翼輕輕拍動，柔和的光暈與低頻共鳴包圍了你。'}};
 const taintLevel=v=>v<20?'純淨':v<50?'微染':'重染';
 const TAINT={
- val(){ return Math.round(state.spirit.taint||0); },
- set(v){ state.spirit.taint=Math.max(0,Math.min(100,v)); this.fx(); },
- add(n){ this.set((state.spirit.taint||0)+n); },
+ /* 2026-12-06：精靈的界染併進列車界染——只有一個數字（存在 state.trainTaint）。
+    顯示和各種門檻用的「界染度」＝(列車界染−24)×2（0–100）：新遊戲 30 → 12；精靈沾上 n → 列車 +n/2 */
+ val(){ return Math.max(0,Math.min(100,Math.round((trainT()-24)*2))); },
+ set(v){ state.trainTaint=Math.max(0,Math.min(100,24+v/2)); this.fx(); },
+ add(n){ trainTAdd(n/2); this.fx(); },
  key(){ return state.journeyCount+(state.currentPhase==='voyage'?'v':'d')+'@'+state.currentLocation; },   // 每次停靠／每段航行
  pool(){ const p=state.spirit.pur; if(!p||p.key!==this.key()) state.spirit.pur={key:this.key(),used:[]}; return state.spirit.pur.used; },
  used(k){ return this.pool().includes(k); },
  once(k){ if(this.used(k)) return false; this.pool().push(k); return true; },
  purify(k,n,msg,log){ if(!this.once('p:'+k)) return false; if(state.trainMoon&&(k==='vine'||k==='spring')){ n=Math.ceil(n/2); log=log&&log+'（月界的界染比較重，效果減半）'; } this.add(-n); try{ trainTAdd(-1); }catch(e){} if(log) logJ(log+'，界染度下降。'); if(msg) toast(msg); SFX.tone(1175,0,1.2,'sine',.03); save(); return true; },
- fx(){ const v=state.spirit.taint||0, b=document.body; if(!b) return; b.classList.toggle('taint-mild',RUNNING&&v>=20&&v<50); b.classList.toggle('taint-heavy',RUNNING&&v>=50); try{ resFx(); }catch(e){} try{ envFx(); }catch(e){} }
+ fx(){ const v=this.val(), b=document.body; if(!b) return; b.classList.toggle('taint-mild',RUNNING&&v>=20&&v<50); b.classList.toggle('taint-heavy',RUNNING&&v>=50); try{ resFx(); }catch(e){} try{ envFx(); }catch(e){} }
 };
 const realmKey=loc=>LOCATIONS[loc]&&LOCATIONS[loc].realm==='日界'?'sun':'moon';
 /* 淨化按鈕：放在守望藤、培育艙乙、靈泉的面板裡 */
@@ -5734,6 +5736,7 @@ function normalizeState(){
  const f=freshState(); state.spirit=Object.assign(f.spirit,state.spirit||{}); state.spirit.equipment=Object.assign({tablet:false,compass:false,talisman:false},state.spirit.equipment||{});
  state.duty=Object.assign(dutyFresh(),state.duty||{}); if(!state.seen) state.seen={};
  if(typeof state.spirit.taint!=='number') state.spirit.taint=state.spirit.contamination?state.spirit.contamination.value:6;   /* 舊存檔：沿用最後一次量測值 */
+ if(!state.storyFlags.taintMerged){ state.storyFlags.taintMerged=1; state.trainTaint=Math.max(0,Math.min(100,24+(state.spirit.taint||0)/2)); }   /* 2026-12-06：精靈的界染併進列車界染（保留原本精靈身上的數字） */
 }
 /* 讀檔：直接恢復狀態，不重播開場、不重跑初次值勤 */
 function loadGame(st,name){
@@ -8475,7 +8478,7 @@ function otProj(){ const st=trainStage('sky'), done=CONSTS.filter(x=>constDone(x
  panel(`<div class="eyebrow">火車尾展望台・${EVO_K.sky.stages[st-1]}</div><h2>星空投影</h2><p>${st>=3?'連出的星座，完整地投影在天空上。':'投影的星光還很少。連出更多星座，它會慢慢亮起來。'}</p><div class="proj-grid">${done.map(c=>`<div class="pj">${constRound(c,true)}<b>${c.name}</b></div>`).join('')}${home.map(id=>`<div class="pj home"><b>${HOME_C[id].name}</b><small>${PASSENGERS[id].name}的家鄉</small></div>`).join('')}</div>${st>=4?`<p class="pur-done">投影跟著列車轉動。在${CONSTS.find(c=>constDeep(c.id))?CONSTS.find(c=>constDeep(c.id)).name:'星座'}的旁邊，有一條沒有走過的光：它指向月界很深的地方。</p>`:''}`,'care growov');
  if(st>=4&&!state.clues.includes('clue_r_wait')&&state.currentPhase==='voyage') setTimeout(()=>sense('（投影裡那條光……好像通往寂滅虛空的中央。）'),800); }
 function cabCore(){ const t=trainT(), st=trainStage('repair'), used=TAINT.used('p:core'), mats=Object.entries(MATS).filter(([m,M])=>M.use==='purify'&&matCount(m)>0);
- const ov=panel(`<div class="eyebrow">駕駛室・控制晶盤</div><h2>核心水晶</h2><p>${EVO_K.repair.got[st-1]}</p><p class="cs-rec">列車修復：${repairPct()}%（${EVO_K.repair.stages[st-1]}）<br>你身上的界染：${TAINT.val()}</p>
+ const ov=panel(`<div class="eyebrow">駕駛室・控制晶盤</div><h2>核心水晶</h2><p>${EVO_K.repair.got[st-1]}</p><p class="cs-rec">列車修復：${repairPct()}%（${EVO_K.repair.stages[st-1]}）<br>界染度：${TAINT.val()}</p>
   ${used?'<p class="pur-done">今天已經把光注入過核心了。</p>':mats.length?`<div class="zask">${mats.map(([m,M])=>`<button class="btn ghost" data-core="${m}">把${M.name}的光注入核心（剩 ${matCount(m)}）</button>`).join('')}</div>`:'<p class="cs-rec">身上沒有可以注入的光。光苔片、花粉、星塵都可以。</p>'}`,'care growov');
  ov.querySelectorAll('[data-core]').forEach(b=>b.onclick=()=>{ if(!TAINT.once('p:core')) return; const m=b.dataset.core; state.materials[m]=matCount(m)-1; trainTAdd(-4,`把${MATS[m].name}的光注入了列車核心。`); save(); SFX.tone(1046,0,1,'sine',.03); fxBurstAt(b,'#bff4ff'); closeOv(ov); sense('（核心水晶把光吸了進去。車窗好像亮了一點點。）'); evoSync(); render(); }); }
 const GUARD_REC=[
@@ -9115,7 +9118,7 @@ function crStart(id,opts){ const E=CRISES[id]; if(!E) return null; opts=opts||{}
  state.crLast=state.crLast||{}; state.crLast['S'+sevN]=state.journeyCount; save(); crSign(); return state.crisis; }
 /* 每個節點（出發、到站）推進一次 */
 function crNode(phase){ if(navigator.webdriver&&!window.CRISIS_TEST) return; state.energy=Math.min(100,(state.energy==null?80:state.energy)+8); crSpread(); crRecover();
- if(trainT()>=100&&!state.disaster) return crDisaster();
+ if(TAINT.val()>=100&&!state.disaster) return crDisaster();
  const C=state.crisis; if(C){ C.node++; if(C.stage!=='W4'&&!C.done){ const order=['W1','W2','W3','W4']; let i=order.indexOf(C.stage); if(C.delay){ C.delay--; } else if(i<3){ i++; C.stage=order[i]; } if(C.stage==='W4'&&CRISES[C.id].at!=='voyage') return crOutbreak(); save(); crSign(); } return; }
  let ch=(state.crChain||[]).shift(); if(ch&&(ch.id==='S4'?crCap()<4:CRISES[ch.id].sev[0]>crCap())) ch=null;   /* 前期：太重的連鎖事件不會發生 */
  if(ch){ save(); if(ch.id==='S4'){ state.crS4ok=1; return crStart('D04',{sev:4,cause:'連鎖：界染擴散'}); } return crStart(ch.id,{cause:'連鎖：'+(CRISES[ch.from]?CRISES[ch.from].n:'')}); }
@@ -16644,6 +16647,137 @@ setInterval(()=>{ try{ const M=FC_M(); if(!M||state.currentPhase!=='outside'){ i
 .fc-say.on{opacity:1;transform:translate(-50%,0)}.fc-say.me{padding:8px 18px;color:#e9e6ff}.fc-pic{width:40px;height:40px;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.08);flex:none;display:flex;align-items:center;justify-content:center}
 .fc-pic img,.fc-pic svg{width:100%;height:100%;object-fit:contain}.fc-t b{color:#ffd98a;margin-right:8px;font-weight:600}`; document.head.appendChild(st); }
 /* ================================================================
+   各地的小探索（2026-12-06）：3D 場景裡的互動和小劇情，算支線（筆記本「支線」→「各地的小探索」）
+   ・每一件只做一次（state.exq[id]=做完的旅程）；獎勵不會重複
+   ・3D：在場景裡真的做（跟著走、穿過去、靠近、接住……）
+   ・2D 插畫畫面：每個地方有一個「附近的小探索」，用文字和插畫簡單走完同一段（3D 的替代）
+   ================================================================ */
+const EXQ=[
+ {id:'df_stag',loc:'dawnForest',n:'跟著回頭的公鹿',side:'sun',hint:'日界的晨曦森林：一隻光做的公鹿會回頭看你，跟著牠走。',give:[['sd:goldreed',2],['dew',2]],
+  end:[['self','……公鹿在花地中央停下來，回頭看了我一眼，就散成了晨光。'],['self','這片花，只在清晨開。']]},
+ {id:'df_birds',loc:'dawnForest',n:'跟小鳥學一首歌',side:'sun',hint:'日界的晨曦森林：靠近鳥群，跟著牠們哼三個音。',give:[['pollen',2]],
+  end:[['self','……學會了。牠們又唱了一次，這次換我先開頭。'],['self','（之後航行的時候，這群小鳥偶爾會跟著列車飛一段。）']]},
+ {id:'df_tree',loc:'dawnForest',n:'古樹裡的光影',side:'moon',hint:'晨曦森林的月界那一面：到古樹下看看。',give:[['mosslight',1]],
+  end:[['self','樹幹裡浮出一段光影：一個提著燈的身影，在古樹下停了很久。'],['self','……是那位渡守嗎？祂在這裡，等過什麼人。'],['self','光影散了。樹皮上，留著一道很淡的燈影。']]},
+ {id:'si_chunk',loc:'starIslands',n:'把碎片推回去',hint:'星河浮島：有一塊從島上剝落的碎片在漂。碰到它，帶回星光泉那座島。',give:[['stardust',2],['sand',2]],
+  end:[['self','碎片「喀」地一聲接回島底。'],['self','……接縫的地方，冒出了一小簇新的晶體。']]},
+ {id:'si_river',loc:'starIslands',n:'撈起星河的光',hint:'星河浮島：星河上漂著八顆光，低飛穿過它們。',give:[['stardust',2]],
+  end:[['self','八顆光在手心裡排成一個形狀……是一幅小小的星圖。'],['self','索拉水母說過，牠的家在一顆會唱歌的星星旁邊。……也許就是這一顆。']]},
+ {id:'si_meteor',loc:'starIslands',n:'還溫熱的隕石',hint:'星河浮島：星光泉附近有一顆還溫熱的隕石，靠近聽聽看。',give:[['stardust',3]],
+  end:[['self','把耳朵貼上去……裡面有風聲、水聲，還有一個很小的笑聲。'],['self','它是從另一個世界掉下來的。那個世界，還有人在笑。']]},
+ {id:'rr_rock',loc:'reverseRealm',n:'接住往上落的石頭',hint:'逆生之境：石頭往山上「落回去」的時候，飛到它底下。',give:[['sd:trilight',1]],
+  end:[['self','石頭落回崖上之前，從縫裡掉出一顆種子——在這裡，是往上掉的。'],['self','接到了。']]},
+ {id:'rr_flower',loc:'reverseRealm',n:'兩邊都開的那一朵',hint:'逆生之境：三朵花在日界和月界一開一合。找到兩邊都開著的那一朵。',give:[['sd:nightcap',1],['pollen',1]],
+  end:[['self','這一朵，在日界開著，在月界也開著。'],['self','……它不管時間往哪裡走，都決定要開。']]},
+ {id:'rr_falls',loc:'reverseRealm',n:'倒流瀑布裡的話',hint:'逆生之境：倒流的瀑布裡有一句倒著說的話。從底下往上穿過去。',give:[['mosslight',1]],
+  end:[['self','穿過去的時候，那句話終於順過來了——'],['self','「封存的古種，記得每一個照顧過它的人。」'],['self','……古種？']]},
+ {id:'trs_bolt',loc:'timeriftSea',n:'凍住的閃電下',hint:'時隙之海：遠方有一道停在半空的閃電。在它底下待一會兒。',give:[['sand',2]],
+  end:[['self','……在閃電的光裡，看見了幾秒後的自己。'],['self','那個我，回頭說：「下一趟，記得先觀察。」']]},
+ {id:'trs_lost',loc:'timeriftSea',n:'倒帶的海裡',hint:'時隙之海：海倒帶的時候，飛進那一圈光裡。',give:[],
+  end:[['self','倒帶的海裡，浮起了一樣「還沒弄丟」的東西。'],['self','……這是車上某位乘客的。回去還給牠吧。']]},
+ {id:'trs_train',loc:'timeriftSea',n:'追上古列車',hint:'時隙之海：地平線上偶爾有一列古列車開過，飛近它。',give:[['stardust',1]],
+  end:[['self','古列車的窗裡，有一個提著燈的身影。'],['self','祂沒有回頭。……可是燈晃了一下，好像在說「我看見你了」。']]},
+ {id:'bc_twin',loc:'boundlessCorridor',n:'跟著另一個你',hint:'無界迴廊：另一個你出現的時候，跟著祂走。',give:[['sd:memnut',1]],
+  end:[['self','另一個我在一扇沒見過的門前停下，指了指，就不見了。'],['self','門後是一間小小的房間，桌上放著一顆種子，和一張寫著「給下一位」的紙條。']]},
+ {id:'bc_door',loc:'boundlessCorridor',n:'門開著的時候',hint:'無界迴廊：側邊有一扇門會自己打開幾秒。趁開著的時候飛進去。',give:[],
+  end:[['self','門後……是某位乘客的回憶。'],['self','我在裡面待了一下，安靜地看完，然後把門帶上。']]},
+ {id:'sv_world',loc:'silentVoid',n:'最後一點光',hint:'寂滅虛空：遠方的小世界熄滅時，會有一點光漂過來。接住它。',give:[['sd:emberkern',1]],
+  end:[['self','……接住了。很小、很暖。'],['self','把它帶回列車種下吧。那個世界的最後一點溫暖。']]},
+ {id:'sv_door',loc:'silentVoid',n:'門前的低語',hint:'寂滅虛空：靠近那扇門，聽聽看。',give:[],
+  end:[['self','門前，好像有很多聲音……是下車的大家留下的話。']]}];
+const EXQS=()=>state.exq=state.exq||{};
+const exqDone=id=>!!EXQS()[id];
+const exqHere=()=>EXQ.filter(q=>q.loc===state.currentLocation&&!exqDone(q.id));
+function exqFinish(q,extra){ if(exqDone(q.id)) return; EXQS()[q.id]=state.journeyCount||1; const got=(q.give||[]).map(giveOne); logJ(`${LOCATIONS[q.loc].name}的小探索：「${q.n}」。`,'find');
+ if(q.id==='df_birds') state.storyFlags.birdFriends=1;
+ save(); try{ SFX.chime(); }catch(e){}
+ dialogueScript((extra||[]).concat(q.end||[]),()=>{ if(got.length) toast(`✦ ${q.n}：${got.join('、')}`); else toast(`✦ ${q.n}`); render(); }); }
+/* 乘客相關的兩件：倒帶的海撿回的東西、門後的回憶房間 */
+function exqPax(){ const ids=Object.keys(PASSENGERS).filter(id=>aboard(id)); return ids.length?ids[(state.journeyCount||0)%ids.length]:null; }
+/* ---- 3D 共用 ---- */
+function exqTex(T,scene){ if(scene.userData.exqTex) return scene.userData.exqTex; const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.35,'rgba(255,255,255,.45)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); return scene.userData.exqTex=new T.CanvasTexture(c); }
+function exqSpr(T,scene,col,sc,op){ const s=new T.Sprite(new T.SpriteMaterial({map:exqTex(T,scene),color:new T.Color(...col),blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:op==null?.9:op})); s.scale.setScalar(sc); scene.add(s); return s; }
+const EX3={k:'',S:{},busy:0};
+const exqMoon=()=>!!document.querySelector('.si3d .si-dim.moon');
+const exqSide=q=>!q.side||(q.side==='moon')===exqMoon();
+const mkP=(marks,id)=>{ const m=marks.find(x=>x.id===id); return m&&m.p; };
+const d3=(a,P)=>Math.hypot(a[0]-P.x,a[1]-P.y,a[2]-P.z);
+function exqClear(){ Object.values(EX3.S).forEach(o=>{ (o.objs||[]).forEach(x=>x.parent&&x.parent.remove(x)); }); EX3.S={}; }
+/* 每一件的 3D：make(ctx) 建立；tick(o,ctx,dt) 回傳 true＝完成 */
+const EXQ3={
+ df_stag:{make(c){ const t=mkP(c.marks,'out-tree')||[0,0,0], f=mkP(c.marks,'out-f2-df')||[t[0]-120,t[1],t[2]+90], st=[c.P.x+Math.sin(c.P.yaw)*30,c.P.y,c.P.z+Math.cos(c.P.yaw)*30];
+   const body=exqSpr(c.T,c.scene,[1,.9,.6],5,.95), ant=exqSpr(c.T,c.scene,[1,.95,.75],3,.8); const fl=[]; for(let i=0;i<24;i++){ const s=exqSpr(c.T,c.scene,[1,.75,.5],1.6,0); const a=i*2.4, r=3+i*.7; s.position.set(f[0]+Math.cos(a)*r,f[1]+.8,f[2]+Math.sin(a)*r); fl.push(s); }
+   return {objs:[body,ant,...fl],body,ant,fl,f,pos:st.slice(),t:0,bloom:0}; },
+  tick(o,c,dt){ const P=c.P, toF=[o.f[0]-o.pos[0],o.f[2]-o.pos[2]], L=Math.hypot(...toF), dp=Math.hypot(P.x-o.pos[0],P.z-o.pos[2]);
+   if(L>4){ const sp=dp<40?9:dp<70?3:0; o.pos[0]+=toF[0]/L*sp*dt; o.pos[2]+=toF[1]/L*sp*dt; o.pos[1]+=((o.f[1]+3)-o.pos[1])*Math.min(1,dt); }   /* 你跟得上，牠才往前走；太遠就停下來等 */
+   o.body.position.set(o.pos[0],o.pos[1]+2+Math.sin(c.t*3)*.2,o.pos[2]); o.ant.position.set(o.pos[0],o.pos[1]+5,o.pos[2]); o.body.material.opacity=.7+.25*Math.sin(c.t*2);
+   if(L<=4&&dp<30){ o.bloom=Math.min(1,o.bloom+dt*.5); o.fl.forEach((s,i)=>s.material.opacity=o.bloom*(.6+.3*Math.sin(c.t*2+i))); if(o.bloom>=1) return true; } return false; }},
+ df_birds:{make(c){ return {objs:[],t:0}; },
+  tick(o,c,dt){ const b=(c.M.amb||[]).filter(a=>a[0]==='bird').map(a=>[a[1],a[2],a[3]]).sort((x,y)=>d3(x,c.P)-d3(y,c.P))[0]; if(!b||d3(b,c.P)>45||EX3.busy) return false; EX3.busy=1; exqSong(ok=>{ EX3.busy=0; o.res=ok?1:0; if(!ok) o.cool=c.t+12; }); return false; },
+  done(o){ return o.res===1; }},
+ df_tree:{make(c){ return {objs:[],t:0}; }, tick(o,c,dt){ const t=mkP(c.marks,'out-tree'); return !!(t&&Math.hypot(t[0]-c.P.x,t[2]-c.P.z)<45); }},
+ si_chunk:{make(c){ const h=mkP(c.marks,'out-pure-si')||[0,0,0], st=[h[0]+90,h[1]+30,h[2]+70]; const r=new c.T.Mesh(new c.T.IcosahedronGeometry(3.2,0),new c.T.MeshStandardMaterial({color:new c.T.Color(.55,.5,.6),roughness:.9,flatShading:true})); r.position.set(...st); c.scene.add(r);
+   const gl=exqSpr(c.T,c.scene,[.8,.7,1],9,.6), ring=exqSpr(c.T,c.scene,[.7,.85,1],14,0); ring.position.set(h[0],h[1]+2,h[2]); return {objs:[r,gl,ring],r,gl,ring,h,held:0}; },
+  tick(o,c,dt){ const P=c.P, p=o.r.position; if(!o.held&&Math.hypot(p.x-P.x,p.y-P.y,p.z-P.z)<8){ o.held=1; try{ SFX.tone(392,0,.4,'sine',.03); }catch(e){} sense('碎片黏上來了。帶它回星光泉那座島。'); }
+   if(o.held){ p.x+=(P.x+Math.sin(P.yaw+2.6)*4-p.x)*Math.min(1,dt*3); p.y+=(P.y-1-p.y)*Math.min(1,dt*3); p.z+=(P.z+Math.cos(P.yaw+2.6)*4-p.z)*Math.min(1,dt*3); o.ring.material.opacity=.4+.3*Math.sin(c.t*3); }
+   else p.y+=Math.sin(c.t*.8)*.02; o.r.rotation.y+=dt*.3; o.gl.position.copy(p); return o.held&&Math.hypot(p.x-o.h[0],p.z-o.h[2])<22; }},
+ si_river:{make(c){ const r=mkP(c.marks,'out-river')||[0,0,0], L=[]; for(let i=0;i<8;i++){ const s=exqSpr(c.T,c.scene,[1,.92,.7],4,.9); s.position.set(r[0]+(i-3.5)*26,r[1]+2+Math.sin(i)*3,r[2]+Math.sin(i*1.7)*18); L.push(s); } return {objs:L,L,got:0}; },
+  tick(o,c,dt){ o.L.forEach((s,i)=>{ if(s.userData.gone) return; s.material.opacity=.6+.35*Math.sin(c.t*3+i); if(Math.hypot(s.position.x-c.P.x,s.position.y-c.P.y,s.position.z-c.P.z)<7){ s.userData.gone=1; o.got++; try{ SFX.tone(880+o.got*90,0,.3,'sine',.03); }catch(e){} } }); return o.got>=8; }},
+ si_meteor:{make(c){ const h=mkP(c.marks,'out-pure-si')||[0,0,0], p=[h[0]-26,h[1]+1.5,h[2]+22]; const r=new c.T.Mesh(new c.T.DodecahedronGeometry(2.4,0),new c.T.MeshStandardMaterial({color:new c.T.Color(.3,.22,.2),emissive:new c.T.Color(.9,.35,.1),emissiveIntensity:.6,roughness:.8,flatShading:true})); r.position.set(...p); c.scene.add(r);
+   const g=exqSpr(c.T,c.scene,[1,.55,.25],8,.5); g.position.set(...p); return {objs:[r,g],r,g,p}; },
+  tick(o,c,dt){ o.g.material.opacity=.35+.2*Math.sin(c.t*2); o.r.material.emissiveIntensity=.45+.25*Math.sin(c.t*2); return d3(o.p,c.P)<10; }},
+ rr_rock:{make(){ return {objs:[]}; }, tick(o,c,dt){ const D=RR3D.RRD, R=D&&D.ron; if(!R||!R.c) return false; const x=R.c.x, z=R.c.z; return Math.hypot(x-c.P.x,z-c.P.z)<40; }},
+ rr_flower:{make(c){ const b=mkP(c.marks,'out-lily-rr')||mkP(c.marks,'out-f0-rr')||[0,0,0], F=[]; const pat=[[1,0],[0,1],[1,1]], k=(state.journeyCount||0)%3; for(let i=0;i<3;i++){ const s=exqSpr(c.T,c.scene,[1,.7,.85],3,.9); s.position.set(b[0]+(i-1)*14,b[1]+2,b[2]+10); F.push({s,open:pat[(i+k)%3],seen:[0,0]}); } return {objs:F.map(f=>f.s),F}; },
+  tick(o,c,dt){ const mo=exqMoon()?1:0; let win=false; o.F.forEach((f,i)=>{ const op=f.open[mo]; f.s.scale.setScalar(op?3.4+.3*Math.sin(c.t*2+i):1.2); f.s.material.opacity=op?.9:.45; const d=Math.hypot(f.s.position.x-c.P.x,f.s.position.z-c.P.z);
+    if(d<8&&op){ f.seen[mo]=1; if(f.seen[0]&&f.seen[1]) win=true; } }); return win; }},
+ rr_falls:{make(c){ const b=mkP(c.marks,'out-falls-rr')||[0,0,0], col=[]; for(let i=0;i<20;i++){ const s=exqSpr(c.T,c.scene,[.75,.85,1],3,.6); col.push(s); } return {objs:col,col,b,low:0}; },
+  tick(o,c,dt){ o.col.forEach((s,i)=>{ const u=(i/20+c.t*.25)%1; s.position.set(o.b[0]+Math.sin(i)*2,o.b[1]+u*40,o.b[2]+Math.cos(i)*2); s.material.opacity=.6*Math.sin(u*Math.PI); });
+   const dh=Math.hypot(o.b[0]-c.P.x,o.b[2]-c.P.z); if(dh<9&&c.P.y<o.b[1]+8) o.low=1; return o.low&&dh<9&&c.P.y>o.b[1]+22; }},   /* 從底下往上穿過 */
+ trs_bolt:{make(){ return {objs:[],stay:0}; }, tick(o,c,dt){ const B=TRS3D.TRD&&TRS3D.TRD.bolt, on=TRS3D.TRD&&TRS3D.TRD.bon; if(!on||!B||!B.base) return false; if(Math.hypot(B.base.x-c.P.x,B.base.z-c.P.z)<140) o.stay+=dt; else o.stay=0; return o.stay>3; }},
+ trs_lost:{make(){ return {objs:[]}; }, tick(o,c,dt){ const R=TRS3D.TRD&&TRS3D.TRD.ron; return !!(R&&Math.hypot(R.x-c.P.x,R.z-c.P.z)<70); }},
+ trs_train:{make(){ return {objs:[]}; }, tick(o,c,dt){ const D=TRS3D.TRD; if(!D||!D.ton) return false; const x=-2800+5600*(D.ton.t/D.ton.dur); return Math.hypot(x-c.P.x,-2300-c.P.z)<420; }},   /* 飛到海的邊界（地平線那一側），追得上就算 */
+ bc_twin:{make(){ return {objs:[],stay:0}; }, tick(o,c,dt){ const D=BC3D.BCD, g=D&&D.gon&&D.gh&&D.gh.g; if(!g) { o.stay=0; return false; } const w=g.getWorldPosition(new c.T.Vector3()), d=Math.hypot(w.x-c.P.x,w.z-c.P.z); o.stay=d<40?o.stay+dt:Math.max(0,o.stay-dt); return o.stay>6; }},
+ bc_door:{make(){ return {objs:[]}; }, tick(o,c,dt){ const D=BC3D.BCD; if(!D||!D.don||!D.door||!D.door.dg) return false; const p=D.door.dg.getWorldPosition(new c.T.Vector3()); return Math.hypot(p.x-c.P.x,p.z-c.P.z)<16; }},
+ sv_world:{make(c){ const s=exqSpr(c.T,c.scene,[1,.85,.6],5,0); return {objs:[s],s,fly:null}; },
+  tick(o,c,dt){ const D=SV3D.SVD; if(D&&D.on&&D.on.t>4&&!o.fly){ const w=D.on.w.g.position; o.fly={p:[w.x,w.y,w.z],t:0}; }
+   if(o.fly){ const f=o.fly, tgt=[c.P.x,c.P.y+1,c.P.z], k=Math.min(1,dt*.35); f.p=f.p.map((v,i)=>v+(tgt[i]-v)*k); f.t+=dt; o.s.position.set(...f.p); o.s.material.opacity=.9; o.s.scale.setScalar(4+Math.sin(c.t*5)); if(d3(f.p,c.P)<12) return true; if(f.t>40){ o.fly=null; o.s.material.opacity=0; } } return false; }},
+ sv_door:{make(){ return {objs:[]}; }, tick(o,c,dt){ const a=(SV3D.amb||[])[0]; return !!(a&&Math.hypot(a[1]-c.P.x,a[3]-c.P.z)<45); }}};
+function exqExtra(q){ if(q.id==='trs_lost'||q.id==='bc_door'){ const id=exqPax(); if(!id) return [];
+  const s=state.passengers[id]; s.records=s.records||[]; s.records.push({j:state.journeyCount,t:q.id==='trs_lost'?'你從倒帶的海裡，撿回了牠還沒弄丟的東西。':'你走進了牠的回憶房間，安靜地看完。'});
+  return q.id==='trs_lost'?[['self',`……是${PASSENGERS[id].name}的。`]]:[['self',`……是${PASSENGERS[id].name}小時候的地方。`]]; }
+ if(q.id==='sv_door'){ const L=Object.keys(PASSENGERS).filter(id=>state.passengers[id]&&state.passengers[id].left).slice(0,4); return L.length?L.map(id=>['self',`${PASSENGERS[id].name}：「我很好。謝謝你載我一程。」`]):[['self','……還沒有誰下車。這裡很安靜。']]; }
+ return []; }
+/* 跟小鳥學歌：三個音，記住順序點回去 */
+function exqSong(cb){ if(document.querySelector('.exq-song')) return; const N=[[0,'低',1047],[1,'中',1319],[2,'高',1568]], seq=[0,1,2].map(()=>Math.floor(Math.random()*3)), in_=[]; if(window.EXQ_TEST) window.__exqSeq=seq;
+ const el=document.createElement('div'); el.className='exq-song'; el.innerHTML=`<p>小鳥唱了三個音……跟著哼一次</p><div>${N.map(n=>`<button data-n="${n[0]}">${n[1]}</button>`).join('')}</div>`; document.body.appendChild(el);
+ const play=i=>{ try{ SFX.tone(N[seq[i]][2],0,.28,'sine',.04); }catch(e){} el.querySelectorAll('button')[seq[i]].classList.add('on'); setTimeout(()=>el.querySelectorAll('button')[seq[i]].classList.remove('on'),260); };
+ [0,1,2].forEach(i=>setTimeout(()=>play(i),500+i*520));
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const n=+b.dataset.n; try{ SFX.tone(N[n][2],0,.28,'sine',.04); }catch(e){} in_.push(n); if(in_[in_.length-1]!==seq[in_.length-1]){ el.querySelector('p').textContent='……好像不太對。等一下再試一次。'; setTimeout(()=>{ el.remove(); cb(false); },1100); return; }
+  if(in_.length===3){ el.querySelector('p').textContent='小鳥們一起唱了回來！'; setTimeout(()=>{ el.remove(); cb(true); },1100); } }); }
+/* 每一幀（掛在 3D 的引導上）：這個地方還沒做的探索，建好、檢查有沒有完成 */
+{ const g0=guide3DTick; guide3DTick=function(T,scene,marks,P,dt,LOC){ try{ g0.apply(this,arguments); }catch(e){}
+  try{ if(state.currentPhase!=='outside'||(navigator.webdriver&&!window.EXQ_TEST)) return; const M=[SI3D,RR3D,TRS3D,BC3D,DF3D,SV3D].find(m=>{ try{ return m.on()&&m.ready; }catch(e){ return false; } }); if(!M) return;
+   const k=state.currentLocation+':'+state.journeyCount; if(EX3.k!==k||EX3.scene!==scene){ exqClear(); EX3.k=k; EX3.scene=scene; }
+   { const now=performance.now(); dt=Math.min(.5,Math.max(0,(now-(EX3.last||now))/1000)); EX3.last=now; }   /* 用真實時間（畫面很慢的時候也照常走） */
+   EX3.t=(EX3.t||0)+dt; const c={T,scene,marks,P,LOC,M,t:EX3.t};
+   if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing)')) return;
+   for(const q of exqHere()){ const D=EXQ3[q.id]; if(!D) continue; let o=EX3.S[q.id]; if(!o){ o=EX3.S[q.id]=D.make(c)||{objs:[]}; }
+    const vis=exqSide(q); (o.objs||[]).forEach(x=>{ x.visible=vis&&!x.userData.gone; });
+    if(!vis) continue; if(o.cool&&EX3.t<o.cool) continue; const r=D.tick(o,c,dt); if(r||(D.done&&D.done(o))){ (o.objs||[]).forEach(x=>x.parent&&x.parent.remove(x)); delete EX3.S[q.id]; exqFinish(q,exqExtra(q)); break; } } }catch(e){ if(!exqTick.err){ exqTick.err=1; console.warn('小探索',e); } } }; }
+function exqTick(){}
+/* 2D：每個地方「附近的小探索」 */
+['dawnForest','starIslands','reverseRealm','timeriftSea','boundlessCorridor','silentVoid'].forEach((L,i)=>HSDEF.push({id:'out-exq-'+L,scene:'out:'+L,name:'附近的小探索',at:{x:[12,86,14,84,16,82][i],y:[84,86,82,84,86,80][i]},layer:3,track:false,
+ show:()=>!out3dOn()&&exqHere().length>0&&!(navigator.webdriver&&!window.EXQ_TEST),imp:()=>true,act:()=>exq2D()}));
+function exq2D(){ const L=exqHere(); if(!L.length) return; const ov=panel(`<h2>附近的小探索</h2><p class="prep-b">3D 畫面裡可以真的去做；在這裡，就簡單地走一趟。</p><div class="zask" style="flex-direction:column;align-items:stretch">${L.map(q=>`<button class="btn ghost" data-q="${q.id}" style="text-align:left"><b>${q.n}</b><br><small>${q.hint}</small></button>`).join('')}</div>`,'care');
+ ov.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{ const q=EXQ.find(x=>x.id===b.dataset.q); closeOv(ov); setTimeout(()=>exqFinish(q,exqExtra(q)),300); }); }
+/* 筆記本：支線 → 各地的小探索（去過的地方才列出來） */
+{ const qe=questCats; questCats=function(){ const C=qe.apply(this,arguments); try{ const vis=state.visitedLocations||[]; const L=EXQ.filter(q=>vis.includes(q.loc)).map(q=>({t:`${LOCATIONS[q.loc].name}・${q.n}${exqDone(q.id)?'':'：'+q.hint.replace(/^[^：]*：/,'')}`,st:exqDone(q.id)?'done':'on'}));
+  if(L.length) C.push({k:'exq',n:'各地的小探索',L}); }catch(e){} return C; }; }
+/* 學會鳥歌之後：航行時，那群小鳥偶爾跟著列車飛一段 */
+setInterval(()=>{ try{ const v=state.voyage; if(!state.storyFlags.birdFriends||state.currentPhase!=='voyage'||!v||v.birds||!['observation','observatory'].includes(state.currentCarriage)) return; if(Math.random()<.25){ v.birds=1; save(); sense('（窗外，晨曦森林那群小鳥跟著列車飛了一段，唱的是你們一起學的那首歌。）'); } }catch(e){} },8000);
+{ const st=document.createElement('style'); st.textContent=`.exq-song{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:80;background:rgba(10,12,30,.82);border:1px solid rgba(232,201,131,.45);border-radius:16px;padding:12px 18px;color:#f6efdc;text-align:center;font-size:15px;letter-spacing:.06em}
+.exq-song div{display:flex;gap:10px;justify-content:center;margin-top:8px}.exq-song button{min-width:64px;padding:10px 14px;border-radius:12px;border:1px solid rgba(232,201,131,.5);background:rgba(40,36,80,.6);color:#ffe9b8;font-size:16px;cursor:pointer}.exq-song button.on{background:#ffd98a;color:#2a2030}`; document.head.appendChild(st); }
+/* ================================================================
    3D 場景裡的聲音（2026-12-06）：聲音從東西本身發出來——越靠近越清楚，離遠了就聽不見
    每個場景提供發聲的東西（M.amb：[種類, x, y, z]）；這裡依距離決定音量、各自有自己的節奏
    ================================================================ */
@@ -18311,6 +18445,7 @@ function nbPages(){ QS.go={}; const C=questCats(), F=k=>C.find(c=>c.k===k), G=go
  let p2=`<h3 class="jr-h">支線</h3><p class="jr-sub">想做再做，不用全部完成</p>`;
  p2+=nbDrop('req','乘客的請求',nbOn(req),req?nbList(req):'',can(req),can(req)?`${nbOn(req)} 件・有現在可以做的`:null);
  p2+=nbDrop('arc','乘客的小故事',nbOn(arc),arc?nbList(arc):'',false);
+ { const ex=F('exq'); if(ex) p2+=nbDrop('exq','各地的小探索',nbOn(ex),nbList(ex),false); }
  let p3=`<h3 class="jr-h nb-h2">　</h3>`;
  if(bk) p3+=nbDrop('bank','植物的旅程',bkN,bankNoteSection().replace(/^<h3[^>]*>[\s\S]*?<\/h3>/,''),false);
  p3+=nbDrop('grow','栽培與收集',nbOn(grow),grow?nbList(grow):'',false);
