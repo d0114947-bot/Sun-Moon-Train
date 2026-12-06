@@ -3740,7 +3740,7 @@ const PLACE_SH={
 const placeSeen=id=>(state.placeSeen||[]).includes(id);
 const placeShadow=()=>{ const id=Object.keys(PLACE_SH).find(l=>state.journeyCount>=PLACE_SH[l].at&&!placeSeen(l)&&locStatus(l)==='fog'); return id?{place:id,x:PLACE_SH[id].x,y:PLACE_SH[id].y}:null; };
 function placeFound(id){ if(placeSeen(id)) return; state.placeSeen=(state.placeSeen||[]).concat(id); logJ(`在星月觀測儀裡，看到了遠方某個地方的影子。`,'find'); save(); SFX.chime();
- if(id==='silentVoid') setTimeout(()=>toast('異象紀錄晶石記下了：不屬於任何人的影子'),1600); }
+ if(id==='silentVoid') setTimeout(()=>toast('線索解讀台記下了新的異象：不屬於任何人的影子'),1600); }
 const maskName=n=>n.slice(0,1)+'？'.repeat(Math.max(1,n.length-1));
 
 /* ================================================================
@@ -3756,7 +3756,7 @@ const resDone=id=>state.clues.includes(ANOM_RES[id].clue);
 function anomResearch(id,book){ const R=ANOM_RES[id]; if(!R||resDone(id)) return; if(book) closeOv(book);
  setTimeout(()=>dialogueScript(R.lines,()=>{ addClue(R.clue); logJ(`研究了異象「${ANOMS.find(a=>a.id===id).name}」。`,'find'); save(); SFX.chime(); toast(`✦ 解讀出新線索：${CLUES[R.clue].title}`); render(); }),300); }
 function resPage(){ const f=anomFound(); if(!f.length) return null;
- return `<h3 class="jr-h">異象研究</h3><p class="jr-sub">異象紀錄晶石記下的異象，放到解讀台上研究</p><ul class="res-list">${f.map(a=>`<li><b>${a.name}</b><span>${a.where}</span>${resDone(a.id)?`<em>已解讀 → ${CLUES[ANOM_RES[a.id].clue].title}</em>`:`<button class="res-go" data-rs="${a.id}">研究</button>`}</li>`).join('')}</ul>
+ return `<h3 class="jr-h">異象研究</h3><p class="jr-sub">旅途中記錄到的異象，可以在這裡仔細研究</p><ul class="res-list">${f.map(a=>`<li><b>${a.name}</b><span>${a.where}</span>${resDone(a.id)?`<em>已解讀 → ${CLUES[ANOM_RES[a.id].clue].title}</em>`:`<button class="res-go" data-rs="${a.id}">研究</button>`}</li>`).join('')}</ul>
   ${ANOMS.length>f.length?`<p class="jr-p" style="opacity:.6">（還有 ${ANOMS.length-f.length} 種異象沒有記錄到。）</p>`:''}`; }
 
 /* ================================================================
@@ -4594,7 +4594,7 @@ function byeTalk(id,next){ const s=state.passengers[id], B=s.bye, nm=PASSENGERS[
  if(first){ B.last=1; B.recap=lines; s.records.push({j:state.journeyCount,t:'和你聊了這一路上的事。'}); save(); }
  dialogueScript(lines,()=>dialogue(id,[first?'……謝謝你，陪我說了這麼多。':'嗯？'],ch,c=>{ const k=c&&c.k;
   if(k==='gift') return byeGift(id,next);
-  if(k==='atlas'){ B.atlas=1; logJ(`把${nm}的事寫進了界域地誌。`); save(); toast(`✦ 界域地誌多了一頁關於${nm}的字`); }
+  if(k==='atlas'){ B.atlas=1; logJ(`把${nm}的事寫進了界域地誌。`); save(); toast(`✦ 界域地誌多了一頁關於${nm}的字（月界導航・地方簡介）`); }
   if(k==='mem'){ B.mem=1; save(); setTimeout(()=>toast(`✦ 回憶水晶凝結了新的片刻：和${nm}的旅程`),300); }
   if(k==='stars'){ B.starsAsk=1; save(); if(state.passengers[id].place!=='deck') roamGo(id,'deck'); }
   render(); next&&next(); })); }
@@ -5210,7 +5210,7 @@ function dragonTalk(){
  if(miss.length) return dialogueScript(intro.concat([['self','曦淵，我們出發吧！'],['dragon',`欸，等等。${miss.join('、')}，你好像還沒確認喔。`],['dragon','弄好了再來找我。航道不會跑掉，慢慢來。']]));
  const L=LOCATIONS[nextStop()], c=state.spirit.contamination, back=first?[]:[['dragon','（曦淵收起翅膀落在火車頭前，身上還帶著晨光。）我回來了。日界那邊的界壁有一處變薄，我去補了一下。']];
  if(c.value>=50) return dialogueScript(intro.concat([['self',`曦淵……我剛量了，界染度 ${c.value}。`],['dragon','這麼高？你最近太拚了。'],
-  ['dragon','帶著這麼重的界染穿越界壁，你會被拉走的。我可不想弄丟你。'],['dragon','先去淨化吧。守望藤、靈泉、培育艙的植株，或是會安撫人的乘客，都能幫你。降到 50 以下再回晶環量一次。']]));
+  ['dragon','帶著這麼重的界染穿越界壁，你會被拉走的。我可不想弄丟你。'],['dragon','先去淨化吧。溫室的沙發、靈泉、培育艙的植株、在列車核心點燃材料，或是會安撫人的乘客，都能幫你。降到 50 以下，映心鏡會告訴你。']]));
  dialogueScript(intro.concat(back,[
   ['self',`曦淵，${trainNo()}，都準備好了！`],
   ['self',`我量過了，界染度 ${c.value}，${c.level}。`]].concat(c.value>=20?[['dragon','有一點點界染。還能走，不過到站後記得去淨化，別讓它越積越多。']]:[['dragon','很乾淨嘛，今天精神不錯。']]).concat([
@@ -16445,7 +16445,7 @@ function questCats(){ const C=[], li=(t,st)=>({t,st:st||'on'});
  if(!proOn()&&(state.grown||[]).length) G.push(li(`已經種出 ${(state.grown||[]).length} 種植物（植物樣本架、植物生命圖鑑）`,'done'));
  if(!proOn()&&state.prologueDone) G.push(li(`終點的光：${endHave()}／${endNeed()} 份${endHave()>=endNeed()?'（已經夠了）':''}（紀念品、心意、回憶水晶、小光都算）`,endHave()>=endNeed()?'done':'on'));
  if(G.length) C.push({k:'grow',n:'栽培與收集',L:G});
- const M=[]; if(state.trainMoon){ M.push(li('列車現在是月界的樣子：晨光照不進溫室、淨化效果減半、打開天窗偶爾會有月輝潮汐','on'));
+ const M=[]; if(state.trainMoon){ M.push(li('列車現在是月界的樣子：晨光照不進溫室、淨化效果減半、觀賞天象時偶爾會有月輝潮汐','on'));
   if(pods.some(c=>c&&c.st<2&&PLANTS[c.p].light==='dawn')) M.push(li('培育艙裡的晨光植物，要多陪陪才會長'));
   const tired=Object.keys(state.passengers||{}).filter(id=>{ const x=state.passengers[id]; return x.aboard&&!x.left&&homeRealm(id)==='sun'&&x.talks<PASSENGERS[id].talks.length; }); if(tired.length) M.push(li(`日界來的乘客（${tired.map(id=>PASSENGERS[id].name).join('、')}）在月光下會累，回到日界再聽他們說故事`)); }
  if(shadeOn()&&!(state.voyage.shade||{}).out) M.push(li('暗影航段：切到月界，安靜地通過'));
@@ -17598,7 +17598,7 @@ const CR_EAGER={sola:'「我來我來！」',cinder:'「哼。這種時候，還
    星空投影從展望台搬進觀測車廂的星座盤。
    ================================================================ */
 { const SLOT=['hap-observatory','ot-spot','res-light','ot-cross'], H=SLOT.map(id=>HSDEF.find(h=>h.id===id)).filter(Boolean), base=H.map(h=>h.show);
-  const NM={'hap-observatory':'航行中的小事','ot-spot':'特殊觀察點','res-light':'看不見的光點'}; H.forEach((h,i)=>{ h.at={x:40,y:30}; if(NM[h.id]) h.name=NM[h.id]; h.show=()=>!!base[i]()&&base.slice(0,i).every(f=>!f()); }); }
+  const NM={'ot-spot':'特殊觀察點','res-light':'看不見的光點'}; H.forEach((h,i)=>{ h.at={x:40,y:30}; if(NM[h.id]) h.name=NM[h.id]; h.show=()=>!!base[i]()&&base.slice(0,i).every(f=>!f()); }); }
 { const cp=constPanel; constPanel=function(){ const r=cp.apply(this,arguments);
   if(trainStage('sky')>=2) setTimeout(()=>{ const ov=[...document.querySelectorAll('#layer .ov.csov')].pop(); if(!ov||ov.querySelector('.cs-otproj')) return;
    const b=document.createElement('button'); b.type='button'; b.className='btn ghost cs-otproj'; b.textContent='✦ 看投影的星空'; b.onclick=e=>{ e.stopPropagation(); closeAll(); setTimeout(otProj,300); }; ov.appendChild(b); },0);
@@ -19314,4 +19314,7 @@ function disSummary(){ const D=state.disaster; const st=D.st;
 { const gt3=goalTargets; goalTargets=function(){ const D=state.disaster; if(D&&D.st===2){ const h=HSDEF.find(x=>x.id==='dis-core'); if(h) return [h]; } return gt3.apply(this,arguments); }; }
 setInterval(()=>{ try{ const D=state&&state.disaster; if(!RUNNING||!D||D.st>=4) return; let el=document.getElementById('crpill'); if(!el){ el=document.createElement('button'); el.id='crpill'; el.type='button'; el.onclick=e=>{ e.stopPropagation(); crPanel(); }; document.body.appendChild(el); }
  const t=`⚠ 列車失控・${['','找出界染最重的地方','淨化那裡','修好破損'][D.st]}`; if(el.textContent!==t) el.textContent=t; el.classList.add('now'); }catch(e){} },1000);
+
+/* 量測界染只做第一次之後：界染太高時，引路指向能淨化的地方（溫室的沙發），不再指向已經收起來的淨界晶環 */
+try{ Object.defineProperty(DUTY_STEPS[0],0,{get(){ return scanFirstDone()?'nat-sofa':'cab-scan'; }}); }catch(e){}
 </script>
