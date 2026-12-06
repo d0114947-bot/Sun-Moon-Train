@@ -3772,7 +3772,7 @@ const OBS_REPLY={平穩:'平穩啊，那就照平常的航道走。謝謝你先�
 /* ================================================================
    星光引來的生命：航行時打開展望台的星光，迷路的光會跟著列車走；下一站比較容易遇到新的生命（尤其是失落生命）
    ================================================================ */
-function lureTick(v){ /* 星光開關已移除 */
+function lureTick(v){ if(!v.light&&state.storyFlags.starLight) v.light=1;
  if(v.light&&!v.lureMsg&&v.progress>.55){ v.lureMsg=1; toast('列車後方，有一點迷路的光，一直跟著星光走'); return true; } return false; }
 
 /* ================================================================
@@ -4070,7 +4070,7 @@ function render(){ setTimeout(oskyPut,0); setTimeout(natTint,0); TAINT.fx(); if(
   if(c==='habitat'&&!(state.hview||0)) h+=(crDmg()?'':POOL_FX)+zonePots();
   if(c==='nature'&&!(state.nview||0)&&!crDmg()) h+=podScene();
   if(C.views||c==='cab') h+=`<button class="pano-turn l" data-act="turn:" aria-label="轉身">‹</button><button class="pano-turn r" data-act="turn:" aria-label="轉身">›</button>`;
-  if(false&&c==='observatory'&&state.storyFlags.starLight) h+='<div class="starlight"></div>'+(state.currentPhase==='voyage'&&state.voyage&&state.voyage.light&&state.voyage.progress>.3?'<div class="stray" aria-hidden="true"><i></i></div>':'');
+  if(c==='observatory'&&state.storyFlags.starLight) h+='<div class="starlight"></div>'+(state.currentPhase==='voyage'&&state.voyage&&state.voyage.light&&state.voyage.progress>.3?'<div class="stray" aria-hidden="true"><i></i></div>':'');
   try{ h += evoLayer(c)+envLayer(); }catch(e){}
   h += dust();
   h += '<div class="vignette"></div>';
@@ -7812,11 +7812,12 @@ const cgProg=(have,tot,lbl)=>`<div class="cg-prog"><span>${lbl}　<b>${have}</b>
 const CLUE_HINT={clue_const_train:'星月觀測車廂：把古列車座的星星連起來',clue_wake:'列車醒來的時候',clue_ring:'晨曦森林的古樹上',clue_voyage:'第一次穿過界壁的航行途中',clue_sola_legend:'和索拉水母多聊聊',clue_moth:'記憶典藏車廂的燈下，偶爾會有訪客',clue_starseed:'航行中，迷途的星種飄進溫室的時候',clue_echo:'航行中，和乘客一起靠近界壁',clue_seed:'種子典藏櫃：看看封存的古種',clue_ash:'溫室的植物樣本架',clue_island:'讓索拉水母帶你去星河浮島牠知道的地方',clue_wall:'星月觀測車廂：看一次界壁極光',clue_wake2:'讀到很多線索之後，再去存檔水晶看看'};
 function clueHint(id){ if(CLUE_HINT[id]) return CLUE_HINT[id]; if(typeof DRAGON_LORE!=='undefined'&&DRAGON_LORE.some(d=>d.clue===id)) return '航行時，和駕駛室的曦淵聊聊（要多跑幾趟）'; if(typeof ANOM_RES!=='undefined'&&Object.values(ANOM_RES).some(r=>r.clue===id)) return '星月觀測車廂：把看過的異象放上解讀台研究'; return '旅途中會讀到'; }
 document.addEventListener('click',e=>{ const q=e.target.closest&&e.target.closest('.cg-q[data-hint]'); if(!q) return; e.stopPropagation(); try{ SFX.tap(); }catch(_){} toast('還沒找到。可能在：'+q.dataset.hint); },true);
-function clueBook(){ const ids=CLUE_ORDER, per=2, pages=[], R=[-1.5,1.2,-.8,1.6,-1.2,.9], rp=null;   /* 異象研究只在星月觀測車廂的異象紀錄晶石 */
+function clueBook(){ const ids=CLUE_ORDER, per=2, pages=[], R=[-1.5,1.2,-.8,1.6,-1.2,.9];   /* 2026-12-06：異象紀錄併進線索解讀台：前面幾頁是記錄到的異象，可以直接研究 */
+ const af=anomFound(), rpP=[]; if(af.length){ rpP.push(resPage()); for(let k=0;k<af.length;k+=2) rpP.push(af.slice(k,k+2).map(a=>`<div class="jr-clue"><h4>${a.name}</h4><p class="jr-sub">${a.where}</p><p class="jr-p">${a.text}</p>${ANOM_RES[a.id]?(resDone(a.id)?`<p class="jr-p" style="opacity:.75">已經解讀出來了：${CLUES[ANOM_RES[a.id].clue].title}</p>`:`<button class="res-go" data-rs="${a.id}">仔細研究這個異象</button>`):''}</div>`).join('')); if(rpP.length%2) rpP.push(''); state.storyFlags.anomSeen=af.map(a=>a.id); save(); } const rp=rpP.length?rpP:null;
  for(let k=0;k<ids.length;k+=per) pages.push((k===0?`<h3 class="jr-h">線索解讀筆記</h3><p class="jr-sub">旅途中讀到的片段</p>${cgProg(ids.filter(x=>state.clues.includes(x)).length,ids.length,'已解讀')}`:`<p class="jr-no">線索解讀筆記・${k/per+1}</p>`)+
   ids.slice(k,k+per).map((id,j)=>state.clues.includes(id)?`<div class="jr-clue" style="--r:${R[(k+j)%R.length]}deg">${pencil(PENCIL_KEYS[ids.indexOf(id)%PENCIL_KEYS.length],'',(k+j)%2?'pr sm':'pl sm')}<h4>${CLUES[id].title}</h4>${CLUE_IMG[id]?`<figure class="jr-scene" style="--r:${R[(k+j+2)%R.length]*1.6}deg"><img src="${CLUE_IMG[id]}" alt="" loading="lazy"></figure>`:''}<p class="jr-p">${CLUES[id].text}</p>${CLUE_ME[id]?penNote('jr-me',CLUE_ME[id]):''}</div>`:`<div class="jr-clue unk"><h4>？</h4><p class="jr-p">（還沒讀到的片段）</p><p class="cg-hint">可能在：${clueHint(id)}</p></div>`).join(''));
  const tabOf=k=>{ const id=ids.slice(k*per,k*per+per).find(x=>state.clues.includes(x)); return id?CLUES[id].title.slice(0,5):'？'; };
- const tabs=pages.map((_,k)=>[tabOf(k),k+(rp?1:0)]); if(rp){ pages.unshift(rp); tabs.unshift(['異象研究',0]); }
+ const tabs=pages.map((_,k)=>[tabOf(k),k+(rp?rp.length:0)]); if(rp){ pages.unshift(...rp); tabs.unshift(['異象',0]); }
  const bk=journal({cls:'clues',title:'線索解讀筆記',pages,tabs:tabs.filter(t=>t[1]%2===0)});
  bk.addEventListener('click',e=>{ const b=e.target.closest('[data-rs]'); if(b){ e.stopPropagation(); anomResearch(b.dataset.rs,bk); } }); return bk; }
 
@@ -8280,7 +8281,7 @@ const HSDEF=[
  {id:'obs-scope',scene:'observation',name:'星月望遠鏡',at:{x:16.5,y:30},layer:3,track:false,act:()=>scopePanel(),imp:()=>scopeShadows().some(o=>!(state.scopeSeen||[]).includes(o.id))},
  {id:'obs-nav',scene:'observation',name:'月界導航裝置',at:{x:84.5,y:42},layer:3,act:'obs:nav',track:false,imp:()=>delayOn('wall')},
  {id:'obs-coord',scene:'observation',name:()=>state.currentPhase==='voyage'&&state.voyage?'航行中 → '+LOCATIONS[state.voyage.to].coord:LOCATIONS[state.currentLocation].coord+'・'+String(state.journeyCount*7+5).padStart(3,'0'),readout:true,at:{x:50,y:22},layer:1,track:false},
- {id:'obs-anomrec',scene:'observation',name:'異象紀錄晶石',at:{x:73.7,y:52},layer:3,act:()=>anomPanel(),ver:()=>anomFound().length,
+ {id:'obs-anomrec',scene:'observation',name:'異象紀錄晶石',show:()=>false,at:{x:73.7,y:52},layer:3,act:()=>anomPanel(),ver:()=>anomFound().length,
   imp:()=>anomFound().length>0&&seenOf('obs-anomrec')!==String(anomFound().length)},
  {id:'obs-anomaly',scene:'observation',name:'異常光點',at:{x:38,y:10},layer:2,act:'obs:anomaly',track:false,show:()=>state.journeyCount>1&&!state.collectibles.includes('anomaly_rift'),imp:()=>true},
  {id:'obs-front',scene:'observation',name:'前往火車尾展望台',shape:'door',at:{x:50,y:50},act:'go:observatory'},
@@ -8324,6 +8325,7 @@ const HSDEF=[
  /* 火車尾展望台 */
  {id:'ot-floor',scene:'observatory',name:()=>state.currentPhase==='voyage'?'地面刻紋':ENGR_OK(state.currentLocation)?'地面刻紋・已拓下':'地面刻紋・'+LOCATIONS[state.currentLocation].name,at:{x:64,y:90},layer:3,track:false,act:()=>engravePanel(),
   imp:()=>state.currentPhase==='docked'&&!ENGR_OK(state.currentLocation),done:()=>state.currentPhase==='docked'&&ENGR_OK(state.currentLocation)},
+ {id:'ot-lamp',scene:'observatory',name:()=>state.storyFlags.starLight?'星光・亮著（迷路的小光會跟上來）':'星光（打開會吸引迷路的小光）',at:{x:95.5,y:61},layer:2,track:false,act:()=>{ state.storyFlags.starLight=!state.storyFlags.starLight; if(state.storyFlags.starLight){ if(state.currentPhase==='voyage'&&state.voyage) state.voyage.light=1; sense('（星光亮起來了。航行的時候，迷路的小光會循著它跟上列車。）'); } else sense('（星光暗下來了。）'); SFX.tone(state.storyFlags.starLight?1318:659,0,.6,'sine',.03); save(); starLightSync(); hsRefresh(); }},
  {id:'ot-spot',scene:'observatory',name:()=>{ const e=spotEvent('observatory'); return e?e[1].title:'特殊觀察點'; },at:{x:28,y:40},layer:4,track:false,
   show:()=>!!spotEvent('observatory'),imp:()=>true,act:()=>{ const e=spotEvent('observatory'); if(!e) return; complete(e[0]); e[1].run(()=>render()); }},
  /* 展望台上的乘客 */
@@ -9524,7 +9526,7 @@ function sceneReady(go,max=9000){ const t0=performance.now(), sc=$('#scene'); if
  setTimeout(fin,max); }
 /* 星光：只開關柱頂的光，不重畫整個畫面（避免閃一下） */
 function starLightSync(){ const sc=$('#scene'), bg=sc&&sc.querySelector('img.bg'); if(!sc) return; sc.querySelectorAll('.starlight,.stray').forEach(x=>x.remove());
- if(false&&state.storyFlags.starLight&&bg) bg.insertAdjacentHTML('afterend','<div class="starlight"></div>'+(state.currentPhase==='voyage'&&state.voyage&&state.voyage.light&&state.voyage.progress>.3?'<div class="stray" aria-hidden="true"><i></i></div>':''));
+ if(state.storyFlags.starLight&&bg) bg.insertAdjacentHTML('afterend','<div class="starlight"></div>'+(state.currentPhase==='voyage'&&state.voyage&&state.voyage.light&&state.voyage.progress>.3?'<div class="stray" aria-hidden="true"><i></i></div>':''));
  hsRefresh(); }
 
 /* ================================================================
@@ -18300,7 +18302,7 @@ setTimeout(()=>{ const t5=act5Tick; act5Tick=function(){ try{ if(state&&state.ac
   return t5.apply(this,arguments); }; },0);   /* 等後面的「導覽完索拉馬上來」包好之後，再包在最外層 */
 
 /* 控制晶盤：值勤熟了以後（抵達過四站），可以「交給曦淵」 */
-{ const dp=discPanel; discPanel=function(){ const r=dp.apply(this,arguments); try{ const ov=[...document.querySelectorAll('#layer .ov.discov')].pop(); if(ov&&dutyAutoOk()&&dutyOn()&&!readyToGo()){ const tw=ov.querySelector('.disc-taint');
+{ const dp=discPanel; discPanel=function(){ const r=dp.apply(this,arguments); try{ const ov=[...document.querySelectorAll('#layer .ov.discov')].pop(); if(ov&&false&&dutyAutoOk()&&dutyOn()&&!readyToGo()){ const tw=ov.querySelector('.disc-taint');
   if(tw&&!ov.querySelector('#dt-hand')){ tw.insertAdjacentHTML('afterbegin','<button class="btn" id="dt-hand" style="width:100%;margin-bottom:10px">交給曦淵：其他確認一次完成</button>'); ov.querySelector('#dt-hand').onclick=e=>{ e.stopPropagation(); closeOv(ov); setTimeout(dutyAuto,280); }; } } }catch(e){ console.error(e); } return r; }; }
 
 /* ================================================================
@@ -18905,7 +18907,7 @@ function scanFirstDone(){ return !!(state&&state.spirit&&(state.spirit.contamina
 function scanAutoSync(){ if(!state||!state.duty||state.currentPhase!=='docked'||!scanFirstDone()) return; const v=TAINT.val(), c=state.spirit.contamination;
  if(!state.duty.scan||!c||c.value!==v){ state.spirit.contamination={value:v,level:taintLevel(v),journey:state.journeyCount,at:Date.now(),auto:1}; state.duty.scan=true; } }
 setInterval(()=>{ try{ if(RUNNING) scanAutoSync(); }catch(e){} },1000);
-{ const dt=dutyAuto; dutyAuto=function(){ scanAutoSync(); const r=dt.apply(this,arguments); setTimeout(()=>{ if(!state.duty.mic) sense('（剩下車內廣播和控制晶盤。廣播說完，就可以出發了。）'); },900); return r; }; }
+{ const dt=dutyAuto; dutyAuto=function(){ scanAutoSync(); const r=dt.apply(this,arguments); setTimeout(()=>{ if(!state.duty.mic) sense('（曦淵把值勤都確認好了。剩下車內廣播和控制晶盤，說完廣播就可以出發。）'); },900); return r; }; }
 
 try{ Object.defineProperty(DUTY_STEPS[0],1,{get(){ return scanFirstDone()?(TAINT.val()>=50?'界染太高，先去淨化（降到 50 以下）':'界染度（映心鏡看得到）'):'量測界染度'; }}); }catch(e){}
 
@@ -18970,4 +18972,17 @@ function springMe(){ const h=document.querySelector('#scene [data-hs="hab-spring
 /* 筆記本只留「任務」「生命日誌」（放在最後，避免前面的程式還在改舊的分頁） */
 BOOKS.note.L=[['任務',()=>notebookPanel()],['生命日誌',()=>openBook('life')]]; BOOKS.life={n:'筆記本',L:BOOKS.note.L};
 { const bn=bookNav; bookNav=function(fam,idx){ if(fam==='note'&&idx===0) return bn('note',0); if(fam==='life'&&idx===0) return bn('note',1); }; }
+
+/* 2026-12-06：第三章以後，停靠時曦淵直接把值勤做好（不用按鈕）；只剩車內廣播和控制晶盤 */
+setInterval(()=>{ try{ if(!RUNNING||!state||!state.duty||state.duty.auto||state.duty.reported) return; if(document.querySelector('#layer .cine,#mainscreen')) return; if(!dutyAutoOk()) return; dutyAuto(); }catch(e){} },1500);
+/* 渡守的椅子：跟著主線解鎖，一次只多聽見一段 */
+const gChairN=()=>{ let n=1; try{ if(chapOn()){ if(chapDone(6)) n++; if(chapCur()===7||chapDone(7)) n++; } else { if((state.journeyCount||0)>=14) n++; if((state.journeyCount||0)>=16) n++; } }catch(e){} if(state.ending) n+=2; return Math.min(GCHAIR.length,n); };
+guardChair=function(){ const G=state.storyFlags; G.gChairHeard=G.gChairHeard||0; const can=gChairN();
+ let lines, isNew=false;
+ if(G.gChairHeard<can&&G.gChairJ!==state.journeyCount){ lines=GCHAIR[G.gChairHeard]; G.gChairHeard++; G.gChairJ=state.journeyCount; isNew=true; }
+ else if(G.gChairHeard>0){ lines=[G.gChairHeard<can?'……今天的聲音，跟上一次一樣。下一段旅程，也許會聽見別的。':'……都聽過了。可是再聽一次，還是好溫暖。'].concat(GCHAIR[Math.floor(Math.random()*G.gChairHeard)]); }
+ else lines=GCHAIR[0];
+ save(); if(isNew) logJ('坐在渡守的椅子上，聽見了以前列車的聲音。','find');
+ dialogueScript([['self','在渡守的椅子上坐下來，閉上眼睛。']].concat(lines.map(t=>['self',t])).concat([['self','睜開眼睛。房間裡，只有我一個。']]),()=>render()); };
+HSDEF.forEach(h=>{ if(h.id==='guard-chair') h.imp=()=>{ const G=state.storyFlags; return (G.gChairHeard||0)<gChairN()&&G.gChairJ!==state.journeyCount; }; });
 </script>
