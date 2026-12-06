@@ -4181,7 +4181,7 @@ function spiritPanel(){ const v=TAINT.val(), lv=taintLevel(v); state.storyFlags.
   <div class="mir-card"><div class="mir-v">界染度<b>${v}</b><span class="mir-lv lv-${v<20?0:v<50?1:2}">${lv}</span></div>
   <div class="mir-gauge" role="img" aria-label="界染度 ${v}／100"><i class="mg-fill" style="width:${Math.max(0,Math.min(100,v))}%"></i><i class="mg-dot" style="left:${Math.max(0,Math.min(100,v))}%"></i><i class="mg-t" style="left:20%"></i><i class="mg-t" style="left:50%"></i><i class="mg-t" style="left:90%"></i></div>
   <div class="mg-lab"><span style="left:10%">純淨</span><span style="left:35%">微染</span><span style="left:70%">重染</span><span style="left:95%">臨界</span></div>
-  <p class="mir-res"><b>${RES[resStage(v)][1]}</b>${RES[resStage(v)][2]}</p><p class="mir-feel">${spiritFeel()}</p>${trainStage('guard')===2?'<p class="mir-res mir-odd">……鏡子的深處，閃過一個陌生的身影。牠穿著和我很像的衣服，站在一扇門前。</p>':''}
+  <p class="mir-res"><b>${RES[resStage(v)][1]}</b>${RES[resStage(v)][2]}</p><p class="mir-feel">${spiritFeel()}</p>${state.trainMoon?`<p class="moon-note">☾ ${typeof moonGuard==='function'&&moonGuard()?'停在月界：列車也是月界的樣子，界染上升變慢、危機減輕一級。':'月界的列車：靈泉、沙發的淨化只剩一半。'}</p>`:''}${trainStage('guard')===2?'<p class="mir-res mir-odd">……鏡子的深處，閃過一個陌生的身影。牠穿著和我很像的衣服，站在一扇門前。</p>':''}
   <div class="mir-place">${[['carry','取下來，帶在身上'],[state.currentCarriage,`掛在${CARRIAGES[state.currentCarriage].name}`]].filter(([k])=>k!==(state.mirrorAt||'memory')&&(k==='carry'||state.currentPhase!=='outside'&&k!=='observatory'))   /* 展望台不能掛映心鏡 */.map(([k,t])=>`<button data-mir="${k}">${t}</button>`).join('')}</div></div>`,'stage mirrorov');
  ov.querySelectorAll('[data-mir]').forEach(b=>b.onclick=()=>{ const k=b.dataset.mir; state.mirrorAt=k; save(); SFX.glass(); closeOv(ov);
   toast(k==='carry'?'映心鏡收進懷裡了・右上角可以隨時照':`映心鏡掛在${CARRIAGES[k].name}了`); render(); });
@@ -4437,7 +4437,7 @@ function whoPanel(tab){ const ab=Object.keys(PASSENGERS).filter(aboard), gone=go
  if(!tab) tab=whoPanel.tab||'on'; if(tab==='on'&&!ab.length&&gone.length) tab='home'; whoPanel.tab=tab;
  const card=id=>{ const P=PASSENGERS[id], s=state.passengers[id], pl=s.place||'habitat', a=v&&v.asks&&v.asks.find(x=>x.id===id&&x.st==='on');
   const where=(state.companion===id?'跟你在一起':(PLACE_NAME[pl]||''))+(a?`・想和你一起${{deck:'去展望台',stars:'看星星',garden:'去溫室',zone:'調整休息區',proj:'看星座投影'}[a.type]||''}`:'')+(state.wish&&state.wish.id===id?`・想要一株${PLANTS[state.wish.p].name}`:'');
-  const ch=[]; if(typeof reqOn==='function'&&reqOn(id)) ch.push(['req','✉ 委託']); if((s.talks||0)<((P.talks||[]).length)) ch.push(['talk','! 想說話']); if(s.packing) ch.push(['leave','◷ 準備下車']);
+  const ch=[]; if(typeof reqOn==='function'&&reqOn(id)) ch.push(['req','✉ 委託']); if((s.talks||0)<((P.talks||[]).length)) ch.push(['talk','! 想說話']); if(s.packing) ch.push(['leave','◷ 準備下車']); if(typeof paxSleepy==='function'&&paxSleepy(id)) ch.push(['sleep','☾ 月光下會睏']);
   return `<li class="pxc pxk"><span class="pxk-pic" style="position:relative">${trainStage('sanct')>=2&&(s.stage||0)>=2?'<i class="pxk-lamp" title="歸宿之燈"></i>':''}${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">${where}</small>${ch.length?`<span class="pxc-ch">${ch.map(c=>`<em class="c-${c[0]}">${c[1]}</em>`).join('')}</span>`:''}${state.companion===id?'':`<button type="button" class="pxc-go" data-pxgo="${id}">帶我去</button>`}</li>`; };
  const hcard=id=>{ const P=PASSENGERS[id], s=state.passengers[id], L=s.leftAt&&LOCATIONS[s.leftAt];
   return `<li class="pxc pxk pxk-home" style="--lc:${P.color||'#e8c983'}"><span class="pxk-pic"><i class="pxk-lamp"></i>${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">在${L?L.name:'旅途中'}找到了歸宿</small>${s.leftJ?`<small class="pxk-j">第 ${s.leftJ} 趟旅程</small>`:''}</li>`; };
@@ -5147,7 +5147,7 @@ function podDrawer(focus,hsid){ let sel=focus||0;
     if(!note) note=`${P.name}${c.st===1?'正在長葉子':'剛種下去'}。${P.light==='any'?'什麼光都可以':`喜歡${LIGHT_N[P.light]}，現在是${LIGHT_N[m]}`}。<br>${ok?`光是對的，航行一趟就會${nx}。`:tended?'光不對，不過今天陪過它了，這一趟還是會長。':'<b>光不對：不陪它的話，這一趟不會長。</b>去晶石那邊調光，或是陪它一下。'}<br><small>${c.care?'✓ 陪過（收成多一顆種子）':'陪過的植物，收成多一顆種子'}・${c.fed?'✓ 澆灌過（收成多一株）':'澆灌過的植物，收成多一株'}</small>${state.trainMoon&&P.light==='dawn'?'<br>月界的列車裡照不到晨光，要多陪陪它才會長。':''}`;
     items.push({t:'陪它一下',on:()=>touch()}); const w=waterBtns(sel); if(w) items.push({html:w}); }
    if((state.grown||[]).length) items.push({html:purifyBtn('plant')});
-   api.set({note,items}); };
+   if(state.trainMoon) note=`<span class="moon-note">☾ 月界：晨光照不進來，晨光系的植物要陪它才會長。</span><br>`+note; api.set({note,items}); };
   const pick=()=>api.set({note:'要看哪一個培育艙？',items:state.pods.map((c,k)=>({t:`${POD_N[k]}艙`,s:!c?'空著':PLANTS[c.p].name+'・'+(c.st>=2?'開花了':c.st===1?'長葉中':'剛種下'),cls:k===sel?'on':'',on:()=>{ sel=k; draw(); }}))});
   const touch=()=>{ podMe(sel); const c=state.pods[sel], P=PLANTS[c.p]; let say=P.touch; if(!c.care){ c.care=1; save(); say+='<br><small>✦ 陪過的植物，收成時會多結一顆種子。</small>'; } if(!(c.tk===stopKey()||c.st>=2)){ c.tk=stopKey(); save(); say+='<br>……今天，它會好好長大的。'; } if(P.sound) SFX.tone(1568,0,.8,'sine',.03); else SFX.tone(988,0,.4,'sine',.02); draw(say); };
   const harvest=()=>{ wishHarvest(state.pods[sel].p); const k=sel, c=state.pods[k], P=PLANTS[c.p], first=!(state.grown||[]).includes(c.p), n=P.rare?1:2;
@@ -5257,8 +5257,9 @@ const TAINT={
 };
 const realmKey=loc=>LOCATIONS[loc]&&LOCATIONS[loc].realm==='日界'?'sun':'moon';
 /* 淨化按鈕：放在守望藤、培育艙乙、靈泉的面板裡 */
-function purifyBtn(k){ const P=PURIFY[k]; if(TAINT.val()<10) return ''; /* 身上沒有界染，就不需要淨化 */ if(TAINT.used('p:'+k)) return `<p class="pur-done">今天已經在這裡淨化過了。下次停靠或下一段航行時可以再來。</p>`;
- return `<div class="row"><button class="btn" data-pur="${k}">${P.label}</button></div>`; }
+const moonNote=t=>state.trainMoon?`<p class="moon-note">☾ ${t}</p>`:'';
+function purifyBtn(k){ const P=PURIFY[k]; const mn=(k==='spring'||k==='vine')?moonNote('月界的列車：這裡的淨化只剩一半。切回日界就會恢復。'):''; if(TAINT.val()<10) return ''; /* 身上沒有界染，就不需要淨化 */ if(TAINT.used('p:'+k)) return `<p class="pur-done">今天已經在這裡淨化過了。下次停靠或下一段航行時可以再來。</p>`;
+ return `${mn}<div class="row"><button class="btn" data-pur="${k}">${P.label}</button></div>`; }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-pur]'); if(!b) return; const k=b.dataset.pur, P=PURIFY[k];
  if(!P) return;   /* 應變面板的「淨化車廂」也用 data-pur，不是這裡的淨化點 */
  if(TAINT.purify(k,P.n,null,P.log)){ const N=PUR_NARR[k]; fxBurstAt(b,N?N[1]:'#d8ffb0'); if(N){ sense(N[0]); SFX.tone(N[2],0,1.2,'sine',.025); } b.closest('.row').outerHTML=`<p class="pur-done">${P.done}</p>`; } });
@@ -6555,7 +6556,7 @@ function skyFx(type){
  return `<g class="skyfx sky-eclipse"><circle cx="800" cy="200" r="110" fill="url(#gGold)" opacity=".9"/><circle cx="800" cy="200" r="70" fill="#fff3c4"/><circle class="moon" cx="830" cy="196" r="70" fill="#1a1c3a"/><circle cx="800" cy="200" r="78" fill="none" stroke="#ffe9a8" stroke-width="4" opacity=".9"/></g>`; }
 function skyWatch(){ const k=skyNow(); if(!k) return toast('現在的天空很平靜。');
  const S=SKY[k.type], here=deckList(), first=!(state.skySeen||[]).includes(k.type), was=k.watched;
- const script=[['self',`${S.name}……${S.desc}`]].concat(here.map(id=>[id,(SKY_LINE[k.type]||{})[id]||`（${PASSENGERS[id].name}抬頭看著天空，看得出神了。）`]));
+ const script=(state.trainMoon?[['self','月界的列車裡看天空……月輝潮汐可能會灌進來，沾上一點界染。']]:[]).concat([['self',`${S.name}……${S.desc}`]]).concat(here.map(id=>[id,(SKY_LINE[k.type]||{})[id]||`（${PASSENGERS[id].name}抬頭看著天空，看得出神了。）`]));
  if(!was) script.push(['self',`星光落在身上，好輕。${first?'這一幕，會凝結成回憶水晶吧。':''}`]);
  if(!was){ k.watched=true; state.skyAt={j:state.journeyCount+1,type:k.type}; try{ envSet('sky'); const D=deckList(); if(D.length) msgTry(true,D[Math.floor(Math.random()*D.length)]); }catch(e){} { const D=deckList(); for(let i=0;i<D.length;i++) for(let j=i+1;j<D.length;j++){ const r=relOf(D[i],D[j]); if(r.firsts.sky==null){ r.firsts.sky=state.journeyCount; shareMem('f_sky_'+relKey(D[i],D[j])+'_'+k.type,`一起看了${SKY[k.type].name}`,[D[i],D[j]],`${PASSENGERS[D[i]].name}和${PASSENGERS[D[j]].name}在展望台，一起看了${SKY[k.type].name}。`); } relAdd(D[i],D[j],2); } } TAINT.add(voyBless()==='wing'?-10:-5); if(k.type==='aurora') addClue('clue_wall'); state.skySeen=state.skySeen||[]; if(first) state.skySeen.push(k.type);
   state.skyLog=state.skyLog||[]; state.skyLog.push({k:'sky',type:k.type,j:state.journeyCount+1,with:here.slice()});
@@ -7299,7 +7300,7 @@ function gardenPanel(focus){ const ov=panel('','stage garden'), pn=ov.querySelec
   if(st&&st.g.t==='種下種子') side+=meSay('選一個空的培育艙，把種子放進去。常見的種子航行一趟就會開花；稀有的種子要兩趟，而且要照對光。<br>停靠的時候來陪陪它們，就算光不對也會長。');
   if(st&&st.g.t==='收成') side+=meSay('收成的時候，會拿到植物和新的種子。植物可以送給乘客，也可以擺進棲息車廂。');
   pn.innerHTML=`<button class="close" aria-label="關閉">✕</button><div class="eyebrow">森羅溫室車廂</div><h2>培育艙</h2>
-   <div class="gpods">${state.pods.map(card).join('')}</div><div class="gside">${side}</div>${(state.grown||[]).length?purifyBtn('plant'):''}`;
+   ${moonNote('月界的列車：晨光照不進溫室。晨光系的植物，要停靠時陪它一下才會長。')}<div class="gpods">${state.pods.map(card).join('')}</div><div class="gside">${side}</div>${(state.grown||[]).length?purifyBtn('plant'):''}`;
   say='';
   pn.querySelectorAll('[data-pk]').forEach(b=>b.onclick=()=>{ sel=+b.dataset.pk; SFX.tap(); draw(); });
   pn.querySelectorAll('[data-plant]').forEach(b=>b.onclick=()=>{ const p=b.dataset.plant; if(!seedKnown(p)||seedN(p)<1) return;
@@ -8337,7 +8338,7 @@ const HSDEF=[
  {id:'ot-cross',scene:'observatory',name:'光軌上的小生命',at:{x:60,y:30},layer:3,track:false,show:()=>delayOn('life'),imp:()=>true,act:()=>lifeGame()},
  {id:'ot-invite',scene:'observatory',name:'邀請乘客來看天空',at:{x:50,y:80},layer:3,track:false,show:()=>Object.keys(PASSENGERS).some(aboard),act:()=>deckInvite()},
  {id:'ot-dust',scene:'observatory',name:'接住星塵',at:{x:34,y:22},layer:3,track:false,show:()=>false,imp:()=>true,act:()=>dustGame()},
- {id:'ot-sky',scene:'observatory',name:()=>skyNow()?'觀賞：'+SKY[skyNow().type].name:'星象',at:{x:50,y:14},layer:3,track:false,show:()=>!!skyNow(),imp:()=>!!skyNow()&&!skyNow().watched,act:()=>skyWatch()},
+ {id:'ot-sky',scene:'observatory',name:()=>(skyNow()?'觀賞：'+SKY[skyNow().type].name:'星象')+(state.trainMoon?'・☾小心月輝潮汐':''),at:{x:50,y:14},layer:3,track:false,show:()=>!!skyNow(),imp:()=>!!skyNow()&&!skyNow().watched,act:()=>skyWatch()},
  {id:'ot-back',scene:'observatory',name:'返回星月觀測車廂',shape:'back',at:{x:7,y:94},show:()=>false,act:'go:observation'},
  /* 列車外 */
  {id:'out-board-origin',scene:'out:origin',name:'上車',shape:'door',at:{x:50,y:60},layer:3,imp:()=>true,act:()=>boardTrain()},
@@ -9052,7 +9053,7 @@ function bankNoteSection(){ const B=bank(); if(!bankOn(4)) return ''; const C=B.
 HSDEF.push(
  {id:'nat-vine-b',scene:'nature',name:'守望藤',at:{x:9,y:38},layer:2,act:()=>vinePanel('nat-vine-b'),imp:()=>!!bank().pend},
  {id:'nat-codex',scene:'nature',name:'植物生命圖鑑',at:{x:81,y:57.5},layer:3,act:()=>codexPanel(),ver:()=>bank().stage+':'+(state.grown||[]).length+':'+bank().deliv.length});
-HSDEF.push({id:'nat-sofa',scene:'nature',name:'沙發',at:{x:23,y:63},layer:3,track:false,act:()=>sofaRest(),imp:()=>TAINT.val()>=20&&!TAINT.used('p:vine')});
+HSDEF.push({id:'nat-sofa',scene:'nature',get name(){ return state.trainMoon?'沙發・☾淨化減半':'沙發'; },at:{x:23,y:63},layer:3,track:false,act:()=>sofaRest(),imp:()=>TAINT.val()>=20&&!TAINT.used('p:vine')});
 VIEW_BACK.push('nat-vine-b','nat-codex','nat-sofa');
 /* 沙發：精靈休息與睡覺的地方；守望藤的藤葉會垂下來照看（原本「在守望藤旁靜坐」的淨化移到這裡） */
 function sofaRest(){ if(TAINT.used('p:vine')) return sense('（沙發還是暖的。今天已經在這裡睡過一會兒了。）');
@@ -16367,9 +16368,9 @@ const tImg=src=>crDmg()&&DMG_IMG[src]||state&&state.trainMoon&&MOON_IMG[src]||sr
 const trmOn=()=>RUNNING&&state.introDone&&state.currentPhase!=='outside'&&!document.querySelector('#mainscreen');
 function crDmg(){ const C=state&&state.crisis; return !!(C&&C.real&&!C.done&&C.stage==='W4'&&state.currentPhase!=='outside'); }
 function trmSync(){ let b=document.getElementById('trm'); if(!trmOn()){ if(b) b.remove(); return; } if(!b){ if(!document.getElementById('a2css')){ const st=document.createElement('style'); st.id='a2css'; st.textContent=ACT2.css; document.head.appendChild(st); }
-  b=document.createElement('button'); b.id='trm'; b.className='a2-moon trm'; b.setAttribute('aria-label','切換日界／月界（V）'); b.title='V'; b.innerHTML=ACT2.moonSvg+'<span class="kv">V</span>';
+  b=document.createElement('button'); b.id='trm'; b.className='a2-moon trm'; b.setAttribute('aria-label','切換日界／月界（V）'); b.innerHTML=ACT2.moonSvg+'<span class="kv">V</span>';
   b.onclick=e=>{ e.stopPropagation(); trmToggle(); }; document.body.appendChild(b); }
- b.classList.toggle('show',trmOn()); b.classList.toggle('moon',!!state.trainMoon); }
+ b.classList.toggle('show',trmOn()); b.classList.toggle('moon',!!state.trainMoon); b.title=state.trainMoon?'現在是月界（V 切換）\n・晨光照不進溫室，晨光植物要陪才會長\n・靈泉、沙發的淨化只剩一半\n・觀賞天象可能有月輝潮汐\n・日界來的乘客會睏\n・暗影航段裡看不見列車；停在月界時界染上升變慢\n・看得見月光下的字和透明的小生命':'現在是日界（V 切換到月界）\n月界：暗影航段能安靜通過、停在月界時界染上升變慢、看得見月光下的東西；\n但晨光照不進溫室、淨化減半、日界乘客會睏'; }
 function trmToggle(){ if(!trmOn()||TRANS.busy||document.querySelector('#layer .dlg,#layer .cine')) return; const b=document.getElementById('trm'); if(b){ b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin'); }
  const to=!state.trainMoon; if(SFX.on()){ (to?[784,1175,1568,2093]:[2093,1568,1175,784]).forEach((f,i)=>SFX.tone(f,i*.09,1.3,'sine',.014)); }
  const sc=$('#scene'); sc.style.transition='opacity .45s,filter .45s'; sc.style.opacity=0; sc.style.filter='blur(6px) brightness(1.4)';
@@ -18895,12 +18896,9 @@ const MOON_FX={
  observation:()=>'月界的列車：光暗下來了，暗影航段裡的東西看不見列車',
  memory:()=>'月界的列車：月光照到的牆上，會浮出白天看不見的字',
  cab:()=>moonGuard()?'停在月界：列車也是月界的樣子，界染上升變慢、危機減輕一級':''};
-{ let lastCar=null, lastMoon=null; setInterval(()=>{ try{ if(!RUNNING||!state||!state.introDone||(typeof proOn==='function'&&proOn())) return; const m=!!state.trainMoon, c=state.currentPhase==='outside'?null:state.currentCarriage;
-  state.storyFlags.moonFx=state.storyFlags.moonFx||{};
-  if(lastMoon===true&&!m){ noteTop('回到日界：晨光照進溫室，淨化恢復正常'); state.storyFlags.moonFx={}; }
-  if(m&&c&&(c!==lastCar||lastMoon!==true)&&!state.storyFlags.moonFx[c]&&MOON_FX[c]){ const t=MOON_FX[c](); if(t){ state.storyFlags.moonFx[c]=1; noteTop(t); } }
-  lastCar=c; lastMoon=m; }catch(e){} },900); }
+/* 月界的影響改成寫在各自的功能裡（不再用訊息欄一閃而過） */
 const paxSleepy=id=>!!state.trainMoon&&homeRealm(id)==='sun';
 { const hb=hsBtn; hsBtn=function(h){ let r=hb.apply(this,arguments); const m=typeof r==='string'&&/^(hab-p-|ot-p-|rm-p-)(\w+)$/.exec(h.id); if(m&&paxSleepy(m[2])) r=r.replace('<span class="lb">','<span class="zzz" title="月光下有點睏" aria-hidden="true">z<i>z</i><b>z</b></span><span class="lb">'); return r; }; }
 { const st=document.createElement('style'); st.textContent=`.zzz{position:absolute;left:50%;top:-6px;transform:translateX(20%);font:700 15px/1 var(--f-display);color:#cfd8ff;text-shadow:0 0 6px rgba(120,140,255,.9);pointer-events:none;z-index:3}.zzz i,.zzz b{font-style:normal;display:inline-block;animation:zz 2.4s ease-in-out infinite}.zzz i{font-size:12px;animation-delay:.4s}.zzz b{font-size:10px;animation-delay:.8s}@keyframes zz{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-6px);opacity:1}}`; document.head.appendChild(st); }
+{ const st=document.createElement('style'); st.textContent=`.moon-note{color:#c3ceff;font-size:13px;line-height:1.6;margin:6px 0}.pxc-ch .c-sleep{background:#5a64a8}`; document.head.appendChild(st); }
 </script>
