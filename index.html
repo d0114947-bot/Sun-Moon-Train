@@ -4440,7 +4440,7 @@ function whoPanel(tab){ const ab=Object.keys(PASSENGERS).filter(aboard), gone=go
  const card=id=>{ const P=PASSENGERS[id], s=state.passengers[id], pl=s.place||'habitat', a=v&&v.asks&&v.asks.find(x=>x.id===id&&x.st==='on');
   const where=(state.companion===id?'跟你在一起':(PLACE_NAME[pl]||''))+(a?`・想和你一起${{deck:'去展望台',stars:'看星星',garden:'去溫室',zone:'調整休息區',proj:'看星座投影'}[a.type]||''}`:'')+(state.wish&&state.wish.id===id?`・想要一株${PLANTS[state.wish.p].name}`:'');
   const ch=[]; if(typeof reqOn==='function'&&reqOn(id)) ch.push(['req','✉ 委託']); if((s.talks||0)<((P.talks||[]).length)) ch.push(['talk','! 想說話']); if(s.packing) ch.push(['leave','◷ 準備下車']); if(typeof paxSleepy==='function'&&paxSleepy(id)) ch.push(['sleep','☾ 月光下會睏']);
-  return `<li class="pxc pxk"><span class="pxk-pic" style="position:relative">${trainStage('sanct')>=2&&(s.stage||0)>=2?'<i class="pxk-lamp" title="歸宿之燈"></i>':''}${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">${where}</small>${ch.length?`<span class="pxc-ch">${ch.map(c=>`<em class="c-${c[0]}">${c[1]}</em>`).join('')}</span>`:''}${state.companion===id?'':`<span class="pxc-btns"><button type="button" class="pxc-go" data-pxgo="${id}">帶我去</button>${callOk(id)?`<button type="button" class="pxc-go pxc-call" data-pxcall="${id}">叫牠過來</button>`:''}</span>`}</li>`; };
+  return `<li class="pxc pxk"><span class="pxk-pic" style="position:relative">${trainStage('sanct')>=2&&(s.stage||0)>=2?'<i class="pxk-lamp" title="歸宿之燈"></i>':''}${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">${where}</small>${relLine(id)}${ch.length?`<span class="pxc-ch">${ch.map(c=>`<em class="c-${c[0]}">${c[1]}</em>`).join('')}</span>`:''}${state.companion===id?'':`<span class="pxc-btns"><button type="button" class="pxc-go" data-pxgo="${id}">帶我去</button>${callOk(id)?`<button type="button" class="pxc-go pxc-call" data-pxcall="${id}">叫牠過來</button>`:''}</span>`}</li>`; };
  const hcard=id=>{ const P=PASSENGERS[id], s=state.passengers[id], L=s.leftAt&&LOCATIONS[s.leftAt];
   return `<li class="pxc pxk pxk-home" style="--lc:${P.color||'#e8c983'}"><span class="pxk-pic"><i class="pxk-lamp"></i>${portraitOf(P)}</span><b class="pxk-n">${P.name}</b><small class="pxk-w">在${L?L.name:'旅途中'}找到了歸宿</small>${s.leftJ?`<small class="pxk-j">第 ${s.leftJ} 趟旅程</small>`:''}</li>`; };
  const ord=ab.slice().sort((x,y)=>{ const w=id=>(typeof reqOn==='function'&&reqOn(id)?4:0)+(((state.passengers[id].talks||0)<((PASSENGERS[id].talks||[]).length))?2:0)+(state.passengers[id].packing?1:0); return w(y)-w(x); });
@@ -5155,7 +5155,7 @@ function podDrawer(focus,hsid){ let sel=focus||0;
    } else { const ok=lightOk(c), tended=c.tk===stopKey(), nx=P.rare&&c.st===0?'長出葉子':'開花';
     if(!note) note=`${P.name}${c.st===1?'正在長葉子':'剛種下去'}。${P.light==='any'?'什麼光都可以':`喜歡${LIGHT_N[P.light]}，現在是${LIGHT_N[m]}`}。<br>${ok?`光是對的，航行一趟就會${nx}。`:tended?'光不對，不過今天陪過它了，這一趟還是會長。':'<b>光不對：不陪它的話，這一趟不會長。</b>去晶石那邊調光，或是陪它一下。'}<br><small>${c.care?'✓ 陪過（收成多一顆種子）':'陪過的植物，收成多一顆種子'}・${c.fed?'✓ 澆灌過（收成多一株）':'澆灌過的植物，收成多一株'}</small>${state.trainMoon&&P.light==='dawn'?'<br>月界的列車裡照不到晨光，要多陪陪它才會長。':''}`;
     items.push({t:'陪它一下',on:()=>touch()}); const w=waterBtns(sel); if(w) items.push({html:w}); }
-   try{ podExtra(sel,items,draw); if(c&&!say) note+=hybNote(sel); }catch(e){ console.error(e); }
+   try{ podExtra(sel,items,draw,k=>{ sel=k; harvest(); }); if(c&&!say) note+=hybNote(sel); }catch(e){ console.error(e); }
    if((state.grown||[]).length) items.push({html:purifyBtn('plant')});
    if(state.trainMoon) note=`<span class="moon-note">☾ 月界：晨光照不進來，晨光系的植物要陪它才會長。</span><br>`+note; api.set({note,items}); };
   const pick=()=>api.set({note:'要看哪一個培育艙？',items:state.pods.map((c,k)=>({t:`${POD_N[k]}艙`,s:!c?'空著':PLANTS[c.p].name+'・'+(c.st>=2?'開花了':c.st===1?'長葉中':'剛種下'),cls:k===sel?'on':'',on:()=>{ sel=k; draw(); }}))});
@@ -5166,7 +5166,7 @@ function podDrawer(focus,hsid){ let sel=focus||0;
    let hy=null; [k-1,k+1].forEach(j=>{ const o=state.pods[j]; if(hy||!o||o.st<2||c.pol||o.pol) return; const h=HYB[[c.p,o.p].sort().join('+')]; if(!h) return;
     const seen=(state.hybridSeen||[]).includes(h); if(!seen||Math.random()<.5){ hy={h,o:o.p,j}; state.hybridSeen=state.hybridSeen||[]; if(!seen) state.hybridSeen.push(h); seedAdd(h,1); logJ(`${P.name}和${PLANTS[o.p].name}的花粉混在一起，結出了${PLANTS[h].seed}。`,'grow'); } });
    state.pods[k]=null; state.storyFlags.gt_harvest=1; logJ(`培育艙・${POD_N[k]}的${P.name}收成了。`,'grow'); save(); SFX.chime(); render();
-   draw(`收成了 ${nP} 株<b>${P.name}</b>，還有 ${nS} 顆${P.seed}。${c.care||c.fed?`<br><small>${c.care?'陪過它，多結了一顆種子。':''}${c.fed?'澆灌過，多收了一株。':''}</small>`:''}${pol?'花心抖下了一點花粉。':''}${first?'<br>生命日誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了，結出了<b>${PLANTS[hy.h].seed}</b>！`:''}`); };
+   draw(`收成了 ${nP} 株<b>${P.name}</b>，還有 ${nS} 顆${P.seed}。${c.care||c.fed?`<br><small>${c.care?'陪過它，多結了一顆種子。':''}${c.fed?'澆灌過，多收了一株。':''}</small>`:''}${pol?'花心落下了一點光苔片。':''}${first?'<br>生命日誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了，結出了<b>${PLANTS[hy.h].seed}</b>！`:''}`); };
   draw(); }); }
 function micPanel(){ const voy=state.currentPhase==='voyage', d=state.duty, w=sigWhy(), L=LOCATIONS[state.currentLocation].name;
  const opts=voy?[['旅途廣播','各位旅客，列車正平穩地航行中。想看看窗外的旅客，歡迎到火車尾展望台。']]
@@ -5637,7 +5637,7 @@ setInterval(()=>{
  if(document.hidden||document.querySelector('#layer .cine,#layer .board,#layer .dlg,#layer .dustgame')) return;  /* 過場演出、接星塵時暫停，避免事件重疊 */
  const v=state.voyage, k=v.sky; voyPlan(v);
  let np;
- if(v.fin==null){ np=Math.min(.9,v.progress+250/VOYAGE_MS*(state.trainSt&&state.trainSt.slow?.75:1));   /* 減速：危機留下的影響 */
+ if(v.fin==null){ np=Math.min(.9,v.progress+250/VOYAGE_MS*(state.trainSt&&state.trainSt.slow?.75:1)*(v.route==='fast'?1.4:v.route==='calm'?.85:1));   /* 減速：危機留下的影響 */
   if(k&&!k.watched) np=Math.min(np,k.at+SKY_WIN-.005);   /* 星象還沒看，列車就在星象裡慢慢走 */
   if(!voyTasksLeft(v)&&v.progress>=Math.max(...(v.haps||[]).map(h=>h.at),.3)){ v.fin=0; v.p0=v.progress; save(); } }
  else { v.fin+=250; np=v.p0+(1-v.p0)*Math.min(1,v.fin/70000);
@@ -6380,7 +6380,8 @@ function zoneInfo(k){ if(HDW.skip==='zone:'+k&&performance.now()<HDW.skipT) retu
   ${typeof act5On==='function'&&act5On()?here.filter(id=>!careOk(id)).map(id=>`<p class="cs-rec a5-react">${PASSENGERS[id].name}${careReact(id).replace(/^（牠/,'').replace(/。）$/,'。')}</p>`).join(''):''}
   ${zoneLcd(k,e)}
   <div class="care-dials">${Object.entries(CARE_DIM).map(([d,Dm])=>`<div class="dial"><span class="dn">${dimName(d,k)}</span><div class="seg">${Dm.lv.map((n,i)=>`<button class="${e[d]===i?'on':''}" data-dk="${d}" data-dv="${i}">${n}</button>`).join('')}</div></div>`).join('')}</div>
-  ${k==='rest'?(trainStage('sanct')>=2?'<p class="cs-rec">上方亮著歸宿之燈。每一盞，都記在乘客名冊裡。</p>':'<p class="cs-rec">這個角落……似乎曾經供其他生命休息。</p>'):''}${zoneTraces(k)}${zonePlantRow(k)}${k==='spring'?purifyBtn('spring'):''}`;
+  ${k==='rest'?(trainStage('sanct')>=2?'<p class="cs-rec">上方亮著歸宿之燈。每一盞，都記在乘客名冊裡。</p>':'<p class="cs-rec">這個角落……似乎曾經供其他生命休息。</p>'):''}${zoneTraces(k)}${zonePlantRow(k)}${k==='spring'?purifyBtn('spring'):''}${careAllBtn()}`;
+  { const ca=pn.querySelector('[data-careall]'); if(ca) ca.onclick=()=>{ const r=careAll(); draw(); const m=pn.querySelector('.careall-r'); if(m) m.innerHTML=r; }; }
   pn.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{ state.zoneEnv=state.zoneEnv||{}; state.zoneEnv[k]=Object.assign(zoneEnv(k),{[b.dataset.dk]:+b.dataset.dv}); save();
    SFX.tone(660+(+b.dataset.dv)*110,0,.25,'sine',.02); careCheck(); render(); draw(); });
   pn.querySelectorAll('[data-ask]').forEach(b=>b.onclick=()=>askMove(b.dataset.ask,k,draw)); { const hb=pn.querySelector('[data-home]'); if(hb) hb.onclick=()=>{ closeOv(ov); setTimeout(habHome,320); }; } zonePlantBind(pn,k,draw); };
@@ -7324,7 +7325,7 @@ function gardenPanel(focus){ const ov=panel('','stage garden'), pn=ov.querySelec
   let hy=null; [k-1,k+1].forEach(j=>{ const o=state.pods[j]; if(hy||!o||o.st<2||c.pol||o.pol) return; const h=HYB[[c.p,o.p].sort().join('+')]; if(!h) return;
    const seen=(state.hybridSeen||[]).includes(h); if(!seen||Math.random()<.5){ hy={h,o:o.p,j}; state.hybridSeen=state.hybridSeen||[]; if(!seen) state.hybridSeen.push(h); seedAdd(h,1); logJ(`${P.name}和${PLANTS[o.p].name}的花粉混在一起，結出了${PLANTS[h].seed}。`,'grow'); } });
   state.pods[k]=null; state.storyFlags.gt_harvest=1; logJ(`培育艙・${POD_N[k]}的${P.name}收成了。`,'grow'); save(); SFX.chime();
-  say=`收成了 ${nP} 株<b>${P.name}</b>，還有 ${nS} 顆${P.seed}。${c.care||c.fed?`<br><small>${c.care?'陪過它，多結了一顆種子。':''}${c.fed?'澆灌過，多收了一株。':''}</small>`:''}${pol?'花心抖下了一點花粉。':''}${first?'<br>生命日誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？旁邊${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了。結出了一顆從沒見過的種子：<b>${PLANTS[hy.h].seed}</b>！`:''}`; render(); draw(); };
+  say=`收成了 ${nP} 株<b>${P.name}</b>，還有 ${nS} 顆${P.seed}。${c.care||c.fed?`<br><small>${c.care?'陪過它，多結了一顆種子。':''}${c.fed?'澆灌過，多收了一株。':''}</small>`:''}${pol?'花心落下了一點光苔片。':''}${first?'<br>生命日誌的植物樣本裡，多了一份新的樣本。':''}${hy?`<br>……咦？旁邊${POD_N[hy.j]}艙的${PLANTS[hy.o].name}，和它的花粉混在一起了。結出了一顆從沒見過的種子：<b>${PLANTS[hy.h].seed}</b>！`:''}`; render(); draw(); };
  ov.redraw=draw; draw(); return ov; }
 const culturePanel=()=>gardenPanel(0), podB=()=>gardenPanel(1);
 
@@ -9276,7 +9277,7 @@ function crNode(phase){ if(navigator.webdriver&&!window.CRISIS_TEST) return; sta
  let ch=(state.crChain||[]).shift(); if(ch&&(ch.id==='S4'?crCap()<4:CRISES[ch.id].sev[0]>crCap())) ch=null;   /* 前期：太重的連鎖事件不會發生 */
  if(ch){ save(); if(ch.id==='S4'){ state.crS4ok=1; return crStart('D04',{sev:4,cause:'連鎖：界染擴散'}); } return crStart(ch.id,{cause:'連鎖：'+(CRISES[ch.from]?CRISES[ch.from].n:'')}); }
  if(state.crCalm!=null&&state.journeyCount<state.crCalm) return; if(state.disaster) return;
- const p=.18+crTier()*.06; if(Math.random()>p) return; const id=crPick(phase); if(id) crStart(id); }
+ const p=(.18+crTier()*.06)*(phase==='depart'&&state.routeNext==='calm'?.5:1); if(Math.random()>p) return; const id=crPick(phase); if(id) crStart(id); }
 /* 局部污染擴散：只有在條件符合時才影響全局 */
 const CAR_NEXT={cab:['observation'],observation:['cab','memory'],memory:['observation','nature'],nature:['memory','habitat'],habitat:['nature','observatory'],observatory:['habitat']};
 setInterval(()=>{ try{ if(state&&state.carPol&&Object.values(state.carPol).some(v=>v>0)){ state.carPol={}; save(); } }catch(e){} },2000);
@@ -20000,5 +20001,101 @@ function explRunHdw(w){ try{ const B=w.querySelector('.hdw-box')||w; const nm=(B
 new MutationObserver(ms=>{ ms.forEach(m=>{ const w=m.target.closest?m.target.closest('.hdw'):null; const L=w?[w]:[...m.addedNodes].filter(n=>n.nodeType===1&&n.matches&&n.matches('.hdw')); L.forEach(w=>{ clearTimeout(w.__exT); w.__exT=setTimeout(()=>explRunHdw(w),80); }); }); }).observe(document.body,{childList:true,subtree:true});
 { const st=document.createElement('style'); st.textContent=`.hdw-box{position:relative}.hdw-box>.expl-q{position:absolute;top:0;left:-32px;width:24px;height:24px;border-radius:50%;border:1px solid rgba(243,220,160,.55);background:rgba(243,220,160,.1);color:#f3dca0;font:inherit;font-size:12px;cursor:pointer;z-index:3}
 .hdw-box:not(.expl-open) .expl{display:none}body:has(.hdw) #pabar{opacity:0;pointer-events:none}.hdw-box>.expl-q.on{background:rgba(243,220,160,.3)}`; document.head.appendChild(st); }
+
+
+/* ================================================================
+   2026-12-07：中期才出現的便利與深度（11～15）
+   11. 結界「全部調舒服」：第 6 趟以後、車上 4 位以上
+   12. 「全部收成」：第 6 趟以後、同時 2 艙以上開花
+   13. 車廂快速移動：第二章結束以後（沒有章節的舊存檔：第 3 趟以後）
+   14. 同車廂的相處：第 7 趟以後、車上 5 位以上
+   15. 航線選擇：第三章以後
+   每一項第一次出現時，用一句話說「多了什麼」（排隊，不跳視窗）
+   ================================================================ */
+const midJ=n=>(state.journeyCount||0)>=n;
+const aboardN=()=>Object.keys(PASSENGERS).filter(aboard).length;
+function midTell(k,txt){ state.storyFlags=state.storyFlags||{}; if(state.storyFlags['mid_'+k]) return; state.storyFlags['mid_'+k]=1; save(); nqAdd('mid_'+k,()=>sense(txt)); }
+
+/* ---------- 11. 全部調舒服 ---------- */
+const careAllOn=()=>midJ(6)&&aboardN()>=4;
+function careAllBtn(){ if(!careAllOn()) return ''; const bad=Object.keys(PASSENGERS).filter(id=>aboard(id)&&!atDeck(id)&&CARE[id]&&!careOk(id)); return `<div class="careall">${bad.length?`<button class="btn ghost" data-careall>全部調舒服<small>${bad.length} 位不太自在</small></button>`:'<small class="careall-ok">✦ 大家都很舒服</small>'}<p class="careall-r"></p></div>`; }
+function careAll(){ const before=Object.keys(PASSENGERS).filter(id=>aboard(id)&&CARE[id]&&careOk(id)).length; state.zoneEnv=state.zoneEnv||{};
+ const sat=(id,env)=>!CARE[id]||careWant(id).every(k=>env[k]===CARE[id][k]);
+ Object.keys(ZONES).forEach(z=>{ const R=zoneHere(z).filter(id=>CARE[id]); if(!R.length) return; const cur=zoneEnv(z); let best=null, bs=-1, bd=99;
+  for(let t=0;t<4;t++) for(let l=0;l<3;l++) for(let h=0;h<4;h++){ const env={t,l,h}, s=R.filter(id=>sat(id,env)||plantComfort(id)).length, d=(t!==cur.t)+(l!==cur.l)+(h!==cur.h); if(s>bs||(s===bs&&d<bd)){ best=env; bs=s; bd=d; } }
+  if(best) state.zoneEnv[z]=Object.assign(zoneEnv(z),best); });
+ const moved=[]; Object.keys(PASSENGERS).filter(id=>aboard(id)&&!atDeck(id)&&!(state.passengers[id]||{}).place&&CARE[id]&&!careOk(id)).forEach(id=>{ const z=Object.keys(ZONES).find(k=>suits(id,k)&&canHost(id,k)); if(z){ movePassenger(id,z); moved.push(`${PASSENGERS[id].name}換到了${ZONES[z].name}`); } });
+ save(); careCheck(); render(); SFX.tone(988,0,.4,'sine',.02);
+ const left=Object.keys(PASSENGERS).filter(id=>aboard(id)&&!atDeck(id)&&CARE[id]&&!careOk(id)), after=Object.keys(PASSENGERS).filter(id=>aboard(id)&&CARE[id]&&careOk(id)).length;
+ logJ(`把棲息車廂的結界一起調了一遍：${after} 位覺得舒服。`);
+ return `調好了：${after} 位覺得舒服${after>before?`（多了 ${after-before} 位）`:''}。${moved.length?moved.join('、')+'。':''}${left.length?`<br>${left.map(id=>PASSENGERS[id].name).join('、')}想要的，和同一區的大家不一樣——可以點牠的區域，問牠要不要換個地方。`:''}`; }
+
+/* ---------- 12. 全部收成 ---------- */
+{ const pe=podExtra; podExtra=function(sel,items,draw,hv){ const r=pe.apply(this,arguments); try{ const ready=(state.pods||[]).map((c,k)=>c&&c.st>=2?k:-1).filter(k=>k>=0);
+  if(midJ(6)&&ready.length>=2&&hv) items.unshift({t:'全部收成',s:`${ready.length} 個培育艙開花了`,cls:'on',on:()=>{ const names=ready.map(k=>PLANTS[state.pods[k].p].name); const g0=JSON.stringify(state.plants||{}), s0=JSON.stringify(state.seeds||{});
+   ready.forEach(k=>{ if(state.pods[k]&&state.pods[k].st>=2) hv(k); });
+   setTimeout(()=>draw(`一個一個收成：${names.join('、')}。<br>收成的植物和種子都收進種子典藏櫃了。<br><small>每一艙的收穫，都記在航行日誌裡。</small>`),60); }});
+  if(midJ(6)&&ready.length>=2) midTell('harvest','（培育艙一次開了好幾朵花。……選單裡多了「全部收成」。）'); }catch(e){ console.error(e); } return r; }; }
+
+/* ---------- 13. 車廂快速移動 ---------- */
+const quickOn=()=>!(typeof proOn==='function'&&proOn())&&dutyCh3()&&!!state.introDone;
+const QK_N={cab:['駕駛室','車頭'],memory:['典藏','典藏'],nature:['溫室','溫室'],habitat:['棲息','棲息'],observation:['觀測','觀測'],observatory:['展望台','展望']};
+function carJump(car){ if(TRANS.busy||!TRAIN.includes(car)) return; if(state.currentPhase==='outside') return toast('先回到車上。'); if(state.gRoom){ state.gRoom=0; }
+ const cur=state.currentCarriage; if(cur===car&&!state.gRoom){ render(); return; } const i=TRAIN.indexOf(cur), j=TRAIN.indexOf(car); if(i<0) return;
+ if(Math.abs(i-j)===1){ moveTo(car); return; } const adj=TRAIN[j<i?j+1:j-1]; state.currentCarriage=adj; moveTo(car); if(state.currentCarriage===adj&&!TRANS.busy){ state.currentCarriage=cur; } }
+setInterval(()=>{ try{ let el=document.getElementById('qkbar'); const on=RUNNING&&state&&quickOn()&&state.currentPhase!=='outside'&&!document.querySelector('#mainscreen,#layer .cine,#layer .dlg,#layer .ov:not(.closing):not(.drawer)')&&!document.body.classList.contains('deco-on');
+ if(!on){ if(el) el.hidden=true; return; } if(!el){ el=document.createElement('nav'); el.id='qkbar'; el.setAttribute('aria-label','車廂快速移動'); document.body.appendChild(el);
+  el.addEventListener('click',e=>{ const b=e.target.closest('[data-qk]'); if(!b) return; e.stopPropagation(); SFX.tap&&SFX.tap(); carJump(b.dataset.qk); }); }
+ el.hidden=false; const cur=state.gRoom?'':state.currentCarriage, k=TRAIN.join(',')+'|'+cur; if(el.dataset.k!==k){ el.dataset.k=k; el.innerHTML=TRAIN.map(c=>`<button type="button" data-qk="${c}" class="${c===cur?'on':''}" aria-label="到${CAR_N(c)}"><span class="ql">${QK_N[c][0]}</span><span class="qs">${QK_N[c][1]}</span></button>`).join(''); }
+ midTell('quick','（畫面右下角多了一排車廂。點一下，就能直接走到那一節。）'); }catch(e){} },800);
+
+/* ---------- 14. 同車廂的相處 ---------- */
+const relOn=()=>midJ(7)&&aboardN()>=5;
+const relGood=r=>['care','rely','understand'].includes(r.tone)||(['friendly','curious'].includes(r.tone)&&r.lv>=2);
+const relBad=r=>r.tone==='clash'||(r.tone==='wary'&&r.lv<1)||(r.tone==='rival'&&r.lv<1);
+const relCar=id=>{ const sp=paxSpot(id); return sp?sp[0]:null; };
+function relLine(id){ if(!relOn()||!aboard(id)) return ''; const others=Object.keys(PASSENGERS).filter(x=>x!==id&&aboard(x)); const good=[], bad=[];
+ others.forEach(x=>{ const r=relOf(id,x); if(relGood(r)) good.push(x); else if(relBad(r)) bad.push(x); });
+ const car=relCar(id), clash=bad.filter(x=>car&&relCar(x)===car);
+ if(!good.length&&!bad.length) return '';
+ return `<small class="pxk-rel">${good.length?`<span class="rg">合得來：${good.slice(0,3).map(nm).join('、')}${good.length>3?'…':''}</span>`:''}${bad.length?`<span class="rb">處不來：${bad.slice(0,2).map(nm).join('、')}</span>`:''}${clash.length?`<span class="rw">⚠ 和${clash.map(nm).join('、')}在同一節</span>`:''}</small>`; }
+/* 到站時結算這一路：處不來的待在同一節 → 界染上升；合得來的待在一起 → 界染下降、關係更好 */
+{ const va4=voyageArrive; voyageArrive=function(){ let rep=null; try{ if(relOn()&&state.currentPhase==='voyage'){ const ids=Object.keys(PASSENGERS).filter(aboard), by={}; ids.forEach(id=>{ const c=relCar(id); if(c) (by[c]=by[c]||[]).push(id); });
+   let g=[], b=[]; Object.entries(by).forEach(([c,L])=>{ for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){ const r=relOf(L[i],L[j]); if(relBad(r)) b.push([L[i],L[j],c]); else if(relGood(r)) g.push([L[i],L[j],c]); } });
+   const d=Math.max(-3,Math.min(3,b.length-g.length)); if(d) trainTAdd(d/2); g.slice(0,3).forEach(([x,y])=>relAdd(x,y,1));
+   if(b.length||g.length) rep={b:b.slice(0,2),g:g.slice(0,2),d:d*2}; } }catch(e){ console.error(e); }
+  const r=va4.apply(this,arguments);
+  try{ if(rep){ const t=[]; rep.b.forEach(([x,y,c])=>{ const tn=relOf(x,y).tone; t.push(`${nm(x)}和${nm(y)}在${CAR_N(c)}${tn==='clash'?'吵了一路':tn==='rival'?'較勁了一路':'彼此都不太自在'}`); }); rep.g.forEach(([x,y,c])=>t.push(`${nm(x)}和${nm(y)}在${CAR_N(c)}待得很安心`)); const tx=`（這一路上：${t.join('；')}。${rep.d>0?`車廂裡的氣氛讓界染多了 ${rep.d}。`:rep.d<0?`安心的氣氛讓界染少了 ${-rep.d}。`:''}）`;
+   logJ(tx.replace(/[（）]/g,''),'life'); nqAdd('relrep'+state.journeyCount,()=>sense(tx),{ttl:600000}); } }catch(e){} return r; }; }
+setInterval(()=>{ try{ if(RUNNING&&state&&relOn()) midTell('rel','（乘客名冊上，多了「合得來」「處不來」。處不來的待在同一節車廂，一路上會影響大家——可以用「叫牠過來」安排。）'); if(RUNNING&&state&&careAllOn()&&state.currentCarriage==='habitat') midTell('careall','（棲息車廂的結界面板裡，多了「全部調舒服」。）'); }catch(e){} },3000);
+
+/* ---------- 15. 航線選擇 ---------- */
+const routeOn=()=>dutyCh3()&&!(typeof proOn==='function'&&proOn())&&(state.journeyCount||0)>=2;
+const VROUTE={fast:{n:'快的航道',d:'早一點到。看不到星象，穿越界壁時界染多 4。'},calm:{n:'穩的航道',d:'慢一點。看得到星象，路上比較不容易出事。'}};
+{ const sd2=startDeparture; let pass=false;
+ startDeparture=function(){ const args=arguments, self=this; if(pass||!routeOn()) return sd2.apply(self,args);
+  const go=k=>{ state.routePref=k; state.routeNext=k; save(); pass=true; try{ sd2.apply(self,args); }finally{ pass=false; }
+   const v=state.voyage; if(v){ v.route=k; if(k==='fast'){ v.sky=null; trainTAdd(2); logJ('走了快的航道：早一點到，界染多了一些。'); } else logJ('走了穩的航道。'); state.routeNext=null; save(); render(); } };
+  if(window.__autoDep){ return go(state.routePref||'calm'); }
+  const ov=panel(`<div class="eyebrow">出發</div><h2>走哪一條航道？</h2><div class="rt-opts">${Object.entries(VROUTE).map(([k,R])=>`<button class="rt-o ${state.routePref===k?'last':''}" data-rt="${k}"><b>${R.n}</b><small>${R.d}</small>${state.routePref===k?'<i>上次走的</i>':''}</button>`).join('')}</div>`,'small routeov');
+  ov.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{ closeOv(ov); setTimeout(()=>go(b.dataset.rt),250); }); }; }
+{ const ad=autoDepart; autoDepart=function(){ window.__autoDep=1; try{ return ad.apply(this,arguments); }finally{ window.__autoDep=0; } }; }
+{ const rh5=renderHUD; renderHUD=function(){ const r=rh5.apply(this,arguments); try{ const v=state.voyage; if(state.currentPhase==='voyage'&&v&&v.route){ const m=document.querySelector('#hud .loc .meta'); if(m&&!m.querySelector('.rttag')) m.insertAdjacentHTML('beforeend',`<span class="rttag">・${VROUTE[v.route].n}</span>`); } }catch(e){} return r; }; }
+
+{ const st=document.createElement('style'); st.textContent=`
+.careall{margin-top:10px}.careall .btn{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px}.careall .btn small{font-size:11.5px;opacity:.75}.careall-ok{color:#bfe8c8}.careall-r{margin:6px 0 0;font-size:13px;color:#e8e0c8}
+#qkbar{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:54;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(12,12,30,.6);border:1px solid rgba(255,255,255,.14)}
+#qkbar button{font:inherit;font-size:12px;letter-spacing:.06em;color:#d8d4ee;background:none;border:0;border-radius:999px;padding:4px 10px;cursor:pointer}
+#qkbar button:hover{background:rgba(255,255,255,.1);color:#fff}#qkbar button.on{background:rgba(243,220,160,.22);color:#f3dca0}
+#qkbar .qs{display:none}
+@media (max-width:640px){#qkbar{right:8px;gap:0;padding:3px}#qkbar button{padding:4px 7px;font-size:11px}#qkbar .ql{display:none}#qkbar .qs{display:inline}}
+body:has(#layer .ov:not(.closing):not(.drawer)) #qkbar,body:has(#layer .dlg) #qkbar{display:none}
+.pxk-rel{display:flex;flex-direction:column;gap:1px;font-size:11px;line-height:1.35;margin-top:2px;text-align:center}.pxk-rel .rg{color:#9fd8a8}.pxk-rel .rb{color:#e8a890}.pxk-rel .rw{color:#ffcf8a}
+.routeov .rt-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.routeov .rt-o{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer}
+.routeov .rt-o b{font-size:16px;color:#f3dca0;font-weight:500}.routeov .rt-o small{font-size:13px;opacity:.85;line-height:1.5}.routeov .rt-o i{font-style:normal;font-size:11px;color:#bfe0ff}
+.routeov .rt-o:hover,.routeov .rt-o.last{border-color:rgba(243,220,160,.7)}
+@media (max-width:520px){.routeov .rt-opts{grid-template-columns:1fr}}
+#hud .rttag{color:#bfe0ff}`; document.head.appendChild(st); }
 
 </script>
