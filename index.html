@@ -5209,7 +5209,7 @@ function dutyAuto(){ const d=state.duty, v=TAINT.val(), e=state.spirit.equipment
  d.briefing=true; d.signal=true; d.doors=true; d.reported=true; d.auto=1;
  logJ(`值勤交給曦淵一起確認（${trainNo()}）：界染度 ${v}，各項正常。`); save(); render(); SFX.chime();
  if(window.__dutySilent) return;   /* 第三章以後自動交給曦淵：不跳對話，只在下方提示 */
- dialogueScript([['dragon',`都確認好了。界染度 ${v}，${taintLevel(v)}；符牒、號誌、車門都沒問題。`],['dragon','把手放上控制晶盤吧，我們出發。']],()=>render()); }
+ dialogueScript([['dragon','可以了。去控制晶盤發動吧。']],()=>render()); }
 function dragonTalk(){
  const first=!state.storyFlags.metDragon;
  const intro=first?[['dragon','……你醒了。'],['dragon','我是曦淵，負責在前面拉這列車。不過什麼時候出發，我想跟你一起決定。'],['dragon','車上的大小事，就交給你這個值勤精靈了。每次要出發前，來跟我說一聲就好。'],['self','好呀，曦淵。以後請多指教。']]:[];
@@ -5230,8 +5230,8 @@ function dragonTalk(){
   ['dragon','帶著這麼重的界染穿越界壁，你會被拉走的。我可不想弄丟你。'],['dragon','先去淨化吧。溫室的沙發、靈泉、培育艙的植株、在列車核心點燃材料，或是會安撫人的乘客，都能幫你。降到 50 以下，映心鏡會告訴你。']]));
  dialogueScript(intro.concat(back,[
   ['self',`曦淵，${trainNo()}，都準備好了！界染度 ${c.value}，${c.level}；這趟去${L.name}，裝備、號誌、車門都確認過了。`]].concat(c.value>=20?[['dragon','有一點點界染。還能走，不過到站後記得去淨化，別讓它越積越多。']]:[['dragon','很乾淨嘛，今天精神不錯。']]).concat([
-  ].concat(obsOk(nextStop())?[['self',`觀測車廂也看過了，前方界壁${state.duty.obs.lv}。`],['dragon',OBS_REPLY[state.duty.obs.lv]]]:[['dragon','（曦淵看了一眼前方的光軌。）嗯，航道很平安。']]).concat([
-  ['dragon','好。把手放上控制晶盤吧，水晶亮起來，我們就出發。']].concat(!(state.journeyCount||0)?[['dragon','開車之後，去棲息車廂看看大家吧。']]:[])
+  ].concat(obsOk(nextStop())?[['self',`觀測車廂也看過了，前方界壁${state.duty.obs.lv}。`],['dragon',OBS_REPLY[state.duty.obs.lv]]]:[]).concat([
+  ['dragon','好。去控制晶盤發動吧。']].concat(!(state.journeyCount||0)?[['dragon','開車之後，去棲息車廂看看大家吧。']]:[])
  ))),()=>{ if(obsOk(nextStop())) state.duty.obs.told=1; state.duty.reported=true; logJ(`跟曦淵說好要出發了（${trainNo()}）。`); save(); render(); });
 }
 
@@ -18187,7 +18187,7 @@ function xyAutoReady(){ if(!RUNNING||state.currentPhase!=='docked'||state.curren
  const d=state.duty; if(!d||d.reported||d.autoSaid||dragonAway()) return; if(!DUTY_STEPS.slice(0,5).every(x=>x[2]())||!d.signal) return;
  if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing):not(.drawer)')||TRANS.busy) return;
  d.autoSaid=1; save();
- dialogueScript([['dragon','（曦淵從車頭前回過頭來。）……你都準備好了。'],['dragon','號誌、車門、符牒，一樣都沒漏。我也看過前面的航道了。'],['dragon','把手放上控制晶盤吧，我們出發。']],()=>{ state.duty.reported=true; save(); render(); }); }
+ dialogueScript([['dragon','（曦淵從車頭前回過頭來。）……可以了。去控制晶盤發動吧。']],()=>{ state.duty.reported=true; save(); render(); }); }
 setInterval(xyAutoReady,1200);
 setInterval(()=>{ if(state&&state.duty&&state.duty.reported&&state.storyFlags&&!state.storyFlags.reportedOnce){ state.storyFlags.reportedOnce=1; save(); } },2000);
 
