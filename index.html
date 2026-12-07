@@ -20075,7 +20075,7 @@ const VROUTE={fast:{n:'快的航道',d:'早一點到。看不到星象，穿越�
 { const sd2=startDeparture; let pass=false;
  startDeparture=function(){ const args=arguments, self=this; if(pass||!routeOn()) return sd2.apply(self,args);
   const go=k=>{ state.routePref=k; state.routeNext=k; save(); pass=true; try{ sd2.apply(self,args); }finally{ pass=false; }
-   const v=state.voyage; if(v){ v.route=k; if(k==='fast'){ v.sky=null; trainTAdd(2); logJ('走了快的航道：早一點到，界染多了一些。'); } else logJ('走了穩的航道。'); state.routeNext=null; save(); render(); } };
+   const v=state.voyage; if(v){ v.route=k; if(k==='fast'){ v.sky=null; trainTAdd(2); logJ('走了快的航道：早一點到，界染多了一些。'); if(v.ch&&v.ch.k==='sky'&&!v.ch.done){ delete v.ch; state.vchLast='sky'; try{ vchNew(v); trkRender(true); }catch(e){} } } else logJ('走了穩的航道。'); state.routeNext=null; save(); render(); } };
   if(window.__autoDep){ return go(state.routePref||'calm'); }
   const ov=panel(`<div class="eyebrow">出發</div><h2>走哪一條航道？</h2><div class="rt-opts">${Object.entries(VROUTE).map(([k,R])=>`<button class="rt-o ${state.routePref===k?'last':''}" data-rt="${k}"><b>${R.n}</b><small>${R.d}</small>${state.routePref===k?'<i>上次走的</i>':''}</button>`).join('')}</div>`,'small routeov');
   ov.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{ closeOv(ov); setTimeout(()=>go(b.dataset.rt),250); }); }; }
