@@ -6566,7 +6566,7 @@ function skyWatch(){ const k=skyNow(); if(!k) return toast('現在的天空很�
   state.skyLog=state.skyLog||[]; state.skyLog.push({k:'sky',type:k.type,j:state.journeyCount+1,with:here.slice()});
   logJ(`在展望台觀賞了${S.name}${here.length?`，和${here.map(id=>PASSENGERS[id].name).join('、')}一起`:''}。`,'find');
   here.forEach(id=>state.passengers[id].records.push({j:state.journeyCount+1,t:`在展望台一起看了${S.name}。`})); save(); SFX.chime(); }
- const rq=here.filter(id=>reqOn(id)&&REQ[id].kind==='sky'&&REQ[id].sky===k.type);
+ const rq=here.filter(id=>reqOn(id)&&REQ[id].kind==='sky'&&REQ[id].sky===k.type&&!(typeof SKY_SPOT!=='undefined'&&SKY_SPOT[id]));
  rq.forEach(id=>{ script.push(...REQ[id].done); reqDone(id); });
  /* 2026-12-06：天窗的「天象催花」併進星象——觀賞的時候，溫室的天窗也一起打開 */
  if(!k.flower){ const hit=(state.pods||[]).map((c,i)=>c&&c.st<2&&SKY_BLOOM[k.type].includes(c.p)?i:-1).filter(i=>i>=0);
@@ -18004,8 +18004,8 @@ const qsSplit=t=>{ const m=/^(.*?)（([^（）]*)）$/.exec(t); return m&&!/^[�
 { const qc=questCats; questCats=function(){ const C=qc.apply(this,arguments);
   /* 乘客的請求：做得到的可以直接前往 */
   const rc=C.find(c=>c.k==='req'); if(rc){ const ids=Object.keys(REQ).filter(id=>reqOf(id)); rc.L.forEach((x,i)=>{ const id=ids[i]; if(!id) return; x.id=id; const r=reqOf(id), Q=REQ[id];
-   x.sub=r.st==='done'?'已經完成了。':r.st==='miss'?'這一次沒能做到。':Q.kind==='sky'?`等${SKY[Q.sky]?SKY[Q.sky].name:'那個星象'}出現的時候（星月望遠鏡會預報），帶牠到火車尾展望台。`:Q.kind==='out'?(Q.spot?`列車停在${LOCATIONS[Q.loc].name}的時候，下車時邀牠同行，帶牠到「${hsName(HSDEF.find(h=>h.id===Q.spot))}」。`:`列車停在${LOCATIONS[Q.loc].name}的時候，下車時邀牠同行。`):`列車開到${LOCATIONS[Q.loc].name}，就會完成。`;
-   if(reqCan(id)){ x.can=1; x.go=()=>reqGo(id); x.goT=reqCan(id)==='sky'?'帶牠去展望台':'帶牠一起下車'; } }); }
+   x.sub=r.st==='done'?'已經完成了。':r.st==='miss'?'這一次沒能做到。':Q.kind==='sky'?`等${SKY[Q.sky]?SKY[Q.sky].name:'那個星象'}出現的時候（星月望遠鏡會預報），${SKY_SPOT[id]?`帶牠到${SKY_SPOT_N[SKY_SPOT[id]]}（乘客名冊可以「叫牠過來」）`:'帶牠到火車尾展望台'}。`:Q.kind==='out'?(Q.spot?`列車停在${LOCATIONS[Q.loc].name}的時候，下車時邀牠同行，帶牠到「${hsName(HSDEF.find(h=>h.id===Q.spot))}」。`:`列車停在${LOCATIONS[Q.loc].name}的時候，下車時邀牠同行。`):`列車開到${LOCATIONS[Q.loc].name}，就會完成。`;
+   if(reqCan(id)){ x.can=1; x.go=()=>reqGo(id); x.goT=reqCan(id)==='sky'?(SKY_SPOT[id]?`帶牠去${CAR_N(SKY_SPOT[id])}`:'帶牠去展望台'):'帶牠一起下車'; } }); }
   const dp=C.find(c=>c.k==='deep'); if(dp) dp.L.forEach(x=>{ const id=Object.keys(PASSENGERS).find(k=>x.t.startsWith(PASSENGERS[k].name)); if(id&&paxSpot(id)){ x.go=()=>{ closeAll(); sketchPicker(); }; x.goT='去畫速寫'; } });
   /* 正在發生的事：原本右上角的「去○○看看」 */
   const N=[]; state.pendingEvents.filter(id=>EVENTS[id]&&EVENTS[id].who).forEach(id=>{ const E=EVENTS[id], pl=pairPlace(E.who); if(!pl||!PLACE_CAR[pl]) return; N.push({t:`${E.who.map(w=>nm(w)).join('和')}在${PLACE_NAME[pl]}`,st:'on',can:1,sub:E.title?`「${E.title}」`:'好像有什麼事。',goT:`去${PLACE_NAME[pl]}看看`,go:()=>{ closeAll(); walkTo(PLACE_CAR[pl],()=>whereTell(id)); }}); });
@@ -20146,5 +20146,78 @@ function arrShow(){ if(!ARR.items.length) return; const L=ARR.items.slice(0,5), 
 #pabar.mini .pa-lb,#pabar.mini .pa-t,#pabar.mini .pa-cur{display:none}
 @media (max-width:560px){#pabar.mini{top:calc(env(safe-area-inset-top,0px) + 150px);right:12px;width:auto}}
 @media (prefers-reduced-motion:reduce){#hud .nb-flash{animation:none}.fltx{transition:opacity .3s}}`; document.head.appendChild(st); }
+
+
+/* ================================================================
+   2026-12-07：5、7、8、10
+   5. 念頭分兩級：推動劇情、教學的照常；純氣氛的只在玩家閒著時偶爾出現，同一句一輪（一站／一趟）只說一次
+   7. 左下角「名稱」按鈕：前 4 趟才在畫面上；用過一次，這一站結束後就收進設定
+   8. 請求變化：21 個「邀牠到展望台看星象」裡，8 個（請求內容沒有寫到展望台的）改成在溫室天窗下、觀測車廂大窗邊看
+   10. 天氣的後果：喜歡這種天氣的乘客，會想去某個地方（溫室聽雨、展望台看漲潮、下車在霧裡走走…）
+   ================================================================ */
+
+/* ---------- 5. 念頭分級 ---------- */
+const AMB_FRAG=[].concat(AMB,Object.values(SOC_ACT),Object.values(ENVS).flatMap(e=>(e&&e.d)||[]),Object.values(SKY_GARDEN),
+ ['安靜地滑過了暗影','大家都坐穩了','那群小鳥跟著列車飛','以前待的地方','在月光裡，看起來很有精神','共鳴系的花香','安靜地陪在旁邊']).filter(s=>typeof s==='string'&&s.length>=4);
+const AMBQ={pend:null,last:0,said:new Set(),key:'',input:Date.now()};
+['pointerdown','keydown','wheel'].forEach(ev=>addEventListener(ev,()=>{ AMBQ.input=Date.now(); },true));
+const isAmbient=t=>AMB_FRAG.some(f=>t.includes(f));
+{ const s0=sense; sense=function(t){ try{ const x=String(t||''); if(x&&isAmbient(x)){ const k=state?(state.journeyCount+'|'+state.currentPhase):''; if(AMBQ.key!==k){ AMBQ.key=k; AMBQ.said.clear(); }
+   if(AMBQ.said.has(x)) return; AMBQ.pend=x; return; } }catch(e){} return s0.apply(this,arguments); }; }
+setInterval(()=>{ try{ const x=AMBQ.pend; if(!x||!RUNNING||!state) return; const now=Date.now();
+ if(now-AMBQ.input<15000||now-AMBQ.last<90000) return; if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing),.hdw')||HINTQ.busy||HINTQ.q.length||(state.crisis&&!state.crisis.done)) return;
+ AMBQ.pend=null; AMBQ.last=now; AMBQ.said.add(x); hintPush('sense',x.replace(/[（）]/g,'')); }catch(e){} },2000);
+
+/* ---------- 7. 名稱按鈕 ---------- */
+{ const lu=lbtogUpd; lbtogUpd=function(){ const r=lu.apply(this,arguments); try{ const b=document.getElementById('lbtog'); if(!b) return r;
+  const show=(state.journeyCount||0)<4&&(PREFS.lbUsedJ==null||PREFS.lbUsedJ===state.journeyCount); if(!show) b.hidden=true; }catch(e){} return r; }; }
+document.addEventListener('click',e=>{ if(e.target&&e.target.id==='lbtog'&&state&&PREFS.lbUsedJ==null){ PREFS.lbUsedJ=state.journeyCount; savePrefs(); } },true);
+
+/* ---------- 8. 星象請求：換地方看 ---------- */
+const SKY_SPOT={vandora:'nature',rivertrunk:'nature',voidroot:'nature',pulsewyrm:'nature',leviathaurora:'observation',sirenora:'observation',lynx:'observation',skyfox:'observation'};
+const SKY_SPOT_N={nature:'溫室的天窗下',observation:'星月觀測車廂的大窗邊'};
+const SKY_SPOT_PL={nature:'nature',observation:'observation'};
+Object.entries(SKY_SPOT).forEach(([id,sp])=>{ const Q=REQ[id]; if(!Q||Q.kind!=='sky') { delete SKY_SPOT[id]; return; } Q.goal=Q.goal.replace('邀牠到展望台一起看',`邀牠到${SKY_SPOT_N[sp]}一起看`); });
+{ const rg=reqGo; reqGo=function(id){ const sp=SKY_SPOT[id]; if(sp&&reqCan(id)==='sky'){ closeAll(); const s=state.passengers[id]; s.place=SKY_SPOT_PL[sp]; s.roamAt=Date.now(); save(); toast(`${nm(id)}跟著你，往${CAR_N(sp)}走去`); return walkTo(sp,()=>render()); } return rg.apply(this,arguments); }; }
+setInterval(()=>{ try{ if(!RUNNING||!state||state.gRoom||state.currentPhase==='outside') return; const k=skyNow(); if(!k) return; const car=state.currentCarriage; if(!SKY_SPOT_PL[car]) return;
+ if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing),.hdw')) return;
+ const id=Object.keys(SKY_SPOT).find(id=>SKY_SPOT[id]===car&&reqOn(id)&&REQ[id].sky===k.type&&aboard(id)&&(state.passengers[id]||{}).place===SKY_SPOT_PL[car]); if(!id) return;
+ const S=SKY[k.type], intro=car==='nature'?`（${S.name}的光從溫室的天窗灑下來，落在${nm(id)}身上。）`:`（${S.name}映在觀測車廂的大窗上。${nm(id)}貼著玻璃，看得好近。）`;
+ const s=state.passengers[id]; s.records.push({j:state.journeyCount,t:`在${SKY_SPOT_N[car]}一起看了${S.name}。`}); logJ(`在${SKY_SPOT_N[car]}，和${nm(id)}一起看了${S.name}。`,'find');
+ const L=[['self',intro]].concat(REQ[id].done); reqDone(id); save(); dialogueScript(L,()=>render()); }catch(e){ console.error(e); } },1500);
+
+/* ---------- 10. 天氣的後果：有乘客想去某個地方 ---------- */
+const WX_WISH={
+ rain:{p:'nature',ask:'下雨了……我想去溫室，聽雨打在天窗上的聲音。',done:'（雨點一顆一顆落在溫室的天窗上。牠閉著眼睛，聽了好久。）'},
+ mist:{p:'outside',ask:'霧好濃……我想下車，在霧裡走一走。',done:'（霧裡，牠的身影一下子淡、一下子濃。）……原來在霧裡，自己也會變成霧的一部分。'},
+ noon:{p:'deck',ask:'太陽在正上面……我想去展望台，看看沒有影子的天空。',done:'（展望台上，影子縮成腳下小小的一團。）……好像整個身體都變輕了。'},
+ tide:{p:'deck',ask:'漲潮了！我想去展望台，看星河漲到多高。',done:'（星河的光一波一波湧到列車邊上。）……再高一點，就碰得到了。'},
+ meteor:{p:'deck',ask:'流星一直掉……我想去展望台數數看。',done:'（又一顆流星劃過去。牠數到一半，忘了數到哪裡，自己笑了。）'},
+ dim:{p:'observation',ask:'晶體在睡覺……我想去觀測車廂，從大窗看星河。',done:'（晶體暗下來以後，觀測車廂窗外的星河，亮得像要流進來。）'},
+ uprain:{p:'outside',ask:'雨往上掉……我想下車，讓雨從腳底下穿過去。',done:'（往上的雨滴穿過牠的身體，一顆一顆，像在輕輕搔癢。）'},
+ bud:{p:'nature',ask:'外面的花都在回家……我想去溫室，看看我們的花。',done:'（溫室裡的花沒有合起來。牠鬆了一口氣，又有一點點羨慕。）'},
+ echo:{p:'observation',ask:'迴聲好響……我想去觀測車廂，那裡比較安靜。',done:'（觀測車廂裡，只剩齒輪轉動的聲音。牠終於放鬆下來了。）'},
+ high:{p:'deck',ask:'浪好高……我想去展望台，看看浪裡映著的以前。',done:'（浪頭裡閃過好多畫面。牠看見了一個很小的自己，笑了一下。）'},
+ calm:{p:'observation',ask:'海好平……我想去觀測車廂，從大窗看看明天。',done:'（平靜的海映在大窗上。牠看了很久，什麼都沒說，可是看起來很安心。）'}};
+const WISH_CAR={nature:'nature',deck:'observatory',observation:'observation'};
+const WISH_N={nature:'溫室',deck:'展望台',observation:'觀測車廂',outside:'外面走走'};
+{ const wa=wxArr; wxArr=function(){ const r=wa.apply(this,arguments); try{ const W=wxNow(), w=state.wxSay; if(W&&w&&W.like.includes(skillOf(w.id))&&WX_WISH[W.id]){ const H=WX_WISH[W.id];
+   w.t=H.ask; state.wxWish={id:w.id,p:H.p,j:state.journeyCount,loc:state.currentLocation,wx:W.id}; save(); } }catch(e){} return r; }; }
+const wishNow=()=>{ const w=state&&state.wxWish; return w&&w.j===state.journeyCount&&w.loc===state.currentLocation&&state.currentPhase!=='voyage'&&aboard(w.id)?w:null; };
+function wishDone(w){ const H=WX_WISH[w.wx], s=state.passengers[w.id]; state.wxWish=null; s.trust=(s.trust||0)+1; s.records.push({j:state.journeyCount,t:`${LOCATIONS[state.currentLocation].name}${WX[state.currentLocation][w.wx].n}的時候，陪牠去了${WISH_N[w.p]}。`});
+ logJ(`陪${nm(w.id)}去了${WISH_N[w.p]}（${WX[state.currentLocation][w.wx].n}）。`,'life'); const got=giveOne(['stardust',1]); save();
+ dialogueScript([[w.id,H.done],[w.id,'……謝謝你陪我來。'],['self',`（${got}）`]],()=>{ render(); try{ trkRender(true); }catch(e){} }); }
+setInterval(()=>{ try{ if(!RUNNING||!state) return; const w=wishNow(); if(!w){ if(state.wxWish&&(state.currentPhase==='voyage'||state.wxWish.j!==state.journeyCount)){ state.wxWish=null; save(); } return; }
+ if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing),.hdw')) return; const s=state.passengers[w.id];
+ if(w.p==='outside'){ if(state.currentPhase==='outside'&&state.companion===w.id) wishDone(w); return; }
+ if(state.gRoom||state.currentCarriage!==WISH_CAR[w.p]) return; const here=w.p==='deck'?atDeck(w.id):s.place===w.p; if(here) wishDone(w); }catch(e){ console.error(e); } },1500);
+{ const tr7=trkRender; trkRender=function(){ const r=tr7.apply(this,arguments); try{ const el=document.getElementById('trk'); if(!el) return r; el.querySelectorAll('.tk-wish').forEach(x=>x.remove()); const w=wishNow(); if(!w) return r;
+  if(!el.querySelector('h4')) el.insertAdjacentHTML('afterbegin','<h4>追蹤中</h4>');
+  el.insertAdjacentHTML('beforeend',`<div class="tk tk-wish" style="--c:#9fd8ff"><i>☂</i><div>${nm(w.id)}想去${WISH_N[w.p]}<small>${w.p==='outside'?'下車時帶牠一起':'可以用乘客名冊的「叫牠過來」，或在那裡等牠'}</small></div></div>`); }catch(e){} return r; }; }
+setInterval(()=>{ try{ const el=document.getElementById('trk'); if(!el||!state) return; const w=wishNow(); if(!!w!==!!el.querySelector('.tk-wish')) trkRender(true); }catch(e){} },2000);
+
+
+/* 8（續）：星象出現時，想在別處看的乘客，自己走到那裡（不是展望台） */
+{ const sf=skyFansGo; skyFansGo=function(){ const went=sf.apply(this,arguments); try{ const k=state.voyage&&state.voyage.sky; if(k) Object.keys(SKY_SPOT).forEach(id=>{ if(reqOn(id)&&REQ[id].sky===k.type&&aboard(id)){ const s=state.passengers[id]; if(s.place==='deck'||(s.stage>=1&&Math.random()<.5)){ s.place=SKY_SPOT_PL[SKY_SPOT[id]]; s.roamAt=Date.now(); const i=went.indexOf(PASSENGERS[id].name); if(i>=0) went.splice(i,1); } } }); save(); }catch(e){} return went; }; }
 
 </script>
