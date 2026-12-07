@@ -19824,4 +19824,26 @@ setInterval(()=>{ try{ if(!RUNNING||!state||!veilSky()||state.storyFlags.veilTol
 /* 2026-12-07：新手值勤——號誌還沒轉綠、還沒確認時，步驟徽章指向「號誌」，不要指向曦淵（不然點曦淵只會被說「號誌還沒確認」） */
 { const sb=stepBadge; stepBadge=function(id){ try{ if(dutyOn()&&!state.storyFlags.dutyLearned&&state.currentPhase==='docked'&&!state.duty.signal&&!dragonAway()){ const cur=DUTY_STEPS[dutyNow()]; if(cur&&cur[0]==='cab-dragon'){ if(id==='cab-dragon') return ''; if(id==='cab-signal') return sb.call(this,'cab-dragon'); } } }catch(e){} return sb.apply(this,arguments); }; }
 
+/* 2026-12-07：新手節奏調整
+   ・乘客發亮只在「點了會有新東西」的時候：結界還沒調舒服、下一段故事說不出口的，不發亮；危機時只有要你去找的那一位發亮
+   ・月輝潮汐（以及之後的危機）：目標底下直接寫「現在要去哪裡、做什麼」 */
+HSDEF.forEach(h=>{ const m=/^(hab-p-|rm-p-)(\w+)$/.exec(h.id); if(!m||!h.imp) return; const id=m[2], oi=h.imp;
+ h.imp=()=>{ try{ const C=state.crisis; if(C&&!C.done){ const x=(C.helpers||{})[id]; return !!(x&&x.mode==='find'); }
+  const s=state.passengers[id], P=PASSENGERS[id]; if(s&&CARE[id]&&!careOk(id)&&s.talks===P.talks.length-1) return false; }catch(e){} return oi(); }; });
+function crWhere(){ const C=state.crisis; if(!C||C.done) return ''; const a6=state.act6||{}, said=a6.said||{};
+ if(C.intel<3&&C.stage!=='W4') return '到星月觀測車廂，看看窗外的徵兆';
+ if(said.mind&&!said.calmed&&typeof ACT5_ID!=='undefined') return `到棲息車廂，陪陪${nm(ACT5_ID)}`;
+ for(const [id,h] of Object.entries(C.helpers||{})){ if(h.mode==='find') return `去${paxWhere(id)||'車上'}找${nm(id)}，請牠幫忙`; if(h.mode==='go'&&CR_SPOT[h.car]) return `到${CAR_N(h.car)}，找「${CR_SPOT[h.car][h.spot].n}」，和${nm(id)}一起處理`; }
+ let me=[]; try{ me=crSelfAvail(); }catch(e){} if(me.length) return '列車的保護機制在撐著；我也可以去淨化湧進來的界染';
+ return '列車的保護機制在撐著，等它過去'; }
+{ const gn=goalNow; goalNow=function(){ const g=gn.apply(this,arguments); try{ if(g&&state.crisis&&!state.crisis.done&&/月輝潮汐|異常|危機/.test(g.t)){ const w=crWhere(); if(w) return Object.assign({},g,{sub:w}); } }catch(e){} return g; }; }
+setInterval(()=>{ try{ if(!RUNNING||!state||!state.crisis||state.crisis.done) return; const w=crWhere(); if(w!==crWhere.last){ crWhere.last=w; renderHUD(); try{ trkRender(true); }catch(e){} } }catch(e){} },1500);
+
+{ const tr5=trkRender; trkRender=function(){ const r=tr5.apply(this,arguments); try{ const el=document.getElementById('trk'); if(!el) return r; el.querySelectorAll('.tk-cr').forEach(x=>x.remove()); const C=state&&state.crisis, w=C&&!C.done?crWhere():''; if(!w) return r;
+  const main=el.querySelector('.tk.main'), sm=main&&main.querySelector('small'), mt=main?main.innerText:'';
+  if(sm&&/月輝潮汐|異常|危機/.test(mt)){ if(sm.textContent!==w) sm.textContent=w; return r; }
+  const E=typeof CRISES!=='undefined'&&CRISES[C.id], h=`<div class="tk tk-cr" style="--c:#ff8a7a"><i>!</i><div>${E?E.n:'危機'}<small>${w}</small></div></div>`;
+  if(main) main.insertAdjacentHTML('afterend',h); else { if(!el.querySelector('h4')) el.insertAdjacentHTML('afterbegin','<h4>追蹤中</h4>'); el.querySelector('h4').insertAdjacentHTML('afterend',h); } }catch(e){} return r; }; }
+{ const st=document.createElement('style'); st.textContent='@media (max-width:640px){#trk .tk.tk-cr{display:flex}}'; document.head.appendChild(st); }
+
 </script>
