@@ -8090,7 +8090,7 @@ function dutyGate(){ if(!state||!dutyOn()) return; const d=state.duty, k='j'+(st
  if(!dutyNeed('cab-equip')){ const e=state.spirit.equipment; e.tablet=e.compass=e.talisman=true; }
  if(!dutyNeed('cab-brief')) d.briefing=true;
  const nw=Object.keys(DUTY_NEW).filter(id=>dutyNeed(id)&&!state.storyFlags['dutyNew_'+id]); nw.forEach(id=>state.storyFlags['dutyNew_'+id]=1);
- save(); if(nw.length) setTimeout(()=>noteTop('✦ 新的值勤：'+nw.map(id=>DUTY_NEW[id].replace(/^從這一站開始，出發前也要/,'').replace(/。$/,'')).join('、')),1200); }
+ save(); if(nw.length&&!dutyCh3()) setTimeout(()=>noteTop('✦ 新的值勤：'+nw.map(id=>DUTY_NEW[id].replace(/^從這一站開始，出發前也要/,'').replace(/。$/,'')).join('、')),1200); }
 setInterval(()=>{ try{ dutyGate();
   /* 車門聯鎖還不用自己確認的時候：廣播之後、大家都上車了，曦淵幫你鎖上 */
   if(state&&dutyOn()&&!dutyNeed('cab-doors')&&state.duty.mic&&!state.duty.doors&&!outsideList().length){ state.duty.doors=true; save(); } }catch(e){ console.error(e); } },800);
@@ -19482,7 +19482,7 @@ function wxReact(){ const W=wxNow(); if(!W) return; const ids=Object.keys(PASSEN
  if(a){ const s=state.passengers[a]; s.records=s.records||[]; if(!s.records.some(r=>r.t&&r.t.includes(W.n))) s.records.push({j:state.journeyCount,t:`在${LOCATIONS[state.currentLocation].name}遇到了${W.n}，很開心。`}); }
  dialogueScript(L,()=>render()); }
 { const va=voyageArrive; voyageArrive=function(){ const v=state.voyage, dest=v&&v.to, seen=!!dest&&state.visitedLocations.includes(dest); const r=va.apply(this,arguments);
-  try{ if(dest&&wxRoll(dest,seen)){ save(); let n=0; const go=()=>{ if(!RUNNING||state.currentPhase==='voyage') return; if(++n>20) return; if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing),#layer .board')||state.crisis&&!state.crisis.done) return setTimeout(go,3000); wxReact(); }; setTimeout(go,16000); } }catch(e){ console.error(e); } return r; }; }
+  try{ if(dest&&wxRoll(dest,seen)){ save(); nqAdd('wx',()=>{ if(state.currentPhase!=='voyage'&&wxNow()) wxReact(); },{ttl:900000}); } }catch(e){ console.error(e); } return r; }; }
 /* 採集：第一個採集點換成這種天氣才多的東西 */
 { const fn0=forageNow; forageNow=function(){ const f=fn0.apply(this,arguments); try{ const W=wxNow(); if(f&&W&&W.give&&!f.wx&&!f.n){ const sp=f.spots.find(s=>!s.taken&&!s.re); if(sp){ sp.m=W.give; sp.wx=1; f.wx=1; save(); } } }catch(e){} return f; }; }
 /* 只有這種天氣才找得到的地方（每個地方的每種天氣一次） */
@@ -19662,7 +19662,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 setInterval(()=>{ try{ if(DECO.on&&(state.currentPhase==='outside'||(state.crisis&&!state.crisis.done)||document.querySelector('#layer .cine'))) decoMode(false); }catch(e){} },1000);
 /* 第一次有東西可以擺：說一聲 */
 setInterval(()=>{ try{ if(!RUNNING||!state||state.storyFlags.decoTold||!decoOwned().length||state.currentPhase==='outside') return; if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing)')||(state.crisis&&!state.crisis.done)) return;
- state.storyFlags.decoTold=1; save(); renderHUD(); setTimeout(()=>sense('（右上角多了「佈置」。乘客給的紀念品、種出來的植物，可以擺進車廂裡了。）'),600); }catch(e){} },6000);
+ state.storyFlags.decoTold=1; save(); renderHUD(); nqAdd('decoTold',()=>sense('（右上角多了「佈置」。乘客給的紀念品、種出來的植物，可以擺進車廂裡了。）')); }catch(e){} },6000);
 
 { const st=document.createElement('style'); st.textContent=`
 #wxfx{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity 2.5s}
@@ -19762,7 +19762,7 @@ function adHold(){ const d=state.duty; if(!d||!d.depAt) return; confirmPop('要�
    back.forEach(id=>{ const s=state.passengers[id], n=state.journeyCount-s.missed.j; s.aboard=true; delete s.missed; s.records.push({j:state.journeyCount,t:`在${LOCATIONS[dest].name}的月台上等到了列車，回到車上。`}); logJ(`${PASSENGERS[id].name}在${LOCATIONS[dest].name}的月台上等到了列車。`,'life'); save();
     let k=0; const go=()=>{ if(!RUNNING||state.currentPhase==='voyage') return; if(++k>30) return; if(adBusy()||state.crisis&&!state.crisis.done) return setTimeout(go,3000);
      dialogueScript([['self',`月台上……有誰在揮手。`],[id,'……你們回來了！'],[id,n>3?'我在這裡等了好久好久。……還以為，你們不會再來了。':'我在這裡等了好久。'],[id,'這段時間，我看了好多這裡的東西。……等一下，說給你聽。'],['self','對不起，上次沒等到你。歡迎回來。']],()=>render()); };
-    setTimeout(go,14000); }); }catch(e){ console.error(e); } return r; }; }
+    nqAdd('back_'+id,()=>{ if(state.currentPhase!=='voyage') go(); },{ttl:900000}); }); }catch(e){ console.error(e); } return r; }; }
 function missHTML(){ const L=Object.keys(PASSENGERS).filter(id=>{ const s=state.passengers[id]; return s&&s.missed&&!s.left; }); if(!L.length) return '';
  return `<p class="pxc-miss">${L.map(id=>`${PASSENGERS[id].name}留在了${LOCATIONS[state.passengers[id].missed.loc].name}`).join('、')}・下次停靠那裡時會再上車</p>`; }
 { const wp=whoPanel; whoPanel=function(){ const r=wp.apply(this,arguments); try{ const ov=[...document.querySelectorAll('#layer .ov.whoov')].pop(), h=missHTML(); if(ov&&h&&!ov.querySelector('.pxc-miss')){ const t=ov.querySelector('.pxc-tabs'); if(t) t.insertAdjacentHTML('afterend',h); } }catch(e){} return r; }; }
@@ -19803,7 +19803,7 @@ CONST_OPEN.v_ferry=[()=>true,'']; CONST_OPEN.v_lantern=[()=>true,'']; CONST_OPEN
 const veilSky=()=>state.currentPhase==='voyage'&&!!state.trainMoon;
 const veilOn=()=>veilSky()||CONSTS.some(c=>c.sky==='veil'&&constDone(c.id));
 /* 第一次在月界航行時：提醒一下 */
-setInterval(()=>{ try{ if(!RUNNING||!state||!veilSky()||state.storyFlags.veilTold||CONSTS.filter(c=>c.sky==='veil').every(c=>constDone(c.id))) return; if(adBusy()) return; state.storyFlags.veilTold=1; save(); sense('（月光照在航道上……觀測車廂的星座盤，好像多了一面平常看不到的星空。）'); }catch(e){} },5000);
+setInterval(()=>{ try{ if(!RUNNING||!state||!veilSky()||state.storyFlags.veilTold||CONSTS.filter(c=>c.sky==='veil').every(c=>constDone(c.id))) return; if(adBusy()) return; state.storyFlags.veilTold=1; save(); nqAdd('veil',()=>sense('（月光照在航道上……觀測車廂的星座盤，好像多了一面平常看不到的星空。）')); }catch(e){} },5000);
 
 { const st=document.createElement('style'); st.textContent=`.pxc-btns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.pxc-call{background:rgba(159,224,168,.14)!important;border-color:rgba(159,224,168,.5)!important}
 .pxc-miss{margin:6px 0 0;font-size:12.5px;color:#f3dca0;opacity:.85}
@@ -19839,5 +19839,103 @@ setInterval(()=>{ try{ if(!RUNNING||!state||!state.crisis||state.crisis.done) re
   const E=typeof CRISES!=='undefined'&&CRISES[C.id], h=`<div class="tk tk-cr" style="--c:#ff8a7a"><i>!</i><div>${E?E.n:'危機'}<small>${w}</small></div></div>`;
   if(main) main.insertAdjacentHTML('afterend',h); else { if(!el.querySelector('h4')) el.insertAdjacentHTML('afterbegin','<h4>追蹤中</h4>'); el.querySelector('h4').insertAdjacentHTML('afterend',h); } }catch(e){} return r; }; }
 { const st=document.createElement('style'); st.textContent='@media (max-width:640px){#trk .tk.tk-cr{display:flex}}'; document.head.appendChild(st); }
+
+
+/* ================================================================
+   2026-12-07：資訊整理（1、2、3、5、7、18）
+   1. 自己跳出來的東西排隊：一次一個，前一個關掉後隔幾秒才出下一個；收集的回報不跳視窗，改成筆記本上的「新」
+   2. 右上角 ♪ 改成「設定」：聲音、對話播放、減少動態效果、熱點名稱；「佈置」只在能擺東西的車廂出現
+   3. 追蹤欄最多三行（主線目標 → 這一站要緊的 → 小挑戰），其他收進「還有 N 項」
+   5. 熱點名稱：只常駐「有新東西、還沒看過、現在要做」的；看過的滑過去才出現；也可以一次全部顯示
+   ================================================================ */
+
+/* ---------- 1. 排隊 ---------- */
+const NQ={q:[],freeAt:0,last:0};
+const nqBusy=()=>!RUNNING||!state||document.hidden||!!document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing),#layer .board,.hdw,#mainscreen')||!!(state.crisis&&!state.crisis.done)||(typeof SKIT!=='undefined'&&SKIT.on);
+function nqAdd(k,fn,opt){ if(NQ.q.some(x=>x.k===k)) return; NQ.q.push({k,fn,ok:(opt&&opt.ok)||null,t:Date.now(),ttl:(opt&&opt.ttl)||0}); }
+setInterval(()=>{ try{ const now=Date.now(); NQ.q=NQ.q.filter(x=>!x.ttl||now-x.t<x.ttl); if(nqBusy()){ NQ.freeAt=0; return; } if(!NQ.freeAt) NQ.freeAt=now;
+ if(!NQ.q.length||now-NQ.freeAt<3500||now-NQ.last<7000) return; const i=NQ.q.findIndex(x=>!x.ok||x.ok()); if(i<0) return; const it=NQ.q.splice(i,1)[0]; NQ.last=now; it.fn(); }catch(e){ console.error(e); } },700);
+/* 收集的回報 → 新消息（不跳視窗） */
+function newsAdd(o){ state.news=state.news||[]; if(state.news.some(x=>x.id===o.id)) return; state.news.push(o); save(); newsDot(); try{ SFX.tone(1318,0,.35,'sine',.015); }catch(e){} }
+function newsDot(){ const b=document.querySelector('#hud [data-act="notes:open"]'); if(b) b.classList.toggle('has-news',!!(state&&(state.news||[]).length)); }
+function newsPanel(){ const L=(state.news||[]).slice(); state.news=[]; save(); newsDot();
+ const row=o=>{ const M=MILES.find(m=>m.id===o.id); if(!M) return ''; const rw=M.deco?`裝飾「${DECO_DEF[M.deco].n}」`:M.tune?`音樂盒曲子「${TUNES[M.tune].n}」`:'乘客之間的新對話';
+  return `<div class="nw-row">${M.deco?`<img src="${decoImg('d:'+M.deco)}" alt="">`:'<span class="nw-ic">✦</span>'}<div><b>${M.title}</b><p>${M.text}</p><small>得到：${rw}</small><div class="nw-btns">${M.deco?`<button class="btn ghost" data-nw-deco>去擺</button>`:''}${M.tune?`<button class="btn ghost" data-nw-tune="${M.tune}">聽聽看</button>`:''}</div></div></div>`; };
+ const ov=panel(`<div class="eyebrow">新消息</div><h2>收集的回報</h2>${L.map(row).join('')}<div class="zask"><button class="btn" data-nw-nb>打開筆記本</button></div>`,'small newsov');
+ ov.querySelectorAll('[data-nw-tune]').forEach(b=>b.onclick=()=>tunePlay(b.dataset.nwTune));
+ ov.querySelectorAll('[data-nw-deco]').forEach(b=>b.onclick=()=>{ closeOv(ov); setTimeout(()=>decoMode(true),300); });
+ const nb=ov.querySelector('[data-nw-nb]'); if(nb) nb.onclick=()=>{ closeOv(ov); setTimeout(()=>notebookPanel('notes'),300); }; }
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#hud [data-act="notes:open"]'); if(!b||!state||!(state.news||[]).length) return; e.stopPropagation(); e.preventDefault(); newsPanel(); },true);
+{ const rh3=renderHUD; renderHUD=function(){ const r=rh3.apply(this,arguments); try{ newsDot(); }catch(e){} return r; }; }
+mileShow=function(M){ newsAdd({id:M.id,j:state.journeyCount}); };
+
+/* ---------- 2. 設定 ---------- */
+PREFS.calm=!!PREFS.calm; PREFS.lball=!!PREFS.lball;
+function calmApply(){ document.body.classList.toggle('calm',!!PREFS.calm); document.body.classList.toggle('lball',!!PREFS.lball); }
+calmApply();
+{ const ap2=audioPanel; audioPanel=function(){ const r=ap2.apply(this,arguments); try{ const ov=[...document.querySelectorAll('#layer .ov.audov')].pop(); if(!ov) return r; const P=ov.querySelector('.panel'), h2=P.querySelector('h2'); if(h2) h2.outerHTML='<h3 class="set-h">聲音</h3>'; const eb=P.querySelector('.eyebrow'); if(eb) eb.outerHTML='<h2>設定</h2>';
+  const box=P.querySelector('.aud-box'); const html=`<div class="set-box"><h3 class="set-h">對話</h3><div class="set-seg">${DLG_N.map((n,k)=>`<button class="btn ${dlgMode()===k?'':'ghost'}" data-set-dm="${k}">${['手動','自動','自動 2×','自動 3×'][k]}</button>`).join('')}</div><small>手動：點一下才換下一句，不會自己消失。</small></div>
+   <div class="set-box"><h3 class="set-h">畫面</h3><label class="aud-sw"><input type="checkbox" data-set="calm" ${PREFS.calm?'checked':''}> 減少動態效果<small>（不震動、不閃光，天氣和光影不流動）</small></label><label class="aud-sw"><input type="checkbox" data-set="lball" ${PREFS.lball?'checked':''}> 一直顯示所有熱點的名稱</label></div>`;
+  if(box) box.insertAdjacentHTML('beforebegin',html); else P.insertAdjacentHTML('beforeend',html);
+  P.querySelectorAll('[data-set-dm]').forEach(b=>b.onclick=()=>{ PREFS.dlgAuto=+b.dataset.setDm; savePrefs(); P.querySelectorAll('[data-set-dm]').forEach(x=>x.classList.toggle('ghost',x!==b)); document.querySelectorAll('.dlg-ctl').forEach(x=>x.innerHTML=dlgBtnHTML()); });
+  P.querySelectorAll('[data-set]').forEach(c=>c.onchange=()=>{ PREFS[c.dataset.set]=c.checked; savePrefs(); calmApply(); lbPass(); }); }catch(e){ console.error(e); } return r; }; }
+{ const cj=crJolt; crJolt=function(){ if(PREFS.calm) return; return cj.apply(this,arguments); }; }
+{ const rh4=renderHUD; renderHUD=function(){ const r=rh4.apply(this,arguments); try{
+  const s=document.querySelector('#hud [data-act="sound:toggle"]'); if(s&&!s.classList.contains('setb')){ s.classList.add('setb'); s.innerHTML='<span>⚙</span>設定'; s.setAttribute('aria-label','設定'); s.title='設定：聲音、對話、畫面'; }
+  const d=document.querySelector('#hud [data-act="deco:open"]'); if(d&&!DECO.on&&!DECO_SLOTS[HS_SCENE()]) d.remove(); }catch(e){} return r; }; }
+
+/* ---------- 3. 追蹤欄最多三行 ---------- */
+const TRK={open:false};
+{ const tr6=trkRender; trkRender=function(){ const r=tr6.apply(this,arguments); try{ const el=document.getElementById('trk'); if(!el) return r; el.querySelectorAll('.tk-more').forEach(x=>x.remove());
+  const all=[...el.querySelectorAll(':scope>.tk')]; if(!all.length) return r; const rank=x=>x.classList.contains('main')?0:x.matches('.tk-cr,.tk-ad')?1:x.classList.contains('tk-ch')?2:3;
+  const sorted=all.slice().sort((a,b)=>rank(a)-rank(b)); sorted.forEach(x=>el.appendChild(x));
+  const rest=sorted.slice(3); sorted.forEach((x,i)=>x.classList.toggle('tk-fold',i>=3&&!TRK.open));
+  if(rest.length){ el.insertAdjacentHTML('beforeend',`<div class="tk-more" role="button">${TRK.open?'收起來':`還有 ${rest.length} 項・展開`}</div>`); el.querySelector('.tk-more').onclick=e=>{ e.stopPropagation(); TRK.open=!TRK.open; trkRender(true); }; } }catch(e){} return r; }; }
+
+/* ---------- 5. 熱點名稱 ---------- */
+function lbPass(){ try{ if(!state) return; document.querySelectorAll('#scene [data-hs]').forEach(el=>{ const id=el.dataset.hs, c=el.classList;
+  const keep=c.contains('stepcur')||c.contains('st-important')||c.contains('readout')||/door|exit|board|back|deco-/.test(id);
+  const seen=typeof seenOf==='function'&&seenOf(id)!==undefined;
+  c.toggle('lbq',!keep&&(c.contains('st-done')||c.contains('st-locked')||(c.contains('st-normal')&&(seen||/^(hab-p-|rm-p-|ot-p-)/.test(id))))); }); }catch(e){} }
+{ const hr=hsRefresh; hsRefresh=function(){ const r=hr.apply(this,arguments); lbPass(); return r; }; }
+{ const rd=render; render=function(){ const r=rd.apply(this,arguments); requestAnimationFrame(lbPass); return r; }; }
+setInterval(lbPass,1200);
+/* 畫面左下角：一次顯示全部名稱 */
+setInterval(()=>{ try{ let b=document.getElementById('lbtog'); const want=RUNNING&&state&&state.introDone&&!document.querySelector('#mainscreen,#layer .cine')&&!(typeof ACT1!=='undefined'&&ACT1.active&&ACT1.active());
+ if(!want){ if(b) b.hidden=true; return; } if(!b){ b=document.createElement('button'); b.id='lbtog'; b.type='button'; document.body.appendChild(b); b.onclick=()=>{ PREFS.lball=!PREFS.lball; savePrefs(); calmApply(); lbtogUpd(); }; }
+ b.hidden=false; lbtogUpd(); }catch(e){} },900);
+function lbtogUpd(){ const b=document.getElementById('lbtog'); if(!b) return; b.classList.toggle('on',!!PREFS.lball); b.textContent=PREFS.lball?'名稱：全部':'名稱：精簡'; b.title=PREFS.lball?'點一下：只顯示有新東西的名稱':'點一下：顯示所有東西的名稱'; }
+
+{ const st=document.createElement('style'); st.textContent=`
+#hud .nbk.has-news{position:relative}#hud .nbk.has-news::after{content:'新';position:absolute;top:-6px;right:-6px;background:#ff8a6a;color:#fff;font-size:11px;line-height:1;padding:3px 5px;border-radius:999px;box-shadow:0 0 0 2px rgba(12,12,30,.8)}
+.newsov .nw-row{display:flex;gap:14px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(255,255,255,.1)}.newsov .nw-row img{width:84px;height:64px;object-fit:contain;flex:none}.newsov .nw-ic{width:84px;text-align:center;font-size:26px;color:#f3dca0;flex:none}
+.newsov .nw-row p{margin:4px 0;font-size:13.5px}.newsov .nw-row small{opacity:.75}.newsov .nw-btns{display:flex;gap:8px;margin-top:6px}.newsov .nw-btns .btn{padding:4px 12px;font-size:13px}
+.audov .set-h{margin:16px 0 6px;font-size:14px;letter-spacing:.18em;color:#f3dca0;font-weight:500}.audov .set-h:first-of-type{margin-top:4px}
+.audov .set-box{margin-top:6px}.audov .set-seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}.audov .set-seg .btn{padding:5px 12px;font-size:13px}.audov .set-box small{opacity:.7;font-size:12px;margin-left:4px}
+.audov .set-box label{display:block;margin:6px 0}
+#trk .tk.tk-fold{display:none!important}
+#trk .tk-more{align-self:flex-start;font-size:12px;color:#cfc6e8;background:rgba(12,12,30,.55);border-radius:999px;padding:3px 12px;cursor:pointer}
+#trk .tk-more:hover{color:#fff}
+@media (max-width:640px){#trk .tk.tk-cr,#trk .tk.tk-ad{display:flex}#trk .tk-more{display:none}}
+body:not(.lball) #scene .lbq .lb{opacity:0;transition:opacity .25s}
+body:not(.lball) #scene .lbq:hover .lb,body:not(.lball) #scene .lbq:focus-visible .lb{opacity:1}
+#lbtog{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:54;font:inherit;font-size:12px;letter-spacing:.08em;color:#e8e0ff;background:rgba(12,12,30,.6);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 12px;cursor:pointer}
+#lbtog.on{border-color:rgba(243,220,160,.7);color:#f3dca0}
+body:has(#layer .ov:not(.closing)) #lbtog,body:has(#layer .dlg) #lbtog{opacity:0;pointer-events:none}
+body.calm #scene.cr-shake{animation:none!important}body.calm.cr-flick::after,body.calm.cr-flick::before{display:none!important}
+body.calm #voyfx,body.calm #wxfx,body.calm #wxfx::before,body.calm #wxfx::after{animation:none!important}`; document.head.appendChild(st); }
+
+/* 18：第三章以後值勤交給曦淵——追蹤欄裡舊的「新的值勤」提示一併拿掉 */
+setInterval(()=>{ try{ if(!state||!state.trkNote||!dutyCh3()) return; const n=state.trkNote.length; state.trkNote=state.trkNote.filter(x=>!/^新的值勤/.test(x.t)); if(state.trkNote.length!==n){ save(); trkRender(true); } }catch(e){} },2000);
+
+/* 19：舊存檔——乘客紀錄等欄位補齊（舊的存檔可能沒有） */
+{ const ns=normalizeState; normalizeState=function(){ const r=ns.apply(this,arguments); try{ Object.values(state.passengers||{}).forEach(s=>{ if(s&&typeof s==='object'){ if(!Array.isArray(s.records)) s.records=[]; if(typeof s.talks!=='number') s.talks=0; } }); if(!Array.isArray(state.collectibles)) state.collectibles=[]; if(!Array.isArray(state.visitedLocations)) state.visitedLocations=[]; }catch(e){ console.error(e); } return r; }; }
+
+
+{ const st=document.createElement('style'); st.textContent=`
+#hud .snd.setb{width:auto;border-radius:999px;display:inline-flex;align-items:center;gap:5px;padding:0 12px;white-space:nowrap;font-size:13px}
+#hud .snd.setb span{font-size:15px}
+@media (max-width:640px){#hud .snd.setb{width:30px;padding:0;justify-content:center;font-size:0;border-radius:50%}#hud .snd.setb span{font-size:15px}
+ #decobar{left:12px;right:12px;transform:none;border-radius:16px;max-width:none;padding:8px 10px 8px 14px}body.deco-on #trk,body.deco-on #lbtog{display:none}}`; document.head.appendChild(st); }
 
 </script>
