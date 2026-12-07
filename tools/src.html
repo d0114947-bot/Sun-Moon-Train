@@ -4274,7 +4274,7 @@ const SKY_GARDEN={meteor:'流星雨的光落進天窗，星輝系的花一起開
 function skyGarden(type){ const P=state.pods||[], said=[]; let got=null;
  if(type==='meteor'){ P.forEach(c=>{ if(c&&c.st<2&&traitOf(c.p)==='star'){ c.st=2; said.push(PLANTS[c.p].name); } }); if(P.some(c=>c&&traitOf(c.p)==='star')){ state.materials=state.materials||{}; state.materials.stardust=matCount('stardust')+2; got='星塵 ×2'; } }
  if(type==='eclipse'){ const d=P.findIndex(c=>c&&traitOf(c.p)==='dawn'), m=P.findIndex(c=>c&&traitOf(c.p)==='moon'); if(d>=0&&m>=0){ [d,m].forEach(k=>{ P[k].st=2; said.push(PLANTS[P[k].p].name); }); seedAdd('twinbloom',1); got='日月雙生花種 ×1'; } }
- if(type==='aurora'){ state.materials=state.materials||{}; state.materials.auroramoss=matCount('auroramoss')+2; got='極光苔 ×2'; const c=P[3]; if(c&&c.st<2){ c.st=Math.min(2,c.st+1); said.push(PLANTS[c.p].name); } }
+ if(type==='aurora'){ state.materials=state.materials||{}; state.materials.auroramoss=matCount('auroramoss')+2; got='光苔片 ×2'; const c=P[3]; if(c&&c.st<2){ c.st=Math.min(2,c.st+1); said.push(PLANTS[c.p].name); } }
  if(type==='tide'){ const tid=P.filter(c=>c&&['tidebloom','shellbloom','tidelotus'].includes(c.p)); tid.forEach(c=>{ if(c.st<2){ c.st=2; said.push(PLANTS[c.p].name); } }); if(tid.length){ seedAdd('tidelotus',1); got='潮聲蓮種 ×1（變種）'; } }
  if(!said.length&&!got) return; logJ(`${SKY[type].name}的時候，${SKY_GARDEN[type]}。`,'grow'); save();
  sense(`（溫室那邊……${SKY_GARDEN[type]}。）`); if(got) toast(`✦ 溫室：${got}`);
@@ -5223,14 +5223,10 @@ function dragonTalk(){
  if(c.value>=50) return dialogueScript(intro.concat([['self',`曦淵……我剛量了，界染度 ${c.value}。`],['dragon','這麼高？你最近太拚了。'],
   ['dragon','帶著這麼重的界染穿越界壁，你會被拉走的。我可不想弄丟你。'],['dragon','先去淨化吧。溫室的沙發、靈泉、培育艙的植株、在列車核心點燃材料，或是會安撫人的乘客，都能幫你。降到 50 以下，映心鏡會告訴你。']]));
  dialogueScript(intro.concat(back,[
-  ['self',`曦淵，${trainNo()}，都準備好了！`],
-  ['self',`我量過了，界染度 ${c.value}，${c.level}。`]].concat(c.value>=20?[['dragon','有一點點界染。還能走，不過到站後記得去淨化，別讓它越積越多。']]:[['dragon','很乾淨嘛，今天精神不錯。']]).concat([
-  ['self',`符牒也核對過了，這趟要去${L.name}。`],
-  ['self','符牒、羅盤、護符，三件都帶在身上。'],
-  ['self','號誌轉綠了，車門也都關好了。各車廂都很正常。']].concat(obsOk(nextStop())?[['self',`觀測車廂也看過了，前方界壁${state.duty.obs.lv}。`],['dragon',OBS_REPLY[state.duty.obs.lv]]]:[['dragon','（曦淵低下頭，看了一眼前方的光軌，又回頭看了一眼整列列車。）'],['dragon','嗯，我這邊也看過了。航道很平安。']]).concat([
-  ['dragon','好，都準備好了。把手放上控制晶盤吧，水晶亮起來，我們就出發。'],
-  ['dragon','開車之後，去棲息車廂看看大家吧。新的旅程，牠們大概也有點興奮。']
- ]))),()=>{ if(obsOk(nextStop())) state.duty.obs.told=1; state.duty.reported=true; logJ(`跟曦淵說好要出發了（${trainNo()}）。`); save(); render(); });
+  ['self',`曦淵，${trainNo()}，都準備好了！界染度 ${c.value}，${c.level}；這趟去${L.name}，裝備、號誌、車門都確認過了。`]].concat(c.value>=20?[['dragon','有一點點界染。還能走，不過到站後記得去淨化，別讓它越積越多。']]:[['dragon','很乾淨嘛，今天精神不錯。']]).concat([
+  ].concat(obsOk(nextStop())?[['self',`觀測車廂也看過了，前方界壁${state.duty.obs.lv}。`],['dragon',OBS_REPLY[state.duty.obs.lv]]]:[['dragon','（曦淵看了一眼前方的光軌。）嗯，航道很平安。']]).concat([
+  ['dragon','好。把手放上控制晶盤吧，水晶亮起來，我們就出發。']].concat(!(state.journeyCount||0)?[['dragon','開車之後，去棲息車廂看看大家吧。']]:[])
+ ))),()=>{ if(obsOk(nextStop())) state.duty.obs.told=1; state.duty.reported=true; logJ(`跟曦淵說好要出發了（${trainNo()}）。`); save(); render(); });
 }
 
 /* ================================================================
@@ -6719,7 +6715,7 @@ const FORAGE={
 const COMP_SLOT={x:60,y:74};
 const COMP_LINE={
  
- sola:{dawnForest:'樹好高！浮島上沒有這麼高的東西。……我可以爬上去嗎？我沒有手。算了。',starIslands:'這是我的星河！……跟我來，我想讓你看一個地方。',reverseRealm:'水往上流……星河也會這樣嗎？我要記下來，回去講給大家聽。……講什麼？我還沒想好。'},
+ sola:{dawnForest:'樹好高！浮島上沒有這麼高的東西。……我可以爬上去嗎？我沒有手。算了。',starIslands:'腳下亮亮的，都是我的河水。……小心，別踩到星星。',reverseRealm:'水往上流……星河也會這樣嗎？我要記下來，回去講給大家聽。……講什麼？我還沒想好。'},
  felinia:{dawnForest:'樹冠上的風很好。……不過，還是比不上山上的風。',starIslands:'沒有風，只有光。……要滑翔的話，有點難。',reverseRealm:'風是往上吹的。……很好。在這裡滑翔，比山上還輕。'},
  leviathaurora:{dawnForest:'空氣好輕。……我在這裡，像浮在很淺的水面上。',starIslands:'星河。……不是水，可是我游得過去。',reverseRealm:'雨往上落。……我好像，終於游在對的方向了。'},
  cinder:{dawnForest:'沒有沙子。腳底下軟軟的，跑起來不太習慣。',starIslands:'星光不像太陽。……不過，我的帆還是張得開。',reverseRealm:'露水往上飛，像倒過來的沙暴。……帆被拉著走，我不用跑。'},
@@ -8042,7 +8038,7 @@ function discTaintHTML(){ const t=trainT(), st=trainStage('repair'), cr=typeof c
  return `<div class="disc-taint ${cr?'alert':''}"><button class="dt-btn" id="dtt" aria-expanded="false"><span>列車修復</span><b>${repairPct()}%</b><small>${cr?'需要應變':EVO_K.repair.stages[st-1]}</small></button><div class="dt-drawer" id="dtd"></div></div>`; }
 function discTaintBind(ov){ const b=ov.querySelector('#dtt'), d=ov.querySelector('#dtd'); if(!b) return;
  const fill=()=>{ const used=TAINT.used('p:core'), mats=Object.entries(MATS).filter(([m,M])=>M.use==='purify'&&matCount(m)>0), cr=typeof crActive==='function'&&crActive();
-  d.innerHTML=cr?`<button class="btn" id="dt-cr">打開應變面板</button>`:used?'<p>今天已經把光注入過水晶了。</p>':mats.length?mats.map(([m,M])=>`<button class="btn ghost matb" data-core="${m}">${itemImg(m)?`<img class="mbi" src="${itemImg(m)}" alt="">`:''}把${M.name}的光注入水晶<small>剩 ${matCount(m)}</small></button>`).join(''):'<p>身上沒有可以注入的光。<br>光苔片、花粉、星塵都可以。</p>';
+  d.innerHTML=cr?`<button class="btn" id="dt-cr">打開應變面板</button>`:used?'<p>今天已經把光注入過水晶了。</p>':mats.length?mats.map(([m,M])=>`<button class="btn ghost matb" data-core="${m}">${itemImg(m)?`<img class="mbi" src="${itemImg(m)}" alt="">`:''}把${M.name}的光注入水晶<small>剩 ${matCount(m)}</small></button>`).join(''):'<p>身上沒有可以注入的光。<br>光苔片、星塵都可以。</p>';
   const c=d.querySelector('#dt-cr'); if(c) c.onclick=()=>{ closeOv(ov); setTimeout(()=>crPanel(),280); };
   d.querySelectorAll('[data-core]').forEach(x=>x.onclick=()=>{ if(!TAINT.once('p:core')) return; const m=x.dataset.core; state.materials[m]=matCount(m)-1; trainTAdd(-4,`把${MATS[m].name}的光注入了控制晶盤的水晶。`); save(); SFX.tone(1046,0,1,'sine',.03); fxBurstAt(x,'#bff4ff');
    const crys=ov.querySelector('.dsc-crystal'); if(crys){ crys.classList.remove('fed'); void crys.getBBox; crys.classList.add('fed'); }
@@ -8553,7 +8549,7 @@ function otProj(){ const st=trainStage('sky'), done=CONSTS.filter(x=>constDone(x
  if(st>=4&&!state.clues.includes('clue_r_wait')&&state.currentPhase==='voyage') setTimeout(()=>sense('（投影裡那條光……好像通往寂滅虛空的中央。）'),800); }
 function cabCore(){ const t=trainT(), st=trainStage('repair'), used=TAINT.used('p:core'), mats=Object.entries(MATS).filter(([m,M])=>M.use==='purify'&&matCount(m)>0);
  const ov=panel(`<div class="eyebrow">駕駛室・控制晶盤</div><h2>核心水晶</h2><p>${EVO_K.repair.got[st-1]}</p><p class="cs-rec">界染：${TAINT.val()}（列車：${EVO_K.repair.stages[st-1]}）</p>
-    ${matButtons('purify')?`<h3 class="prep-h">點燃材料，淨化界染（每份 −8）</h3><div class="zask">${matButtons('purify')}</div>`:'<p class="cs-rec">身上沒有可以點燃的光。光苔片、花粉、星塵都可以。</p>'}<div class="zask"><button class="btn ghost" data-growth>列車成長紀錄</button></div>`,'care growov');
+    ${matButtons('purify')?`<h3 class="prep-h">點燃材料，淨化界染（每份 −8）</h3><div class="zask">${matButtons('purify')}</div>`:'<p class="cs-rec">身上沒有可以點燃的光。光苔片、星塵都可以。</p>'}<div class="zask"><button class="btn ghost" data-growth>列車成長紀錄</button></div>`,'care growov');
  ov.querySelector('[data-growth]').onclick=()=>{ closeOv(ov); setTimeout(()=>growthPanel(),280); };
  ov.querySelectorAll('[data-core]').forEach(b=>b.onclick=()=>{ if(!TAINT.once('p:core')) return; const m=b.dataset.core; state.materials[m]=matCount(m)-1; trainTAdd(-4,`把${MATS[m].name}的光注入了列車核心。`); save(); SFX.tone(1046,0,1,'sine',.03); fxBurstAt(b,'#bff4ff'); closeOv(ov); sense('（核心水晶把光吸了進去。車窗好像亮了一點點。）'); evoSync(); render(); }); }
 const GUARD_REC=[
@@ -16323,14 +16319,14 @@ function act6Tick(){ if(!state||!state.act5||!state.act5.done) return; if(!state
   if(!a.said.mind&&C.stage!=='W4'&&(v.progress>=.35||(a.said.id&&v.progress>=.25))){ C.stage='W3'; crSign(); trainTAdd(2); save();
    return a6say('mind',[[ACT5_ID,'……值勤精靈。月光一直在拉我的觸手。'],[ACT5_ID,'我、我有點怕……'],['self','棲息車廂的空氣……好像變得混濁了。'],['dragon','乘客的不安，也是一種意念。意念會讓界染沾得更深。'],['dragon','去陪陪牠吧。']]); }
   if(a.said.mind&&C.stage!=='W4'&&(v.progress>=.6||(a.said.calmed&&v.progress>=.5))&&!a.said.burst){
-   return a6say('burst',[['dragon','潮水要上來了。'],['dragon','精靈不戰鬥。看清楚、淨化、照顧大家……還有，請乘客幫忙。'],['dragon','列車有自己的保護。我到外面去擋著。'],['dragon','索拉懂月界的潮汐。去找牠，帶牠到觀測車廂。']],()=>{ const o=window.CRISIS_TEST; window.CRISIS_TEST=true; try{ crOutbreak(); }finally{ window.CRISIS_TEST=o; } }); }
+   return a6say('burst',[['dragon','潮水要上來了。精靈不戰鬥——看清楚、淨化、照顧大家，還有，請乘客幫忙。'],['dragon','索拉懂月界的潮汐。去找牠，帶牠到觀測車廂。']],()=>{ const o=window.CRISIS_TEST; window.CRISIS_TEST=true; try{ crOutbreak(); }finally{ window.CRISIS_TEST=o; } }); }
   if(a.said.burst&&!C.burst&&!act4Busy()){ const o=window.CRISIS_TEST; window.CRISIS_TEST=true; try{ crOutbreak(); }finally{ window.CRISIS_TEST=o; } return; }   /* 中途離開又回來：補上爆發 */
   return; }
  /* 淨化 */
  if(a.resolved&&!a.said.after&&idle<1500) return;   /* 先讓危機結果的對話說完 */
  if(a.resolved&&!a.said.after){ const pol=((state.carPol||{}).habitat||0)>0, need=pol&&!Object.entries(MATS).some(([m,M])=>M.use==='purify'&&matCount(m)>0);
   if(need){ state.materials.mosslight=(state.materials.mosslight||0)+1; setTimeout(()=>toast('取得：光苔片 ×1'),400); }
-  return a6say('after',pol?[['dragon','潮水退了。可是棲息車廂，還沾著一點界染。'],['dragon','駕駛室的控制晶盤，可以淨化車廂。'+(need?'這片光苔給你。':'')+'你自己身上的，就去溫室的沙發休息，守望藤會照看你。']]:[['dragon','潮水退了。'],['dragon','沾上來的界染，都在你身上。去溫室的沙發休息，或是在列車核心點燃光苔，都可以淨化。']]); }
+  return a6say('after',pol?[['dragon','棲息車廂，還沾著一點界染。'],['dragon','駕駛室的控制晶盤，可以淨化車廂。'+(need?'這片光苔給你。':'')+'你自己身上的，就去溫室的沙發休息，守望藤會照看你。']]:[['dragon','沾上來的界染，都在你身上。去溫室的沙發休息，或是在列車核心點燃光苔，都可以淨化。']]); }
  if(a.resolved&&a.said.after&&!a.said.pured&&!(((state.carPol||{}).habitat||0)>0)){ a.said.pured=1; save(); }
  /* 防卡關：危機中把光苔用掉了，車廂還沾著界染 → 曦淵再給一片（序章裡沒辦法下車採集） */
  if(a.resolved&&a.said.after&&!a.said.pured&&((state.carPol||{}).habitat||0)>0&&!a.said.gave2&&!Object.entries(MATS).some(([m,M])=>M.use==='purify'&&matCount(m)>0)){ a.said.gave2=1; state.materials=state.materials||{}; state.materials.mosslight=(state.materials.mosslight||0)+1; save();
@@ -18236,7 +18232,7 @@ setInterval(()=>{ try{ if(!xyPhase()||!RUNNING||state.currentCarriage!=='cab'||a
    ================================================================ */
 const xyPre=()=>!!(state&&state.act3&&state.act3.entered&&!state.act3.xyCall&&!state.act3.introduced);
 const xyWakeReady=()=>!!(state&&state.act3&&state.act3.xyMet&&state.act3.xyAsked&&!state.act3.introduced&&state.currentPhase==='docked');
-XY_CALL.length=0; XY_CALL.push(['dragon','（車頭的方向，傳來一個低沉的聲音。）……有誰在那裡嗎？'],['self','……！是聲音？'],['self','這裡……還有別的生命！'],['dragon','到前面來。最前面的駕駛室。'],['self','等一下——我有好多好多事想問！']);
+XY_CALL.length=0; XY_CALL.push(['dragon','（車頭的方向，傳來一個低沉的聲音。）……有誰在那裡嗎？'],['self','……！還有別的生命？'],['dragon','到前面來。最前面的駕駛室。'],['self','等一下——我有好多好多事想問！']);
 act3TrainIntro=function(){ const s=state.act3; if(!s||!s.entered||s.introduced) return false; if(s.look||s.xyCall) return false;
  setTimeout(()=>dialogueScript([['self','……這裡是？'],['self','好大……裡面，比外面看起來大好多。'],['self','……四處走走看吧。']],()=>{ s.look=1; s.lookT=Date.now(); s.walk=[state.currentCarriage]; save(); render(); }),1100); return true; };
 /* 走走看看：先不播車廂介紹 */
@@ -18256,23 +18252,21 @@ act3TrainIntro=function(){ const s=state.act3; if(!s||!s.entered||s.introduced) 
 setInterval(()=>{ try{ const s=state&&state.act3; if(!xyPre()||!s.look||!RUNNING||act4Busy()) return;
   s.walk=s.walk||[]; if(!s.walk.includes(state.currentCarriage)){ s.walk.push(state.currentCarriage); save(); }
   if(s.walk.length>=3||state.currentCarriage==='cab'||Date.now()-(s.lookT||0)>50000){ s.xyCall=1; save(); render();
-   dialogueScript(state.currentCarriage==='cab'?[['dragon','……有誰在那裡嗎？'],['self','……！是聲音？'],['self','這裡……還有別的生命！']]:XY_CALL,()=>render()); } }catch(e){ console.error(e); } },900);
+   dialogueScript(state.currentCarriage==='cab'?[['dragon','……有誰在那裡嗎？'],['self','……！還有別的生命？']]:XY_CALL,()=>render()); } }catch(e){ console.error(e); } },900);
 /* 駕駛室：一個一個問 */
 const XY_Q=[['me','我是誰？',[['dragon','你是精靈。從沉睡之地醒過來的精靈。'],['dragon','為什麼醒來……我也不知道。可是你身上有一種光——能讓睡著的東西，跟著醒過來的光。']]],
- ['here','這裡是哪裡？',[['dragon','晨曦森林。日界——人類那一邊的世界，地球上的一片森林。'],['dragon','人類看不見我們，也看不見這列車。']]],
- ['what','這列車……是什麼？',[['dragon','很久很久以前，古老的守護者造了它。'],['dragon','它能穿過日界、月界，還有世界的縫隙。載著各種生命，去牠們想去的地方。']]],
- ['move','列車……會動嗎？',[['dragon','會。可是它睡了很久。'],['dragon','沉睡之地幾乎沒有生命，列車也跟著睡著了。……可是，你醒了。']]],
- ['where','它會開到哪裡去？',[['dragon','哪裡都可以。'],['dragon','只是，它要一個「想去某個地方」的心願，才會出發。']]]];
+ ['here','這裡是哪裡？這列車是什麼？',[['dragon','晨曦森林，日界——人類那一邊的世界。人類看不見我們，也看不見這列車。'],['dragon','這列車，是很久以前古老的守護者造的。它能穿過日界、月界，還有世界的縫隙，載著生命去牠們想去的地方。']]],
+ ['where','它會開到哪裡去？',[['dragon','哪裡都可以。可是它睡了很久——沉睡之地幾乎沒有生命，列車也跟著睡著了。'],['dragon','……可是，你醒了。']]]];   /* 2026-12-07：五題縮成三題 */
 function xyAsk(done){ const s=state.act3, got=s.xyQ=Array.isArray(s.xyQ)?s.xyQ:[]; const left=XY_Q.filter(q=>!got.includes(q[0])); if(!left.length) return done();
  const D=charOf('dragon'), el=document.createElement('div'); el.className='dlg dragon-talk xy-ask';
  el.innerHTML=`<div class="who" style="left:50%">${portraitOf(D,1)}</div><div class="box"><div class="nm">${D.name}</div><div class="tx">${got.length?'……還有什麼想問的？':'……問吧。'}</div><div class="chs">${left.map(q=>`<button data-q="${q[0]}">${q[1]}</button>`).join('')}</div></div>`;
  $('#layer').appendChild(el); BL.push(D.name,el.querySelector('.tx').textContent);
  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); const q=XY_Q.find(x=>x[0]===b.dataset.q); el.remove(); if(!got.includes(q[0])) got.push(q[0]); save(); dialogueScript([['self',q[1]]].concat(q[2]),()=>xyAsk(done)); }); }
 function xyAskDone(){ const s=state.act3; s.xyAsked=1; save(); render();
- dialogueScript([['dragon','……想問的，都問完了吧。'],['dragon','那麼——把手放上控制晶盤。'],['self','前面那顆……大大的水晶？']],()=>render()); }
+ dialogueScript([['dragon','那麼——把手放上前面的控制晶盤吧。']],()=>render()); }
 xyTour=function(){ const s=state.act3; s.xyMet=1; save();
  dialogueScript([['dragon','（一條蒼藍色的龍，盤在控制晶盤前。牠慢慢睜開眼睛。）……新的渡守，來了嗎？'],['self','渡守？……你在說什麼？'],
-  ['dragon','……不對。你不是祂。你身上有沉睡之地的味道——你是從那裡醒來的。'],['dragon','我是曦淵，一直守著這列車的龍。'],['self','龍……！'],['dragon','……你一定有很多想問的吧。']],()=>xyAsk(xyAskDone)); };
+  ['dragon','……不對。你不是祂。你身上有沉睡之地的味道。……我是曦淵，一直守著這列車的龍。'],['dragon','你一定有很多想問的吧。']],()=>xyAsk(xyAskDone)); };
 /* 讀檔回來：問到一半 */
 setInterval(()=>{ try{ const s=state&&state.act3; if(!s||!s.xyMet||s.xyAsked||s.introduced||!RUNNING||state.currentCarriage!=='cab'||act4Busy()) return; xyAsk(xyAskDone); }catch(e){ console.error(e); } },1500);
 /* 把手放上控制晶盤：畫面中央的小列車，一節一節亮起來 */
@@ -18285,7 +18279,7 @@ function xyWake(){ const s=state.act3; if(s.introduced||xyWaking) return; xyWaki
  const m=xyTrainMap(); m.classList.add('wake'); m.onclick=null; const cars=[...m.querySelectorAll('.xy-car')]; let k=0;
  const fin=()=>{ xyWaking=false; s.introduced=true; state.carSeen=Array.from(new Set((state.carSeen||[]).concat(Object.keys(CAR_INTRO)))); act4Init(); act4Skip();
   logJ('把手放上控制晶盤。列車的車廂，一節一節醒了過來。','find'); save(); render();
-  dialogueScript([['self','……亮了。一節、一節……'],['dragon','列車醒了。……可是，還不能出發。'],['dragon','要出發，得有一個「想去某個地方」的心願。'],['dragon','……嗯？棲息車廂那邊，好像有什麼在發光。'],['self','我去看看！']],()=>render()); };
+  dialogueScript([['self','……亮了。一節、一節……'],['dragon','列車醒了。可是要出發，還得有一個「想去某個地方」的心願。'],['dragon','……嗯？棲息車廂那邊，好像有什麼在發光。']],()=>render()); };
  const step=()=>{ if(k>=cars.length){ setTimeout(()=>{ m.classList.remove('on'); setTimeout(()=>m.remove(),700); fin(); },window.XY_FAST?100:1100); return; }
   cars[k].classList.add('lit'); if(SFX.on()) SFX.tone(523+k*88,0,1.1,'sine',.012); k++; setTimeout(step,window.XY_FAST?100:650); };
  setTimeout(step,window.XY_FAST?100:700); }
@@ -19937,5 +19931,68 @@ setInterval(()=>{ try{ if(!state||!state.trkNote||!dutyCh3()) return; const n=st
 #hud .snd.setb span{font-size:15px}
 @media (max-width:640px){#hud .snd.setb{width:30px;padding:0;justify-content:center;font-size:0;border-radius:50%}#hud .snd.setb span{font-size:15px}
  #decobar{left:12px;right:12px;transform:none;border-radius:16px;max-width:none;padding:8px 10px 8px 14px}body.deco-on #trk,body.deco-on #lbtog{display:none}}`; document.head.appendChild(st); }
+
+
+/* ================================================================
+   2026-12-07：9. 材料合併（六種 → 三種）
+   澆灌：晨露＋潮汐晶砂 → 靈露（效果原本就一樣）
+   淨化：光苔片＋花粉＋極光苔 → 光苔片（點燃時效果原本就一樣）
+   星塵維持（淨化、多長一段、修結界、當獎勵）
+   舊存檔的數量合併進去；程式裡寫到舊名字的地方，自動對到新的
+   ================================================================ */
+const MAT_ALIAS={sand:'dew',pollen:'mosslight',auroramoss:'mosslight'};
+MATS.dew.name='靈露'; MATS.dew.desc='葉尖上的晨露、潮水邊的晶砂，收進瓶子裡，都會化成同一種靈露。澆灌培育艙，植物會立刻長大開花。';
+MATS.mosslight.desc='林間的光苔、花心抖落的花粉、極光時長出的苔，收在一起都是光苔片。在駕駛室的列車核心點燃，柔光能淨化界染度。';
+Object.entries(MAT_ALIAS).forEach(([a,t])=>{ const M=MATS[a]; if(!M) return; M.name=MATS[t].name; M.color=MATS[t].color; M.desc=MATS[t].desc; Object.defineProperty(MATS,a,{value:M,enumerable:false,configurable:true,writable:true}); if(ITEM_IMG[t]) ITEM_IMG[a]=ITEM_IMG[t]; });
+Object.values(FORAGE).forEach(F=>{ (F.pool||[]).forEach(e=>{ if(MAT_ALIAS[e[0]]) e[0]=MAT_ALIAS[e[0]]; }); });
+function matWrap(){ if(!state) return; let m=state.materials||{}; if(m.__px) return; m=Object.assign({},m);
+ Object.entries(MAT_ALIAS).forEach(([a,t])=>{ if(m[a]){ m[t]=(m[t]||0)+m[a]; } delete m[a]; });
+ state.materials=new Proxy(m,{get(o,k){ if(k==='__px') return true; return o[MAT_ALIAS[k]||k]; },set(o,k,v){ o[MAT_ALIAS[k]||k]=v; return true; },has(o,k){ return (MAT_ALIAS[k]||k) in o; },deleteProperty(o,k){ delete o[MAT_ALIAS[k]||k]; return true; }}); }
+{ const ns2=normalizeState; normalizeState=function(){ const r=ns2.apply(this,arguments); try{ matWrap(); }catch(e){} return r; }; }
+setInterval(()=>{ try{ matWrap(); }catch(e){} },800);
+try{ matWrap(); }catch(e){}
+if(CR_ACT.repair) CR_ACT.repair.cost={dew:2};
+
+/* ================================================================
+   2026-12-07：10. 重複的說明收成「？」
+   同一個視窗第二次打開時，跟上次一字不差的說明段落會收起來；視窗上多一個「？」，需要時點開看
+   （只收「每次都一樣」的段落；每次不同的內容照常顯示。整個視窗只有那一段時，不收）
+   ================================================================ */
+const EXPL_K='riyue-expl';
+let EXPL={}; try{ EXPL=JSON.parse(localStorage.getItem(EXPL_K)||'{}')||{}; }catch(e){ EXPL={}; }
+const explSave=()=>{ try{ localStorage.setItem(EXPL_K,JSON.stringify(EXPL)); }catch(e){} };
+const explHash=s=>{ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return (h>>>0).toString(36); };
+function explKey(ov){ const P=ov.querySelector('.panel')||ov, h=P.querySelector('h2'); return [...ov.classList].filter(c=>!/^(on|show|closing|in|open)$/.test(c)).sort().join('.')+'|'+(h?h.textContent.trim().slice(0,30):''); }
+function explRun(ov){ try{ if(!ov.isConnected||ov.classList.contains('closing')) return; const P=ov.querySelector('.panel')||ov; const key=explKey(ov), S=EXPL[key]=EXPL[key]||[];
+ const ps=[...P.querySelectorAll('p')].filter(p=>!p.dataset.ex&&!p.closest('button,.pur-done,.zask,.eyebrow')&&!p.classList.contains('pur-done')&&!p.querySelector('button,input,a,select')&&p.textContent.trim().length>=24);
+ if(!ps.length) return; const fold=[]; let changed=false;
+ ps.forEach(p=>{ p.dataset.ex='1'; const h=explHash(p.textContent.trim()); if(S.includes(h)) fold.push(p); else { S.push(h); if(S.length>30) S.shift(); changed=true; } });
+ if(changed) explSave(); if(!fold.length) return;
+ const total=P.textContent.replace(/\s+/g,'').length, ft=fold.reduce((a,p)=>a+p.textContent.replace(/\s+/g,'').length,0); if(total-ft<40) return;
+ fold.forEach(p=>p.classList.add('expl'));
+  let hd=null; for(let n=fold[0].parentElement;n&&n!==P.parentElement&&!hd;n=n.parentElement) hd=n.querySelector('h2,h3');
+  if(hd&&hd.querySelector('.expl-q')) return; if(!hd&&P.querySelector(':scope > .expl-q')) return;
+  const b=document.createElement('button'); b.type='button'; b.className='expl-q'+(hd?' inl':''); b.textContent='？'; b.title='說明'; b.setAttribute('aria-label','顯示說明');
+  b.onclick=e=>{ e.stopPropagation(); P.classList.toggle('expl-open'); P.querySelectorAll('.expl-q').forEach(x=>x.classList.toggle('on',P.classList.contains('expl-open'))); };
+  if(hd) hd.appendChild(b); else P.insertBefore(b,P.firstChild); }catch(e){ console.error(e); } }
+new MutationObserver(ms=>{ ms.forEach(m=>{ const t=m.target.closest?m.target.closest('#layer .ov'):null; if(t){ clearTimeout(t.__exT); t.__exT=setTimeout(()=>explRun(t),80); } m.addedNodes.forEach(n=>{ if(n.nodeType===1&&n.matches&&n.matches('.ov')){ clearTimeout(n.__exT); n.__exT=setTimeout(()=>explRun(n),80); } }); }); }).observe(document.getElementById('layer')||document.body,{childList:true,subtree:true});
+{ const st=document.createElement('style'); st.textContent=`
+#layer .ov .panel{position:relative}
+#layer .ov .expl-q{position:absolute;top:14px;right:56px;width:28px;height:28px;border-radius:50%;border:1px solid rgba(243,220,160,.55);background:rgba(243,220,160,.1);color:#f3dca0;font:inherit;font-size:14px;line-height:1;cursor:pointer;z-index:3}
+#layer .ov .expl-q.on{background:rgba(243,220,160,.3)}
+#layer .ov .expl-q.inl{position:static;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:10px;vertical-align:middle;font-size:12px;letter-spacing:0;border-color:currentColor;color:inherit;opacity:.7}
+#layer .ov p.expl{display:none}
+#layer .ov .expl-open p.expl,#layer .ov.expl-open p.expl{display:block;border-left:3px solid rgba(243,220,160,.5);padding-left:10px;opacity:.9}`; document.head.appendChild(st); }
+
+
+/* 10（續）：小抽屜（培育艙、守望藤等）裡，每次都一樣的小字說明也收成「？」 */
+function explRunHdw(w){ try{ const B=w.querySelector('.hdw-box')||w; const nm=(B.querySelector('.hdw-line,b,h3')||{}).textContent||''; const key='hdw|'+nm.trim().slice(0,16), S=EXPL[key]=EXPL[key]||[];
+ const sm=[...B.querySelectorAll('.hdw-note small')].filter(x=>!x.dataset.ex&&x.textContent.trim().length>=14); if(!sm.length) return; const fold=[]; let ch=false;
+ sm.forEach(x=>{ x.dataset.ex='1'; const h=explHash(x.textContent.trim()); if(S.includes(h)) fold.push(x); else { S.push(h); if(S.length>30) S.shift(); ch=true; } }); if(ch) explSave(); if(!fold.length) return;
+ fold.forEach(x=>{ x.classList.add('expl'); const p=x.previousSibling; if(p&&p.nodeName==='BR') p.classList?p.classList.add('expl'):null; });
+ if(!B.querySelector(':scope > .expl-q')){ const b=document.createElement('button'); b.type='button'; b.className='expl-q'; b.textContent='？'; b.title='說明'; b.setAttribute('aria-label','顯示說明'); b.onclick=e=>{ e.stopPropagation(); B.classList.toggle('expl-open'); b.classList.toggle('on',B.classList.contains('expl-open')); }; B.insertBefore(b,B.firstChild); } }catch(e){} }
+new MutationObserver(ms=>{ ms.forEach(m=>{ const w=m.target.closest?m.target.closest('.hdw'):null; const L=w?[w]:[...m.addedNodes].filter(n=>n.nodeType===1&&n.matches&&n.matches('.hdw')); L.forEach(w=>{ clearTimeout(w.__exT); w.__exT=setTimeout(()=>explRunHdw(w),80); }); }); }).observe(document.body,{childList:true,subtree:true});
+{ const st=document.createElement('style'); st.textContent=`.hdw-box{position:relative}.hdw-box>.expl-q{position:absolute;top:0;left:-32px;width:24px;height:24px;border-radius:50%;border:1px solid rgba(243,220,160,.55);background:rgba(243,220,160,.1);color:#f3dca0;font:inherit;font-size:12px;cursor:pointer;z-index:3}
+.hdw-box:not(.expl-open) .expl{display:none}body:has(.hdw) #pabar{opacity:0;pointer-events:none}.hdw-box>.expl-q.on{background:rgba(243,220,160,.3)}`; document.head.appendChild(st); }
 
 </script>
