@@ -15000,7 +15000,7 @@ const ACT1=(()=>{
 
  /* ---------- 介面 ---------- */
  const CSS=`
-body.in-act1>:not(#act1):not(script):not(style){visibility:hidden}
+body.in-act1>:not(#act1):not(#rfx):not(script):not(style){visibility:hidden}
 .a1{position:fixed;inset:0;z-index:9000;background:#03040f;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;font-family:var(--f-body)}
 .a1 canvas.a1-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .a1-fade{position:absolute;inset:0;background:#000;pointer-events:none;opacity:1}
@@ -15017,6 +15017,9 @@ body.in-act1>:not(#act1):not(script):not(style){visibility:hidden}
 .a1.touch .a1-say.wait .nx::before,.in-act1.touch .a1-say.wait .nx::before{content:'點一下繼續'}
 .in-act1 .a1-say .dlg-ctl{top:-34px}
 .in-act1 .a1-tip{bottom:auto!important;top:clamp(70px,11vh,96px)}
+.a1 .a1-tip,.in-act1 .a1-tip{bottom:auto!important;top:clamp(92px,17vh,150px)}
+.a1 .a2-tip,.a1 .a3-tip2{left:50%;right:auto;top:clamp(92px,17vh,150px);transform:translateX(-50%);font-size:clamp(14px,2vmin,17px);padding:9px 20px;white-space:normal;max-width:calc(100vw - 32px);text-align:center;box-shadow:0 4px 24px rgba(0,0,20,.35)}
+.a1 .a2-tip.on~.a1-tip.on{top:clamp(140px,24vh,200px)}
 .in-act1.touch .a1-say,.a1.touch .a1-say{bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}
 .a1-tip{position:absolute;left:50%;bottom:clamp(30px,7vh,64px);transform:translate(-50%,8px);padding:9px 18px;border-radius:999px;background:rgba(10,12,34,.55);border:1px solid rgba(230,215,170,.38);
  color:#fff6e2;font-family:var(--f-display);font-size:clamp(13px,1.9vmin,16px);letter-spacing:.12em;white-space:nowrap;backdrop-filter:blur(6px);opacity:0;transition:opacity .6s,transform .6s;pointer-events:none;z-index:4}
@@ -15265,7 +15268,7 @@ body.in-act1>:not(#act1):not(script):not(style){visibility:hidden}
   drawMotes(false);
   if(HOOKS.drawPre.length) runHooks('drawPre',x,W,H,C);
   /* 精靈與倒影 */
-  if(img.complete&&img.naturalWidth&&dark&&!spr.hide){ const idl=(lock||saying())?1:0, bob=(Math.sin(T*1.6)*(.12+.18*idl)+Math.sin(T*.63)*.08*idl)*(1-clamp(P.vt/8,0,1)), pr=proj(P.x,P.y+bob,P.z);
+  if(img.complete&&img.naturalWidth&&dark&&!spr.hide){ const idl=(lock||saying())?1:.7, bob=(Math.sin(T*1.6)*(.12+.18*idl)+Math.sin(T*.63)*.08*idl)*(1-clamp(P.vt/8,0,1)), pr=proj(P.x,P.y+bob,P.z);
    if(pr){ const h=2.7*f/pr.z, w=h*IW/IH, lit=(1-Math.cos(cam.off))/2, flap=1+Math.sin(T*(P.vt>1||Math.abs(P.vy)>1?7:3.2))*(.035+.035*idl);
     const rp=SL3D.pastEdge(P)?null:proj(P.x,-(P.y+bob),P.z); if(rp&&rp.y-h/2<H){ x.save(); x.globalAlpha=.22*(1-clamp(P.y/8,0,1)*.5); x.translate(rp.x+Math.sin(T*2)*2,rp.y); x.scale(1,-.92); x.rotate(P.bank); const ga=x.globalAlpha, bkR=BSH.img.complete&&BSH.img.naturalWidth&&!spr.sleep?clamp(((1-lit)-.25)/.5,0,1):0; x.globalAlpha=ga*(1-bkR); x.drawImage(img,-w/2,-h/2,w,h); x.globalAlpha=ga*.6*(1-bkR); x.drawImage(dark,-w/2,-h/2,w,h); if(bkR>0){ const k=Math.floor(T*BSH.fps)%BSH.n, hb=h*.92, wb=hb*BSH.W/BSH.H; x.globalAlpha=ga*bkR; x.drawImage(BSH.img,(k%BSH.cols)*BSH.W,Math.floor(k/BSH.cols)*BSH.H,BSH.W,BSH.H,-wb/2,-hb/2,wb,hb); } x.restore(); }
     x.save(); x.translate(pr.x,pr.y); x.rotate(P.bank+spr.tilt+Math.sin(T*.9)*.06*idl); x.scale(1,flap);
@@ -15275,7 +15278,7 @@ body.in-act1>:not(#act1):not(script):not(style){visibility:hidden}
     x.globalAlpha=.32*back*fa; x.drawImage(rim,-w*.51,-h*.52,w*1.02,h*1.03); x.globalAlpha=fa;
     x.drawImage(img,-w/2,-h/2,w,h); x.globalAlpha=dk*fa; x.drawImage(dark,-w/2,-h/2,w,h); x.globalAlpha=1;
     bshDraw(x,0,0,h,bk);
-    if(sl>0){ const hs=h*1.05, ws=hs*SLP.naturalWidth/SLP.naturalHeight; x.globalAlpha=sl; x.drawImage(SLP,-ws/2,-hs/2,ws,hs); x.globalAlpha=sl*clamp(spr.sleep*.35,0,.35); x.fillStyle='#0a0a24'; x.globalCompositeOperation='source-atop'; x.globalCompositeOperation='source-over'; x.globalAlpha=1; }
+    if(sl>0){ const hs=h*1.05*(1+Math.sin(T*1.3)*.025), ws=hs*SLP.naturalWidth/SLP.naturalHeight; x.globalAlpha=sl; x.drawImage(SLP,-ws/2,-hs/2,ws,hs); x.globalAlpha=sl*clamp(spr.sleep*.35,0,.35); x.fillStyle='#0a0a24'; x.globalCompositeOperation='source-atop'; x.globalCompositeOperation='source-over'; x.globalAlpha=1; }
     const sc=h/IH;
     if(lit>.45&&spr.eye>0){ for(const ex of [379,424]){ const exx=(ex-ICX)*sc, eyy=(127-ICY)*sc, rr=Math.max(1.2,5*sc);
       x.fillStyle=`rgba(255,196,120,${.85*spr.eye*lit})`; x.beginPath(); x.ellipse(exx,eyy,rr,rr*spr.eye*.8+.01,0,0,7); x.fill();
@@ -15885,9 +15888,18 @@ const ACT3=(()=>{
   {x:RC.x+U0.x*120-N0.x*170,z:RC.z+U0.z*120-N0.z*170,y:16,r:17,img:'boundlessCorridor',sd:3.7},
   {x:RC.x+U0.x*300-N0.x*60,z:RC.z+U0.z*300-N0.z*60,y:58,r:14,img:'reverseRealm',sd:4.4},
   {x:RC.x-U0.x*130-N0.x*190,z:RC.z-U0.z*130-N0.z*190,y:30,r:13,img:'silentVoid',sd:5.9},
+  /* 2026-12-09：找回「很多碎片漂在空中」——更多、更大、更高，也有晨曦森林 */
+  {x:RC.x+U0.x*80+N0.x*150,z:RC.z+U0.z*80+N0.z*150,y:46,r:22,img:'dawnForest',fx:.66,sd:8.1},
+  {x:RC.x-U0.x*60+N0.x*230,z:RC.z-U0.z*60+N0.z*230,y:88,r:16,img:'dawnForest',fx:.25,sd:9.3},
+  {x:RC.x+U0.x*240+N0.x*120,z:RC.z+U0.z*240+N0.z*120,y:96,r:18,img:'starIslands',src:'loc-starIslands-2.jpg',sd:10.2},
+  {x:RC.x-U0.x*260+N0.x*160,z:RC.z-U0.z*260+N0.z*160,y:70,r:17,img:'timeriftSea',src:'loc-timeriftSea-2.jpg',sd:11.7},
+  {x:RC.x+U0.x*30+N0.x*300,z:RC.z+U0.z*30+N0.z*300,y:128,r:20,img:'dawnForest',fx:.5,sd:12.4},
+  {x:RC.x-U0.x*330-N0.x*40,z:RC.z-U0.z*330-N0.z*40,y:110,r:15,img:'boundlessCorridor',src:'loc-boundlessCorridor-2.jpg',sd:13.8},
+  {x:RC.x+U0.x*360+N0.x*60,z:RC.z+U0.z*360+N0.z*60,y:140,r:16,img:'dawnForest',fx:.8,sd:14.6},
+  {x:RC.x-U0.x*150+N0.x*340,z:RC.z-U0.z*150+N0.z*340,y:160,r:14,img:'reverseRealm',fx:.35,sd:15.3},
   {x:RC.x,z:RC.z,y:20,r:54,main:true,sd:7.2}];
  const IMGS={}; let imgsOk=false;
- function loadImgs(){ if(imgsOk) return; imgsOk=true; { const im=new Image(); im.src=LOC_IMG.dawnForest; IMGS.dawnForest=im; } WINS.forEach(w=>{ if(w.img&&!IMGS[w.img]){ const im=new Image(); im.src=LOC_IMG[w.img]; IMGS[w.img]=im; } }); }
+ function loadImgs(){ if(imgsOk) return; imgsOk=true; { const im=new Image(); im.src=LOC_IMG.dawnForest; IMGS.dawnForest=im; } WINS.forEach(w=>{ const k=w.src||w.img; if(k&&!IMGS[k]){ const im=new Image(); im.src=w.src||LOC_IMG[w.img]; IMGS[k]=im; } }); }
  /* 列車（程式繪製的暫代造型：沒有燈、覆著薄霧） */
  const CARS=[{a0:20,a1:38,loco:1},{a0:3,a1:18.5},{a0:-14,a1:1.5},{a0:-31,a1:-15.5}];
  const CW=4.6, CY0=3, CY1=9.2;   /* 停在森林的地面上 */
@@ -16024,10 +16036,10 @@ const ACT3=(()=>{
   for(let i=0;i<8;i++){ const t=i*.785+sd+T*.05, px=cx+Math.cos(t)*R*1.12, py=cy+Math.sin(t)*R*.92+Math.sin(T+i)*2, r=Math.max(1,R*.03); x.fillStyle=`rgba(255,240,210,${.5*al*(.5+.5*Math.sin(T*1.7+i))})`; x.fillRect(px-r/2,py-r/2,r,r); }
   x.restore(); }
  function drawWin(x,W,H,C,w){ const a=A(), T=a.T, pr=a.proj(w.x,w.y+Math.sin(T*.3+w.sd)*1.5,w.z); if(!pr) return; const dd=Math.hypot(w.x-a.P.x,w.z-a.P.z);
-  const al=ap*dimK()*clamp((1150-dd)/550,0,1)*clamp(1-ob*.8,0,1); if(al<.02) return; const R=w.r*C.f/pr.z; if(R<1.5||pr.x+R*2<0||pr.x-R*2>W) return;
-  const im=IMGS[w.img];
+  const al=ap*dimK()*clamp((1500-dd)/600,0,1)*clamp(1-ob*.8,0,1); if(al<.02) return; const R=w.r*C.f/pr.z; if(R<1.5||pr.x+R*2<0||pr.x-R*2>W) return;
+  const im=IMGS[w.src||w.img];
   x.save(); shape(x,pr.x,pr.y,R,w.sd,T); x.clip(); x.globalAlpha=al*.92;
-  if(im&&im.complete&&im.naturalWidth){ const par=clamp((pr.x-W/2)/W,-1,1)*R*.5, iw=R*3.4, ih=iw*im.naturalHeight/im.naturalWidth; x.drawImage(im,pr.x-iw/2-par,pr.y-ih/2,iw,ih); }
+  if(im&&im.complete&&im.naturalWidth){ const par=clamp((pr.x-W/2)/W,-1,1)*R*.5, iw=R*(w.fx!=null?4:3.4), ih=iw*im.naturalHeight/im.naturalWidth, fo=w.fx!=null?(w.fx-.5)*iw:0; x.drawImage(im,pr.x-iw/2-par-fo,pr.y-ih/2,iw,ih); }
   else { x.fillStyle='#2a2660'; x.fillRect(pr.x-R*2,pr.y-R*2,R*4,R*4); }
   x.globalAlpha=1; const g=x.createRadialGradient(pr.x,pr.y,R*.4,pr.x,pr.y,R*1.2); g.addColorStop(0,'rgba(20,16,50,0)'); g.addColorStop(1,`rgba(20,16,50,${.55*al})`); x.fillStyle=g; x.fillRect(pr.x-R*1.3,pr.y-R*1.3,R*2.6,R*2.6);
   x.restore(); edge(x,pr.x,pr.y,R,w.sd,T,al); }
@@ -16046,11 +16058,13 @@ const ACT3=(()=>{
   if(im&&im.complete&&im.naturalWidth){ const nw=im.naturalWidth, nh=im.naturalHeight, sc=Math.max(W/nw,H/nh)*1.06, iw=nw*sc, ih=nh*sc;
    let ang=Math.atan2(RC.x-C.x,RC.z-C.z)-C.yaw; ang=Math.atan2(Math.sin(ang),Math.cos(ang));
    const xi=clamp(-ang*W*.04,-(iw-W),0), yi=(H-ih)/2;                       /* 進到森林：畫面左側就是列車 */
-   const t=ob*ob*(3-2*ob), cx=pr?pr.x:W/2, cy=pr?pr.y:H/2, xo=cx-.13*iw, yo=cy-.52*ih;   /* 從縫隙看過去：列車在縫隙中間 */
-   let x0=xo+(xi-xo)*t, y0=yo+(yi-yo)*t;
+   const t=ob*ob*(3-2*ob), cx=pr?pr.x:W/2, cy=pr?pr.y:H/2;
+   /* 2026-12-09：從外面看，縫隙裡是整片晨曦森林（古樹在中間、列車在左邊）；飛進去時才慢慢放大成整個畫面 */
+   const sw=isFinite(R)&&R<1e8?Math.min(iw,R*3.9):iw, ks=sw/iw, iwS=iw*ks, ihS=ih*ks, xs=cx-.52*iwS, ys=cy-.5*ihS;
+   let x0=xs+(xi-xs)*t, y0=ys+(yi-ys)*t; const iwD=iwS+(iw-iwS)*t, ihD=ihS+(ih-ihS)*t;
    /* 畫面的邊緣不能露在縫隙裡 */
    const L=Math.max(cx-R*1.3,0), Rr=Math.min(cx+R*1.3,W), T0=Math.max(cy-R*1.05,0), B=Math.min(cy+R*1.05,H);
-   x0=Math.max(Math.min(x0,L),Rr-iw); y0=Math.max(Math.min(y0,T0),B-ih); x.drawImage(im,x0,y0,iw,ih); Object.assign(FT,{ok:true,x0,y0,sc,iw:nw,ih:nh}); }
+   x0=Math.max(Math.min(x0,L),Rr-iwD); y0=Math.max(Math.min(y0,T0),B-ihD); x.drawImage(im,x0,y0,iwD,ihD); Object.assign(FT,{ok:true,x0,y0,sc:sc*iwD/iw,iw:nw,ih:nh}); }
   const g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.75); g.addColorStop(0,'rgba(60,40,110,.08)'); g.addColorStop(1,'rgba(40,24,90,.42)'); x.fillStyle=g; x.fillRect(0,0,W,H); }
  function inner(x,W,H,C){ const a=A(), T=a.T;
   x.save(); x.globalCompositeOperation='lighter';
@@ -20249,9 +20263,9 @@ const RFX_MOON=`<g class="rx-moon"><path d="M6 -13 A14 14 0 1 0 6 13 A10.5 10.5 
 let RFX_T=0;
 function realmFx(to,opt){ try{ opt=opt||{}; const now=Date.now(); if(now-RFX_T<500) return; RFX_T=now; document.querySelectorAll('#rfx').forEach(x=>x.remove());
  const moon=to==='moon', cap=opt.cap||(moon?'月界':to==='sun'?'日界':'原本的這一邊'), sub=opt.sub||(moon?'月光漫過來……':to==='sun'?'光回來了……':'世界慢慢翻回來……');
- const d=document.createElement('div'); d.id='rfx'; d.className=(moon?'to-moon':'to-sun')+(opt.first?' first':'')+((PREFS&&PREFS.calm)?' calm':''); d.setAttribute('aria-hidden','true');
- d.innerHTML=`<div class="rx-wash"></div><div class="rx-band"></div><div class="rx-dots"></div><div class="rx-mid"><svg viewBox="-24 -24 48 48">${moon?RFX_SUN+RFX_MOON:RFX_MOON+RFX_SUN}</svg><b>${cap}</b><small>${sub}</small></div>`;
- document.body.appendChild(d); const dur=opt.first?2600:1700; setTimeout(()=>d.classList.add('out'),dur-500); setTimeout(()=>d.remove(),dur+100); }catch(e){} }
+ const d=document.createElement('div'); d.id='rfx'; d.className=(moon?'to-moon':'to-sun')+(opt.first?' first':'')+((PREFS&&PREFS.calm)?' calm':''); d.setAttribute('aria-hidden','true'); const sl=!!document.getElementById('act1'); if(sl) d.classList.add('big');
+ d.innerHTML=`<div class="rx-wash"></div><div class="rx-band"></div><div class="rx-dots"></div><div class="rx-wave"></div><div class="rx-wave w2"></div><svg class="rx-ring" viewBox="-110 -110 220 220"><circle r="92" class="g0"/><circle r="92" class="g1" pathLength="100"/><g class="hdg"><circle cx="0" cy="-92" r="9" class="hdg-glow"/><circle cx="0" cy="-92" r="3.6" class="hd"/></g></svg><div class="rx-mid"><svg viewBox="-24 -24 48 48">${moon?RFX_SUN+RFX_MOON:RFX_MOON+RFX_SUN}</svg><b>${cap}</b><small>${sub}</small></div>`;
+ document.body.appendChild(d); const dur=opt.first?3200:(d.classList.contains('big')?2900:1900); setTimeout(()=>d.classList.add('out'),dur-500); setTimeout(()=>d.remove(),dur+100); }catch(e){} }
 /* 外景 3D、沉睡之地的月亮按鈕都經過 smSet：狀態真的改變時才演（第一次顯示不演） */
 { const sm=smSet; smSet=function(b,moon){ const r=sm.apply(this,arguments); try{ if(b){ const v=!!moon; if(b.__rv!==undefined&&b.__rv!==v) realmFx(v?'moon':'sun'); b.__rv=v; } }catch(e){} return r; }; }
 /* 列車（V） */
@@ -20283,6 +20297,24 @@ document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[d
 @keyframes rxout{to{transform:rotate(-160deg) scale(.2);opacity:0}}
 @keyframes rxin{from{transform:rotate(160deg) scale(.2);opacity:0}to{transform:none;opacity:1}}
 #rfx.calm .rx-band,#rfx.calm .rx-dots{display:none}
+#rfx .rx-ring{position:absolute;left:50%;top:44%;width:min(46vmin,380px);height:min(46vmin,380px);transform:translate(-50%,-50%);overflow:visible;filter:drop-shadow(0 0 10px rgba(255,214,120,.85)) drop-shadow(0 0 26px rgba(255,190,80,.5))}
+#rfx.big .rx-ring{width:min(64vmin,560px);height:min(64vmin,560px)}
+#rfx .rx-ring circle{fill:none}
+#rfx .rx-ring .g0{stroke:rgba(255,220,150,.22);stroke-width:1.2;opacity:0;animation:rxg0 1.6s .1s ease-out forwards}
+#rfx .rx-ring .g1{stroke:#ffd98a;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100;transform:rotate(-90deg);animation:rxdraw 1.15s .15s cubic-bezier(.45,0,.25,1) forwards,rxglow 1.2s 1.3s ease-in-out forwards}
+#rfx .rx-ring .hdg{animation:rxspin 1.15s .15s cubic-bezier(.45,0,.25,1) forwards;opacity:0}
+#rfx .rx-ring .hd{fill:#fffbe8}#rfx .rx-ring .hdg-glow{fill:rgba(255,220,140,.55)}
+@keyframes rxg0{to{opacity:1}}
+@keyframes rxdraw{to{stroke-dashoffset:0}}
+@keyframes rxglow{0%{stroke-width:2.6}35%{stroke-width:6;stroke:#fff2c8}100%{stroke-width:2;opacity:.7}}
+@keyframes rxspin{0%{transform:rotate(0);opacity:1}92%{opacity:1}100%{transform:rotate(360deg);opacity:0}}
+#rfx.big .rx-ring .g1,#rfx.big .rx-ring .hdg{animation-duration:1.5s,1.2s}#rfx.big .rx-ring .g1{animation-delay:.15s,1.65s}
+#rfx .rx-wave{position:absolute;left:50%;top:44%;width:min(46vmin,380px);aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,222,150,.85);box-shadow:0 0 24px rgba(255,210,120,.6),inset 0 0 24px rgba(255,210,120,.35);transform:translate(-50%,-50%) scale(.95);opacity:0;animation:rxwave 1.1s 1.25s ease-out forwards}
+#rfx.big .rx-wave{width:min(64vmin,560px);animation-delay:1.6s}
+#rfx .rx-wave.w2{animation-delay:1.45s;border-width:1px}#rfx.big .rx-wave.w2{animation-delay:1.8s}
+@keyframes rxwave{0%{opacity:.95;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}}
+#rfx.to-moon .rx-ring .g1{stroke:#ffd98a}
+#rfx.calm .rx-wave{display:none}
 @media (prefers-reduced-motion:reduce){#rfx .rx-band,#rfx .rx-dots{display:none}#rfx .rx-sun,#rfx .rx-moon{animation-duration:.01s!important}}`; document.head.appendChild(st); }
 
 </script>
