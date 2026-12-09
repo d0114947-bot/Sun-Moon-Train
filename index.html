@@ -10112,7 +10112,12 @@ const SL3D=(()=>{
  function attach(el){ host=el; if(!R||!el) return; const c=R.domElement; if(c.parentNode!==el) el.insertBefore(c,el.firstChild); }
  /* 每一格：用 2D 畫面同一套相機（位置、方向、焦距、地平線高度）畫 3D 場景。回傳 true＝3D 已經畫好 */
  function frame(C,W,H,DPR,t){ if(!ready||!host||!R||R.domElement.parentNode!==host) return false;
+  /* 2026-12-10：畫得太慢（例如貼近瀑布、整面水幕擋在眼前）就自動降低畫質，不讓畫面和精靈像卡住一樣 */
+  { const nw=performance.now(), d=Math.min(500,nw-(WT.lt||nw)); WT.lt=nw; WT.av=(WT.av==null?16:WT.av*.92+d*.08); WT.q=WT.q==null?2:WT.q;
+   if(WT.av>48){ WT.slow=(WT.slow||0)+d; WT.fast=0; if(WT.slow>1500&&WT.q>0){ WT.q--; WT.slow=0; WT.av=30; } } else if(WT.av<24){ WT.fast=(WT.fast||0)+d; WT.slow=0; if(WT.fast>8000&&WT.q<2){ WT.q++; WT.fast=0; } } else { WT.slow=0; WT.fast=0; } }
+  DPR=DPR*(WT.q===0?.55:WT.q===1?.8:1);
   const pw=Math.round(W*DPR), ph=Math.round(H*DPR); if(R.domElement.width!==pw||R.domElement.height!==ph){ R.setPixelRatio(DPR); R.setSize(W,H,false); }
+  if(WT.spray){ WT.spray.visible=WT.q>0; }
   cam.position.set(C.x,C.y,-C.z); cam.rotation.set(0,-C.yaw,0); cam.updateMatrixWorld(true);
   const n=1, f=C.f; cam.projectionMatrix.makePerspective(-(W/2)/f*n,(W/2)/f*n,C.hy/f*n,-(H-C.hy)/f*n,n,150000); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
   sky.position.copy(cam.position); U.t.value=t; U.moon.value+=(((state&&state.world&&state.world.dimension==='moon')?1:0)-U.moon.value)*.05;
@@ -10122,13 +10127,13 @@ const SL3D=(()=>{
   /* 2026-12-10：海面跟著鏡頭；鏡頭在水下時換成水裡的樣子；在水上時先畫一張鏡面反射給海面用 */
   const uw=C.y<-.25&&C.z<EDGE-1; if(WT.ocean){ WT.U.uw.value=uw?1:0; WT.ocean.position.set(C.x,0,-C.z); WT.bed.position.set(C.x,0,-C.z);
    WT.fog.color.setRGB(.010+.02*mo,.060-.03*mo,.090+.02*mo); scene.fog=uw?WT.fog:null; sky.visible=!uw; R.setClearColor(uw?WT.fog.color:0x000000,1);
-   if(!uw){ const rw=Math.max(2,pw>>1), rh=Math.max(2,ph>>1); if(WT.rt.width!==rw||WT.rt.height!==rh) WT.rt.setSize(rw,rh);
+   WT.U.rOn.value=0; if(!uw&&WT.q>=2){ const rw=Math.max(2,pw>>1), rh=Math.max(2,ph>>1); if(WT.rt.width!==rw||WT.rt.height!==rh) WT.rt.setSize(rw,rh);
     const rc=WT.rCam, m=1.12; rc.position.set(C.x,-C.y,-C.z); rc.rotation.set(0,-C.yaw,0); rc.updateMatrixWorld(true);
     rc.projectionMatrix.makePerspective(-(W/2)/f*m,(W/2)/f*m,(H-C.hy)/f*m,-C.hy/f*m,1,150000); rc.projectionMatrixInverse.copy(rc.projectionMatrix).invert();
     WT.U.rVP.value.multiplyMatrices(rc.projectionMatrix,rc.matrixWorldInverse);
     const hid=[WT.ocean,WT.bed,WT.lipS,WT.spray,...WT.falls]; hid.forEach(o=>o.visible=false); sky.position.copy(rc.position);
     R.clippingPlanes=[WT.cp||(WT.cp=new T3.Plane(new T3.Vector3(0,1,0),.05))]; R.setRenderTarget(WT.rt); R.render(scene,rc); R.setRenderTarget(null); R.clippingPlanes=[];
-    hid.forEach(o=>o.visible=true); sky.position.copy(cam.position); WT.U.rOn.value=1; } }
+    hid.forEach(o=>o.visible=true); if(WT.q===0) WT.spray.visible=false; sky.position.copy(cam.position); WT.U.rOn.value=1; } }
   R.render(scene,cam); return true; }
  /* 邊界：飛不過去、掉不下去。斷口以外沒有海面托住，可以沿著瀑布往下飛，到瀑布結尾為止 */
  function bound(P){ if(!ready) return null; let hit=null;
@@ -15070,7 +15075,7 @@ const ACT1=(()=>{
 
  /* ---------- 介面 ---------- */
  const CSS=`
-body.in-act1>:not(#act1):not(#rfx):not(script):not(style){visibility:hidden}
+body.in-act1>:not(#act1):not(#rfx):not(#rlArrow):not(script):not(style){visibility:hidden}
 .a1{position:fixed;inset:0;z-index:9000;background:#03040f;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;font-family:var(--f-body)}
 .a1 canvas.a1-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .a1-fade{position:absolute;inset:0;background:#000;pointer-events:none;opacity:1}
@@ -15407,7 +15412,7 @@ body.in-act1>:not(#act1):not(#rfx):not(script):not(style){visibility:hidden}
  function loop(now){ if(!el){ raf=0; return; } raf=requestAnimationFrame(loop);
   /* 測試用：凍結時間（只有自動測試會設定 window.ACT1_FREEZE），畫面固定在指定時刻，用來做逐像素比對 */
   if(window.ACT1_FREEZE!=null){ T=+window.ACT1_FREEZE; last=now; draw(); return; }
-  const rdt=Math.min(.1,Math.max(0,(now-(last||now))/1000)); last=now; const dt=rdt*speed(); T+=dt;
+  const rdt=Math.min(.25,Math.max(0,(now-(last||now))/1000)); last=now; const dt=rdt*speed(); T+=dt;
   const G=(f,d)=>{ try{ return f(); }catch(e){ gameErr(e); return d; } };
   G(()=>tick(dt)); const i=G(()=>physics(dt),{f:0,s:0,v:0,b:0}); const dC=G(()=>draw(),0); G(()=>auUpdate(SL3D.on()?Math.abs(P.z-SL3D.EDGE)*1.4:dC,P.vt+Math.abs(P.vy)));
   G(()=>logic(dt,i,dC));
@@ -15975,7 +15980,7 @@ const ACT3=(()=>{
   {x:RC.x-U0.x*330-N0.x*40,z:RC.z-U0.z*330-N0.z*40,y:110,r:15,img:'boundlessCorridor',src:'assets/loc-boundlessCorridor-2.jpg',sd:13.8},
   {x:RC.x+U0.x*360+N0.x*60,z:RC.z+U0.z*360+N0.z*60,y:140,r:16,img:'dawnForest',fx:.8,sd:14.6},
   {x:RC.x-U0.x*150+N0.x*340,z:RC.z-U0.z*150+N0.z*340,y:160,r:14,img:'reverseRealm',fx:.35,sd:15.3},
-  {x:RC.x,z:RC.z,y:20,r:54,main:true,sd:7.2}];
+  {x:RC.x,z:RC.z,y:26,r:74,main:true,sd:7.2}];
  const IMGS={}; let imgsOk=false;
  function loadImgs(){ if(imgsOk) return; imgsOk=true; { const im=new Image(); im.src=LOC_IMG.dawnForest; IMGS.dawnForest=im; } WINS.forEach(w=>{ const k=w.src||w.img; if(k&&!IMGS[k]){ const im=new Image(); im.src=w.src||LOC_IMG[w.img]; IMGS[k]=im; } }); }
  /* 列車（程式繪製的暫代造型：沒有燈、覆著薄霧） */
@@ -15986,6 +15991,7 @@ const ACT3=(()=>{
   texture:{p:()=>[RC.x+N0.x*118,24,RC.z+N0.z*118],lines:['邊緣的光……一層一層疊著。','像是好幾個地方，被縫在了一起。'],rec:'世界縫隙的邊緣：光一層一層疊在一起，像好幾個空間被縫在一起。'},
   shard:{p:()=>[RC.x+N0.x*55-U0.x*18,16,RC.z+N0.z*55-U0.z*18],lines:['白色的石頭……上面有金色的線。','它在這裡漂了多久了？'],rec:'縫隙裡漂著的古老碎片：白色石材嵌著金色紋線，看不出原本屬於什麼。'},
   struct:{scr:[.075,.40],lines:['車頂的金色欄飾……像一段小小的光軌。','像是用來……接住什麼的。'],rec:'列車頂上的金色欄飾：像一段小小的光軌，看起來不只是裝飾。'},
+  tree:{scr:[.63,.40],lines:['好大的樹……','樹幹上那個金色的圓，像一扇門，又像一隻眼睛。','整片森林的光，好像都是從它那裡長出來的。'],rec:'晨曦森林中間的古樹：樹幹上有一個金色的圓環，像門，也像眼睛。'},
   carving:{scr:[.04,.47],lines:['車身上刻著紋路。','圓、弧、星……好古老的樣式。'],rec:'車身的紋路：圓環、弧線與星形交織在一起，是很古老的樣式。'}};
  /* 列車就是晨曦森林畫面左側的那一列：車頂欄飾、車身紋路、車門，直接標在畫面裡的列車上 */
  const DOOR_SCR=[.129,.60], NEAR=22, FT={ok:false};
@@ -16059,7 +16065,7 @@ const ACT3=(()=>{
   /* 場景二、三：觀察點與車門 */
   let best=null, bd=NEAR; const P3=[P.x,P.y,P.z];
   const dist=q=>Math.hypot(q[0]-P3[0],q[1]-P3[1],q[2]-P3[2]);
-  for(const k in SPOTS){ if(s.obs.includes(k)||SPOTS[k].scr) continue; const q=dist(SPOTS[k].p()); if(q<bd){ bd=q; best=k; } }
+  for(const k in SPOTS){ if(s.obs.includes(k)||SPOTS[k].scr||k==='texture'||k==='shard') continue; const q=dist(SPOTS[k].p()); if(q<bd){ bd=q; best=k; } }
   near=lockedNow()?null:best; showBtn(near); }
  /* 星光窗口靠近到一半：自動穿過去，標出「晨曦森林」，再提示看列車、從車門上車 */
  let tipE=null, locE=null;
@@ -16067,16 +16073,16 @@ const ACT3=(()=>{
  function locCard(){ const el=A().el; if(!el) return; locE=document.createElement('div'); locE.className='a3-loc'; locE.innerHTML='<small>日界</small><b>晨曦森林</b>'; el.appendChild(locE); requestAnimationFrame(()=>locE.classList.add('on')); A().after(2.6,()=>{ locE.classList.remove('on'); A().after(1,()=>{ locE&&locE.remove(); locE=null; }); }); }
  function flyIn(){ const a=A(), P=a.P, s=S3(); s.inForest=true; a.persist(); a.setLock(true); P.vx=P.vy=P.vz=0; P.vt=0; a3tip('');
   const dx=P.x-RC.x, dz=P.z-RC.z, L=Math.hypot(dx,dz)||1, tx=RC.x+dx/L*74, tz=RC.z+dz/L*74;
-  if(SFX.on()){ SFX.noise(1.6,2400,900,.006); SFX.tone(784,.3,2,'sine',.01); SFX.tone(1175,.7,2,'sine',.008); }
+  try{ newWorldSfx(); }catch(e){}
   turnTo(.8); a.tw(P,'x',tx,2); a.tw(P,'z',tz,2); a.tw(P,'y',18,2,()=>{ turnTo(.5); a.after(.4,()=>{ locCard(); a.after(1.6,()=>a.say(['……穿過來了。這裡是，另一個世界？','晨光好溫柔。那列車，就停在森林裡。'],()=>{ a.setLock(false); })); }); }); }
  HOOK_A3.push((dt)=>{ if(!act()) return; const s=S3(); if(!s||!s.trainSeen||phase) { if(!s||!s.trainSeen) a3tip(''); return; }
-  if(!s.inForest){ if(ob>.45&&!lockedNow()) return flyIn(); a3tip(lockedNow()?'':'往前飛　穿過那扇發光的窗'); return; }
+  if(!s.inForest){ if(ob>.45&&!lockedNow()) return flyIn(); a3tip(lockedNow()?'':'順著銀河往前飛　飛進那片碎片裡'); return; }
   if(lockedNow()){ a3tip(''); return; }
-  a3tip(!s.obs.length?'點「<b>✦ 車門</b>」　上車　（發亮的 <b>✦</b> 可以先看看）':'點「<b>✦ 車門</b>」　上車'); });   /* 2026-11-25：不用先觀察也能上車（開玩 10 分鐘做到第一次值勤） */
+  a3tip(!s.obs.includes('tree')?'點「<b>✦ 列車</b>」　上車　（<b>✦ 古樹</b> 也可以看看）':'點「<b>✦ 列車</b>」　上車'); });   /* 2026-11-25：不用先觀察也能上車（開玩 10 分鐘做到第一次值勤） */
  /* 畫面裡列車上的觀察點（進到森林之後出現） */
  let tsp={};
- function tspBuild(){ const el=A().el; if(!el) return; tsp={}; ['struct','carving','door'].forEach(k=>{ const b=document.createElement('button'); b.className='a3-tsp'; b.dataset.k=k;
-   b.innerHTML=`<i>✦</i><span>${k==='door'?'車門':SPOTS[k].rec.split('：')[0].replace('列車頂上的','車頂的')}</span>`;
+ function tspBuild(){ const el=A().el; if(!el) return; tsp={}; ['tree','door'].forEach(k=>{ const b=document.createElement('button'); b.className='a3-tsp'; b.dataset.k=k;
+   b.innerHTML=`<i>✦</i><span>${k==='door'?'列車':k==='tree'?'古樹':SPOTS[k].rec.split('：')[0].replace('列車頂上的','車頂的')}</span>`;
    b.addEventListener('pointerdown',e=>e.stopPropagation()); b.onclick=e=>{ e.stopPropagation(); tspPress(k); }; el.appendChild(b); tsp[k]=b; }); }
  function tspPress(k){ const s=S3(); if(phase||lockedNow()) return;
   if(k==='door') return enterTrain();
@@ -16089,13 +16095,29 @@ const ACT3=(()=>{
  /* ---------- 繪製 ---------- */
  const Pj=q=>A().proj(q[0],q[1],q[2]);
  function drawPre(x,W,H,C){ if(!act()||ap<=0||SL3D.under(C)) return; loadImgs(); const a=A(), P=a.P, T=a.T, d=Math.hypot(P.x-RC.x,P.z-RC.z);
-  drawStars(x,W,H,C,d); if(!S3().trainSeen) drawPath(x,P,T);
+  drawStars(x,W,H,C,d); if(!S3().inForest) drawPath(x,P,T);
   const ws=WINS.map(w=>({w,d:Math.hypot(w.x-C.x,w.z-C.z)})).sort((p,q)=>q.d-p.d);
   for(const {w} of ws){ if(w.main) drawMain(x,W,H,C,w); else drawWin(x,W,H,C,w); } tspSync(W,H); }
- function drawPath(x,P,T){ const a=A(), dx=RC.x-P.x, dz=RC.z-P.z, L=Math.hypot(dx,dz); if(L<60) return; const ux=dx/L, uz=dz/L, st=12, off=(T*18)%st; x.save(); x.globalCompositeOperation='lighter';
-  for(let s0=8+off;s0<Math.min(L-40,260);s0+=st){ const f=s0/L, y=P.y+(20-P.y)*f+Math.sin(s0*.08+T)*1.2, w=-Math.min(L*.3,220)*(Math.sin(Math.PI*f)*.8+Math.sin(2*Math.PI*f)*.2)+Math.sin(s0*.05)*3, pr=a.proj(P.x+ux*s0-uz*w,y,P.z+uz*s0+ux*w); if(!pr) continue;
-   const al=Math.min(1,(s0-8)/20)*Math.max(0,1-s0/260)*.9*ap, r=Math.max(1.2,3.2*(a.W/1280)*(40/Math.max(20,s0))); const g=x.createRadialGradient(pr.x,pr.y,0,pr.x,pr.y,r*4); g.addColorStop(0,`rgba(255,240,205,${al})`); g.addColorStop(1,'rgba(255,230,180,0)'); x.fillStyle=g; x.beginPath(); x.arc(pr.x,pr.y,r*4,0,6.283); x.fill(); }
-  x.restore(); }
+ /* 2026-12-10：一條銀河從精靈身邊流向那片大碎片——又寬又亮，星星順著河往碎片流過去 */
+ const GLOW=(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), r=g.createRadialGradient(32,32,0,32,32,32); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(.35,'rgba(255,255,255,.35)'); r.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=r; g.fillRect(0,0,64,64); return c; })();
+ const GLOWC={}; const glowOf=col=>{ if(GLOWC[col]) return GLOWC[col]; const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); g.drawImage(GLOW,0,0); g.globalCompositeOperation='source-in'; g.fillStyle=col; g.fillRect(0,0,64,64); return GLOWC[col]=c; };
+ function drawPath(x,P,T){ const a=A(), dx=RC.x-P.x, dz=RC.z-P.z, L=Math.hypot(dx,dz); if(L<40) return; const ux=dx/L, uz=dz/L, Lmax=Math.min(L-20,900); x.save(); x.globalCompositeOperation='lighter';
+  const pt=s0=>{ const f=s0/L, y=P.y-1.5+(26-P.y+1.5)*f+Math.min(L*.06,50)*Math.sin(Math.PI*Math.pow(f,.8))+Math.sin(s0*.03+T*.6)*2, w=-Math.min(L*.05,45)*Math.sin(Math.PI*f)+Math.sin(s0*.02+T*.2)*3*Math.min(1,s0/40); return [P.x+ux*s0-uz*w,y,P.z+uz*s0+ux*w,f]; };
+  const fade=s0=>Math.min(1,(s0-6)/30)*ap;
+  /* 河身：沿著路線畫三層光帶（寬的紫藍光霧、中間的藍白、最中間一道淡金），不會疊在一起變成一團 */
+  const PS=[]; for(let s0=6;s0<Lmax;s0+=Math.max(3,s0*.04)){ const q=pt(s0), pr=a.proj(q[0],q[1],q[2]); PS.push(pr?{x:pr.x,y:pr.y,w:a.C.f/pr.z,s:s0}:null); }
+  x.lineCap='round'; x.lineJoin='round';
+  for(const [k,col,amul] of [[34,'130,115,255',.13],[14,'190,200,255',.13],[3,'255,222,160',.3]]){
+   for(let i=1;i<PS.length;i++){ const p0=PS[i-1], p1=PS[i]; if(!p0||!p1) continue; const w=Math.min(k===34?300:k===14?150:30,Math.max(k===3?1.2:2,k*p1.w)), al=fade(p1.s)*amul*Math.max(.15,1-p1.s/Lmax)*(k===34?(.7+.3*Math.sin(T*.8+p1.s*.02)):1);
+    const sl=Math.hypot(p1.x-p0.x,p1.y-p0.y), al2=al*Math.min(1,(sl+.5)/w*1.2); x.strokeStyle=`rgba(${col},${al2})`; x.lineWidth=w; x.beginPath(); x.moveTo(p0.x,p0.y); x.lineTo(p1.x,p1.y); x.stroke(); } }
+  /* 星星順著河流向碎片 */
+  const flow=(T*22)%6;
+  for(let s0=8+flow;s0<Lmax;s0+=Math.max(2.2,s0*.025)){ const q=pt(s0), k=Math.floor(s0-flow+.5);
+   for(let j=0;j<(s0>Lmax*.55?1:3);j++){ const h1=Math.sin(k*12.9898+j*78.23)*43758.5453, h2=Math.sin(k*39.34+j*11.13)*24634.63, u=h1-Math.floor(h1), v=h2-Math.floor(h2);
+    const lo=(u-.5)*26*(1-.5*Math.abs(u-.5)), lv=(v-.5)*6, pr=a.proj(q[0]-uz*lo,q[1]+lv,q[2]+ux*lo); if(!pr) continue;
+    const tw=.55+.45*Math.sin(T*(2+v*3)+k), al=fade(s0)*tw*(.5+.5*(1-Math.abs(u-.5)*2))*Math.max(.15,1-s0/Lmax), r=Math.min(9,Math.max(1,(j?1.3:2.2)*a.C.f/pr.z*.4));
+    x.globalAlpha=Math.min(1,al); x.drawImage(glowOf(j===2?'rgb(255,228,180)':v<.4?'rgb(200,205,255)':'rgb(245,248,255)'),pr.x-r*3,pr.y-r*3,r*6,r*6); } }
+  x.globalAlpha=1; x.restore(); }
  /* 遠方的星光變密：朝縫隙的方向，越接近越密 */
  function drawStars(x,W,H,C,d){ const T=A().T, hy=C.hy; let ang=Math.atan2(RC.x-C.x,RC.z-C.z)-C.yaw; ang=Math.atan2(Math.sin(ang),Math.cos(ang)); if(Math.abs(ang)>1.25||hy<=0) return;
   const k=ap*clamp(.35+.65*(1-(d-150)/1100),.35,1)*clamp(1-ob,0,1); if(k<.02) return;
@@ -16108,7 +16130,9 @@ const ACT3=(()=>{
    const tw=.5+.5*Math.sin(T*(1+v*2)+i), al=k*tw*(.35+.5*(1-u)); x.fillStyle=`rgba(${i%5===0?'255,236,200':i%3===0?'215,205,255':'240,244,255'},${al})`; const r=i%11===0?1.6:.9; x.fillRect(px-r/2,py-r/2,r,r); }
   x.restore(); }
  /* 不規則的縫隙外形 */
- function shape(x,cx,cy,R,sd,T){ x.beginPath(); for(let i=0;i<=28;i++){ const t=i/28*6.283, n=.82+.13*Math.sin(t*3+sd)+.07*Math.sin(t*7+sd*2+T*.3)+.05*Math.sin(t*11-sd+T*.5); const px=cx+Math.cos(t)*R*n*1.18, py=cy+Math.sin(t)*R*n*.86; i?x.lineTo(px,py):x.moveTo(px,py); } x.closePath(); }
+ function shape(x,cx,cy,R,sd,T){ x.beginPath(); const n=11, fr=v=>v-Math.floor(v);   /* 2026-12-10：碎片的形狀：有稜有角、像打碎的玻璃 */
+  for(let i=0;i<n;i++){ const h1=fr(Math.sin(sd*12.9+i*78.2)*43758.5), h2=fr(Math.sin(sd*7.3+i*31.7)*1234.5), th=(i+(h2-.5)*.55)/n*6.283+Math.sin(T*.12+sd)*.03, r=R*(.7+.5*h1);
+   const px=cx+Math.cos(th)*r*1.15, py=cy+Math.sin(th)*r*.9; i?x.lineTo(px,py):x.moveTo(px,py); } x.closePath(); }
  function edge(x,cx,cy,R,sd,T,al){ x.save(); x.globalCompositeOperation='lighter'; shape(x,cx,cy,R*1.04,sd,T); x.strokeStyle=`rgba(200,185,255,${.22*al})`; x.lineWidth=Math.max(2,R*.09); x.stroke();
   shape(x,cx,cy,R,sd,T); x.strokeStyle=`rgba(245,235,255,${.55*al})`; x.lineWidth=1.2; x.stroke();
   for(let i=0;i<8;i++){ const t=i*.785+sd+T*.05, px=cx+Math.cos(t)*R*1.12, py=cy+Math.sin(t)*R*.92+Math.sin(T+i)*2, r=Math.max(1,R*.03); x.fillStyle=`rgba(255,240,210,${.5*al*(.5+.5*Math.sin(T*1.7+i))})`; x.fillRect(px-r/2,py-r/2,r,r); }
@@ -16138,10 +16162,10 @@ const ACT3=(()=>{
    const xi=clamp(-ang*W*.04,-(iw-W),0), yi=(H-ih)/2;                       /* 進到森林：畫面左側就是列車 */
    const t=ob*ob*(3-2*ob), cx=pr?pr.x:W/2, cy=pr?pr.y:H/2;
    /* 2026-12-09：從外面看，縫隙裡是整片晨曦森林（古樹在中間、列車在左邊）；飛進去時才慢慢放大成整個畫面 */
-   const sw=isFinite(R)&&R<1e8?Math.min(iw,R*3.9):iw, ks=sw/iw, iwS=iw*ks, ihS=ih*ks, xs=cx-.52*iwS, ys=cy-.5*ihS;
+   const sw=isFinite(R)&&R<1e8?Math.min(iw,R*4.3):iw, ks=sw/iw, iwS=iw*ks, ihS=ih*ks, xs=cx-.52*iwS, ys=cy-.5*ihS;
    let x0=xs+(xi-xs)*t, y0=ys+(yi-ys)*t; const iwD=iwS+(iw-iwS)*t, ihD=ihS+(ih-ihS)*t;
    /* 畫面的邊緣不能露在縫隙裡 */
-   const L=Math.max(cx-R*1.3,0), Rr=Math.min(cx+R*1.3,W), T0=Math.max(cy-R*1.05,0), B=Math.min(cy+R*1.05,H);
+   const L=Math.max(cx-R*1.45,0), Rr=Math.min(cx+R*1.45,W), T0=Math.max(cy-R*1.12,0), B=Math.min(cy+R*1.12,H);
    x0=Math.max(Math.min(x0,L),Rr-iwD); y0=Math.max(Math.min(y0,T0),B-ihD); x.drawImage(im,x0,y0,iwD,ihD); Object.assign(FT,{ok:true,x0,y0,sc:sc*iwD/iw,iw:nw,ih:nh}); }
   const g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.75); g.addColorStop(0,'rgba(60,40,110,.08)'); g.addColorStop(1,'rgba(40,24,90,.42)'); x.fillStyle=g; x.fillRect(0,0,W,H); }
  function inner(x,W,H,C){ const a=A(), T=a.T;
@@ -16222,7 +16246,7 @@ function act3BeginTrain(){ const s=state.act3;
  SFX.init(); BGM.start(); CAB.reset(); normalizeState(); save();
  PANO.active=null; layout.centered=false; RUNNING=true; render();
  act3TrainIntro(); }
-const ACT3_REC={texture:'世界縫隙的邊緣：光一層一層疊在一起，像好幾個空間被縫在一起。',shard:'縫隙裡漂著的古老碎片：白色石材嵌著金色紋線，看不出原本屬於什麼。',struct:'列車頂上的圓環構造：以古老的幾何組成，看起來不只是裝飾。',carving:'車身的紋路：圓環、弧線與星形交織在一起，是很古老的樣式。'};
+const ACT3_REC={tree:'晨曦森林中間的古樹：樹幹上有一個金色的圓環，像門，也像眼睛。',texture:'世界縫隙的邊緣：光一層一層疊在一起，像好幾個空間被縫在一起。',shard:'縫隙裡漂著的古老碎片：白色石材嵌著金色紋線，看不出原本屬於什麼。',struct:'列車頂上的圓環構造：以古老的幾何組成，看起來不只是裝飾。',carving:'車身的紋路：圓環、弧線與星形交織在一起，是很古老的樣式。'};
 function act3TrainIntro(){ const s=state.act3; if(!s||!s.entered||s.introduced) return false;
  setTimeout(()=>dialogueScript([['self','（牆上刻著一段古老的文字。）']],()=>{
   cine(['這是一列由古老守護者打造、能夠穿梭日界、月界與世界縫隙的移動庇護所。','它承載不同生命的旅程，也提供休憩、觀測、紀錄與生活所需的空間。'],()=>{
@@ -20394,5 +20418,62 @@ document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('[d
 #rfx.to-moon .rx-ring .g1{stroke:#ffd98a}
 #rfx.calm .rx-wave{display:none}
 @media (prefers-reduced-motion:reduce){#rfx .rx-band,#rfx .rx-dots{display:none}#rfx .rx-sun,#rfx .rx-moon{animation-duration:.01s!important}}`; document.head.appendChild(st); }
+
+
+/* ================================================================
+   2026-12-10：飛進碎片——來到新世界的聲音（光一層層打開的和聲＋上升的音階＋森林的鳥鳴）
+   ================================================================ */
+function newWorldSfx(){ if(!SFX.on()) return; const c=SFX.init(), bus=SFX.bus(); if(!c||!bus) return; const t0=c.currentTime+.05;
+ /* 穿過去的那一下：一陣上升的光聲 */
+ { const n=Math.floor(c.sampleRate*2.4), b=c.createBuffer(1,n,c.sampleRate), d=b.getChannelData(0); for(let i=0;i<n;i++) d[i]=Math.random()*2-1;
+  const s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(); s.buffer=b; f.type='bandpass'; f.Q.value=2.5; f.frequency.setValueAtTime(400,t0); f.frequency.exponentialRampToValueAtTime(5200,t0+2.2);
+  g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(.05,t0+1.4); g.gain.exponentialRampToValueAtTime(.0001,t0+2.4); s.connect(f); f.connect(g); g.connect(bus); s.start(t0); s.stop(t0+2.5); }
+ /* 和聲慢慢打開（D 大調加九度），持續七秒 */
+ [146.8,220,293.7,370,440,659.3].forEach((fq,i)=>{ for(const dt of [-4,4]){ const o=c.createOscillator(), g=c.createGain(); o.type=i<2?'triangle':'sine'; o.frequency.value=fq; o.detune.value=dt;
+  const a=t0+.6+i*.18; g.gain.setValueAtTime(0,t0); g.gain.setValueAtTime(0,a); g.gain.linearRampToValueAtTime(.014/(1+i*.25),a+2.2); g.gain.setValueAtTime(.014/(1+i*.25),a+4.2); g.gain.exponentialRampToValueAtTime(.0001,a+8);
+  o.connect(g); g.connect(bus); o.start(t0); o.stop(a+8.2); } });
+ /* 上升的音階（音樂盒的亮音） */
+ [74,78,81,85,86,90].forEach((m,i)=>SFX.tone(440*Math.pow(2,(m-69)/12),1.6+i*.22,2.6,'sine',.02));
+ try{ bgmDuck&&bgmDuck(9); }catch(e){}
+ /* 森林的鳥鳴：飛進來之後陸續響起，上車前會一直有 */
+ clearInterval(newWorldSfx.bt); let n=0;
+ const chirp=()=>{ if(!SFX.on()) return; const t=c.currentTime+.02, base=2200+Math.random()*1600, k=2+Math.floor(Math.random()*3);
+  for(let j=0;j<k;j++){ const o=c.createOscillator(), g=c.createGain(), s=t+j*(.09+Math.random()*.05); o.type='sine'; o.frequency.setValueAtTime(base,s); o.frequency.exponentialRampToValueAtTime(base*(1.25+Math.random()*.4),s+.07);
+   g.gain.setValueAtTime(0,s); g.gain.linearRampToValueAtTime(.006,s+.01); g.gain.exponentialRampToValueAtTime(.0001,s+.09); o.connect(g); g.connect(bus); o.start(s); o.stop(s+.1); } };
+ newWorldSfx.bt=setInterval(()=>{ if(!document.getElementById('act1')||++n>120){ clearInterval(newWorldSfx.bt); return; } if(Math.random()<.45) chirp(); },1500); setTimeout(chirp,3200); }
+
+/* ================================================================
+   2026-12-10：要切換日界／月界的時候，有一個會動的箭頭指著切換按鈕（不然以為當機）
+   ・提示文字提到 V／切換、第二幕在等第一次切換、目標寫著要切換日月 → 箭頭出現；切換之後就消失
+   ================================================================ */
+{ const ar=document.createElement('div'); ar.id='rlArrow'; ar.setAttribute('aria-hidden','true'); ar.innerHTML='<span class="rla-t">點這裡切換</span><svg viewBox="0 0 40 40"><path d="M6 34 L30 10 M14 10 H30 V26" fill="none" stroke="#ffd98a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const st=document.createElement('style'); st.textContent=`
+#rlArrow{position:fixed;z-index:9400;pointer-events:none;display:none;align-items:flex-end;gap:2px;filter:drop-shadow(0 0 8px rgba(255,210,120,.85));animation:rla 1s ease-in-out infinite}
+#rlArrow.on{display:flex}#rlArrow svg{width:44px;height:44px}
+#rlArrow .rla-t{font-size:13px;letter-spacing:.14em;color:#fff3d0;background:rgba(10,12,34,.7);border:1px solid rgba(255,217,138,.6);border-radius:999px;padding:4px 10px;margin-bottom:2px;white-space:nowrap}
+@keyframes rla{50%{transform:translate(6px,-6px)}}
+.rl-ping{box-shadow:0 0 0 0 rgba(255,217,138,.8)!important;animation:rlping 1.2s ease-out infinite!important;opacity:1!important}
+@keyframes rlping{0%{box-shadow:0 0 0 0 rgba(255,217,138,.85)}100%{box-shadow:0 0 0 16px rgba(255,217,138,0)}}
+/* 列車裡的日月切換：放在右上角第一排（其他按鈕往左讓出位置） */
+#trm.trm{top:calc(env(safe-area-inset-top,0px) + 6px)!important}
+body:has(#trm.show) #hud .right{margin-right:56px}
+@media (prefers-reduced-motion:reduce){#rlArrow{animation:none}}`; document.head.appendChild(st); document.body.appendChild(ar);
+ const RX=/切換|[ＶV]（?\)?|日月|月界|日界/;
+ const vis=b=>{ if(!b) return false; const r=b.getBoundingClientRect(); if(r.width<4||r.height<4) return false; const cs=getComputedStyle(b); return cs.visibility!=='hidden'&&cs.display!=='none'&&+cs.opacity>.3; };
+ const need=()=>{ try{
+   const tips=[...document.querySelectorAll('.a2-tip.on,.a1-tip.on')].map(e=>e.textContent).join(' ');
+   if(/切換|Ｖ|\bV\b/.test(tips)) return true;
+   if(typeof ACT2!=='undefined'&&ACT2._dbg){ const d=ACT2._dbg(); if(d&&d.phase==='prompt') return true; }
+   const g=document.querySelector('#hud .goal span'), gs=document.querySelector('#hud .goal small'); const gt=(g?g.textContent:'')+(gs?gs.textContent:'');
+   if(/切換.{0,4}(日界|月界|日月)|日月（V）|按 ?V/.test(gt)) return true;
+   const sb=[...document.querySelectorAll('.say-box:not(.gone),.a1-say.on,.sense.on')].map(e=>e.textContent).join(' ');
+   if(/按.{0,3}[VＶ]|右上角的(日月|月牙|太陽)/.test(sb)) return true;
+  }catch(e){} return false; };
+ let last=null;
+ setInterval(()=>{ const btns=[...document.querySelectorAll('#trm.show,.a2-moon')].filter(vis); const b=btns.pop(), on=!!b&&need()&&!document.getElementById('rfx');
+  if(last&&last!==b) last.classList.remove('rl-ping'); last=b||null;
+  if(!on){ ar.classList.remove('on'); if(b) b.classList.remove('rl-ping'); return; }
+  const r=b.getBoundingClientRect(); ar.classList.add('on'); b.classList.add('rl-ping');
+  const w=ar.offsetWidth||140; ar.style.left=Math.max(8,r.left-w+4)+'px'; ar.style.top=(r.bottom+2)+'px'; },250); }
 
 </script>
