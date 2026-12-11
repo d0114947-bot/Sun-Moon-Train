@@ -2298,12 +2298,15 @@ body:has(#layer .dlg.dragon-talk) #scene [data-hs="cab-dragon"]{opacity:0!import
 .prepov .pp-realm{margin:-4px 0 6px;font-size:14px;letter-spacing:.12em;color:#ffe3a6}.prepov .pp-realm.moon{color:#d6c8ff}
 .prepov .pp-realm span{margin-left:10px;font-size:12px;letter-spacing:.04em;opacity:.7;color:#e6e4f6}
 .prepov .pp-row{display:flex;flex-wrap:wrap;gap:10px 12px}
-.prepov .pp-chip{display:flex;flex-direction:column;align-items:center;gap:3px;width:64px;text-align:center}
-.prepov .pp-chip img,.prepov .pp-chip svg{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 0 6px rgba(255,236,190,.35))}
+.prepov .pp-chip{display:flex;flex-direction:column;align-items:center;gap:4px;width:92px;text-align:center}
+.ov.prepov .panel{width:min(820px,95vw)!important;max-height:calc(100vh - 150px)!important;margin:40px 0 90px!important}
+.prepov .pp-ban{margin:-8px -8px 12px;border-radius:12px;overflow:hidden;aspect-ratio:16/6.5;box-shadow:0 6px 24px rgba(0,0,0,.4)}.prepov .pp-ban img{width:100%;height:100%;object-fit:cover;display:block}
+.prepov h2{font-size:clamp(24px,3.2vw,32px)}.prepov .prep-h{font-size:17px}
+.prepov .pp-chip img,.prepov .pp-chip svg{width:74px;height:74px;object-fit:contain;filter:drop-shadow(0 0 6px rgba(255,236,190,.35))}
 .prepov .pp-chip i{display:block;width:26px;height:26px;margin:10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--c) 60%);box-shadow:0 0 12px var(--c)}
-.prepov .pp-chip small{font-size:11.5px;line-height:1.3;color:#e8e4f8}
+.prepov .pp-chip small{font-size:13.5px;line-height:1.3;color:#e8e4f8}
 .prepov .pp-chip small em{display:block;font-style:normal;font-size:10.5px;opacity:.7;color:#ffe3a6}
-.prepov .pp-chip.pax img{width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.06)}
+.prepov .pp-chip.pax img{width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.06)}
 
 .csov .cs-split~.fl-acts{position:static!important;display:flex;justify-content:center;margin-top:12px;transform:none!important}
 .fl-boxes.box .fl-box .bx{width:58px!important;height:48px!important}
@@ -2372,6 +2375,7 @@ img.memimg.vis{object-fit:contain!important;background:none!important;filter:dro
 .si3d .si-dim{position:absolute;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);padding:6px 8px;border-radius:999px;border:1px solid rgba(220,200,255,.45);background:rgba(16,12,40,.7);color:#d8d0f0;font:13px var(--f-display);letter-spacing:.08em;cursor:pointer;display:flex;gap:4px}
 .si3d .si-dim b{font-weight:normal;padding:2px 9px;border-radius:999px;opacity:.55} .si3d .si-dim b.on{opacity:1;background:rgba(255,230,180,.22);color:#fff2d0}
 .si3d.touch .si-dim{bottom:calc(env(safe-area-inset-bottom,0px) + 246px)}
+.si3d .si-back{display:none!important}   /* 2026-12-10：要回到下車的地方才能上車 */
 .si3d.touch .si-stick,.si3d.touch .si-u,.si3d.touch .si-d{display:block} .si3d.touch .si-help{display:none} .si3d.touch .si-back{bottom:calc(env(safe-area-inset-bottom,0px) + 200px)}
 
 
@@ -4169,7 +4173,7 @@ function renderHUD(){
  const G=goalNow();
  $('#hud').innerHTML=`<div class="hl"><div class="loc">${head}</div>${G?`<button class="goal" data-act="goal:open" title="打開筆記本的任務"><b>目標</b><span>${G.t}</span>${G.sub?`<small>${G.sub}</small>`:''}</button>`:''}</div>
  <div class="train" aria-label="車廂位置">${cars}<span class="cn">${where}</span></div>
- <div class="right">${pend}${state.mirrorAt==='carry'?'<button class="snd nbk mirb" data-act="mirror:open" aria-label="映心鏡"><span class="mir-ic"></span>映心鏡</button>':''}${state.currentPhase==='voyage'&&state.voyage&&state.voyage.fin!=null?'<button class="evt where" data-act="arrprep:open">到站準備</button>':''}${Object.keys(PASSENGERS).some(id=>aboard(id)||state.passengers[id]&&state.passengers[id].left)?'<button class="snd nbk" data-act="who:open" aria-label="乘客名冊"><span>✦</span>乘客</button>':''}<button class="snd nbk" data-act="notes:open" aria-label="筆記本"><span>🗒️</span>筆記本</button><button class="snd ${PREFS.sound===false?'off':''}" data-act="sound:toggle" aria-label="音效開關">♪</button></div>`;
+ <div class="right">${pend}${state.mirrorAt==='carry'?'<button class="snd nbk mirb" data-act="mirror:open" aria-label="界染度（映心鏡）"><span class="mir-ic"></span>界染度 '+(typeof TAINT!=='undefined'?Math.round(TAINT.val()):'')+'</button>':''}${state.currentPhase==='voyage'&&state.voyage&&state.voyage.fin!=null?'<button class="evt where" data-act="arrprep:open">到站準備</button>':''}${Object.keys(PASSENGERS).some(id=>aboard(id)||state.passengers[id]&&state.passengers[id].left)?'<button class="snd nbk" data-act="who:open" aria-label="乘客名冊"><span>✦</span>乘客</button>':''}<button class="snd nbk" data-act="notes:open" aria-label="筆記本"><span>🗒️</span>筆記本</button><button class="snd ${PREFS.sound===false?'off':''}" data-act="sound:toggle" aria-label="音效開關">♪</button></div>`;
 }
 
 { const st=document.createElement('style'); st.textContent=`/* 2026-12-06 E：映心鏡的狀態收進鏡子下方的半透明卡片，加上界染量表 */
@@ -4439,7 +4443,7 @@ function prepPanel(){ const v=state.voyage, dest=v?v.to:nextStop(), L=LOCATIONS[
  const chip=(img,c,n)=>`<span class="pp-chip">${img?`<img src="${img}" alt="">`:`<i style="--c:${c}"></i>`}<small>${n}</small></span>`;
  const face=(id,t)=>`<span class="pp-chip pax">${portraitOf(PASSENGERS[id])}<small>${PASSENGERS[id].name}${t?`<em>${t}</em>`:''}</small></span>`;
  const sec=(t,b)=>`<h3 class="prep-h">${t}</h3><div class="prep-b">${b}</div>`;
- panel(`<div class="eyebrow">${v?'快到站了':'下一站'}</div><h2>${L.name}</h2><p class="pp-realm ${rk}">${L.realm}・${L.domain}<span>${rk==='moon'?'下車時界染上升較快':'晨光會沖淡界染'}</span></p>
+ panel(`${locImg(dest)?`<div class="pp-ban"><img src="${locImg(dest)}" alt=""></div>`:''}<div class="eyebrow">${v?'快到站了':'下一站'}</div><h2>${L.name}</h2><p class="pp-realm ${rk}">${L.realm}・${L.domain}<span>${rk==='moon'?'下車時界染上升較快':'晨光會沖淡界染'}</span></p>
   ${F?sec('可能採集到',`<div class="pp-row">${mats.map(m=>chip(m.img,m.c,m.n)).join('')}</div>`):''}
   ${comp.length?sec('可以一起下車',`<div class="pp-row">${comp.map(id=>{ const k=skillOf(id); return face(id,PASSENGERS[id].home===dest?'家鄉':k?FORAGE_SKILL[k].name:''); }).join('')}</div>`):''}
   ${leave.length?sec('準備下車',`<div class="pp-row">${leave.map(id=>face(id,'')).join('')}</div>`):''}
@@ -8379,7 +8383,7 @@ const HSDEF=[
  {id:'out-f3-df',scene:'out:dawnForest',name:'閃著微光的東西',get at(){ const f=forageNow(); return f&&f.spots[3]?{x:f.spots[3].x,y:f.spots[3].y}:{x:-50,y:-50}; },layer:2,track:false,imp:()=>true,show:forageShow(3),act:()=>forageTake(3)},
  {id:'out-comp-df',scene:'out:dawnForest',name:()=>state.companion?PASSENGERS[state.companion].name:'',shape:'npc',cls:'idle-stand',color:()=>state.companion?PASSENGERS[state.companion].color:'#fff',get sprite(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?p.image:null; },get sx(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?`;--sh:22%;--ar:${p.ar||'590/420'}`:''; },at:COMP_SLOT,layer:4,track:false,show:()=>!!state.companion,act:()=>compTalk()},
  
- {id:'out-back-df',scene:'out:dawnForest',name:'返回列車',shape:'back',at:{x:13,y:58},act:'back:'},
+ {id:'out-back-df',scene:'out:dawnForest',name:'上車',shape:'back',at:{x:13,y:58},act:'back:'},
  {id:'out-crystal',scene:'out:starIslands',name:'漂浮晶體',at:{x:31,y:50},layer:2,act:'out:crystal',imp:()=>!state.collectibles.includes('crystal_echo')},
  {id:'out-spore',scene:'out:starIslands',name:'晶體縫隙',at:{x:42,y:78},layer:2,act:'out:spore',imp:()=>!state.collectibles.includes('seed_starspore')},
  {id:'out-pure-si',scene:'out:starIslands',name:'星光泉',at:{x:22,y:60},layer:3,act:()=>siPurify(),hint:()=>'浮島上的一口小泉，湧出來的不是水，是星光。靠近它，可以洗掉一點身上的界染。'},
@@ -8393,7 +8397,7 @@ const HSDEF=[
  {id:'out-f3-si',scene:'out:starIslands',name:'閃著微光的東西',get at(){ const f=forageNow(); return f&&f.spots[3]?{x:f.spots[3].x,y:f.spots[3].y}:{x:-50,y:-50}; },layer:2,track:false,imp:()=>true,show:forageShow(3),act:()=>forageTake(3)},
  {id:'out-comp-si',scene:'out:starIslands',name:()=>state.companion?PASSENGERS[state.companion].name:'',shape:'npc',cls:'idle-stand',color:()=>state.companion?PASSENGERS[state.companion].color:'#fff',get sprite(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?p.image:null; },get sx(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?`;--sh:22%;--ar:${p.ar||'590/420'}`:''; },at:COMP_SLOT,layer:4,track:false,show:()=>!!state.companion,act:()=>compTalk()},
  {id:'out-drift',scene:'out:starIslands',name:'浮島漂走的痕跡',at:{x:80,y:30},layer:3,track:false,show:()=>state.companion==='sola',imp:()=>!(state.places||[]).includes('sola'),act:()=>placeVisit('sola')},
- {id:'out-back-si',scene:'out:starIslands',name:'返回列車',shape:'back',at:{x:7,y:44},act:'back:'},
+ {id:'out-back-si',scene:'out:starIslands',name:'上車',shape:'back',at:{x:7,y:44},act:'back:'},
  {id:'out-falls-rr',scene:'out:reverseRealm',name:'往上流的瀑布',at:{x:54,y:60},layer:1,hint:'水從斷崖底下往上爬，爬到上一層，再往上。整條河都在往山頂走——它要回到源頭去。'},
  {id:'out-inv-rr',scene:'out:reverseRealm',name:'倒懸的森林',at:{x:62,y:16},layer:1,hint:()=>'天上漂著一片倒過來的森林。樹根伸向天空，樹冠往下垂。葉子落下的時候，是往上飄的。'+((typeof RR3D!=='undefined'&&RR3D.on())?'':'遠處有一座山尖朝下的山，山裡長滿往上的樹根；河上的拱橋底下，水往天上流。')},
  {id:'out-lily-rr',scene:'out:reverseRealm',name:'正在合起來的花',at:{x:14,y:80},layer:2,hint:'一朵比你還大的百合，正在很慢很慢地合起來，變回花苞。花瓣的邊緣，還留著一點盛開時的光。'},
@@ -8404,7 +8408,7 @@ const HSDEF=[
  {id:'out-f2-rr',scene:'out:reverseRealm',name:'閃著微光的東西',get at(){ const f=forageNow(); return f&&f.spots[2]?{x:f.spots[2].x,y:f.spots[2].y}:{x:-50,y:-50}; },layer:2,track:false,imp:()=>true,show:forageShow(2),act:()=>forageTake(2)},
  {id:'out-f3-rr',scene:'out:reverseRealm',name:'閃著微光的東西',get at(){ const f=forageNow(); return f&&f.spots[3]?{x:f.spots[3].x,y:f.spots[3].y}:{x:-50,y:-50}; },layer:2,track:false,imp:()=>true,show:forageShow(3),act:()=>forageTake(3)},
  {id:'out-comp-rr',scene:'out:reverseRealm',name:()=>state.companion?PASSENGERS[state.companion].name:'',shape:'npc',cls:'idle-stand',color:()=>state.companion?PASSENGERS[state.companion].color:'#fff',get sprite(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?p.image:null; },get sx(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?`;--sh:22%;--ar:${p.ar||'590/420'}`:''; },at:COMP_SLOT,layer:4,track:false,show:()=>!!state.companion,act:()=>compTalk()},
- {id:'out-back-rr',scene:'out:reverseRealm',name:'返回列車',shape:'back',at:{x:9,y:50},act:'back:'}
+ {id:'out-back-rr',scene:'out:reverseRealm',name:'上車',shape:'back',at:{x:9,y:50},act:'back:'}
 ];
 /* 環景車廂：從哪扇門進來，就面向車廂內部 */
 const PANO_ENTRY={};
@@ -9933,7 +9937,7 @@ const SL3D=(()=>{
    const V=(i,j)=>i===0?0:1+(i-1)*nA+(j%nA);
    for(let i=0;i<nR;i++) for(let j=0;j<nA;j++){ if(i===0){ idx.push(0,V(1,j+1),V(1,j)); continue; } idx.push(V(i,j),V(i,j+1),V(i+1,j+1),V(i,j),V(i+1,j+1),V(i+1,j)); }
    const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.boundingSphere=new T.Sphere(new T.Vector3(),1e6); return g; };
-  WT.rt=new T.WebGLRenderTarget(512,256,{type:T.HalfFloatType}); WT.rCam=new T.PerspectiveCamera(); WT.rCam.rotation.order='YXZ';
+  WT.rt=new T.WebGLRenderTarget(512,256);   /* 2026-12-10：一般格式（平板上半浮點的畫面緩衝可能出錯、閃黑） */ WT.rCam=new T.PerspectiveCamera(); WT.rCam.rotation.order='YXZ';
   WT.U=Object.assign({sun:{value:SUN},rT:{value:WT.rt.texture},rVP:{value:new T.Matrix4()},uw:{value:0},rOn:{value:0}},U);
   const SEA=`${NOISE}
    float sbH(vec2 p){ float d=p.y+${EDGE}.;
@@ -10122,8 +10126,8 @@ const SL3D=(()=>{
  /* 每一格：用 2D 畫面同一套相機（位置、方向、焦距、地平線高度）畫 3D 場景。回傳 true＝3D 已經畫好 */
  function frame(C,W,H,DPR,t){ if(!ready||!host||!R||R.domElement.parentNode!==host) return false;
   /* 2026-12-10：畫得太慢（例如貼近瀑布、整面水幕擋在眼前）就自動降低畫質，不讓畫面和精靈像卡住一樣 */
-  { const nw=performance.now(), d=Math.min(500,nw-(WT.lt||nw)); WT.lt=nw; WT.av=(WT.av==null?16:WT.av*.92+d*.08); WT.q=WT.q==null?2:WT.q;
-   if(WT.av>48){ WT.slow=(WT.slow||0)+d; WT.fast=0; if(WT.slow>1500&&WT.q>0){ WT.q--; WT.slow=0; WT.av=30; } } else if(WT.av<24){ WT.fast=(WT.fast||0)+d; WT.slow=0; if(WT.fast>8000&&WT.q<2){ WT.q++; WT.fast=0; } } else { WT.slow=0; WT.fast=0; } }
+  { const nw=performance.now(), d=Math.min(120,nw-(WT.lt||nw)); WT.lt=nw; WT.av=(WT.av==null?16:WT.av*.92+d*.08); WT.q=WT.q==null?2:WT.q;
+   if(WT.av>48){ WT.slow=(WT.slow||0)+d; WT.fast=0; if(WT.slow>1500&&WT.q>0){ WT.q--; WT.slow=0; WT.av=30; } } else if(WT.av<24){ WT.fast=(WT.fast||0)+d; WT.slow=0; if(WT.fast>20000&&WT.q<2&&(WT.ups||0)<1){ WT.q++; WT.fast=0; WT.ups=(WT.ups||0)+1; } } else { WT.slow=0; WT.fast=0; } }
   DPR=DPR*(WT.q===0?.55:WT.q===1?.8:1);
   const pw=Math.round(W*DPR), ph=Math.round(H*DPR); if(R.domElement.width!==pw||R.domElement.height!==ph){ R.setPixelRatio(DPR); R.setSize(W,H,false); }
   if(WT.spray){ WT.spray.visible=WT.q>0; }
@@ -10392,7 +10396,7 @@ const SI3D=(()=>{
  /* ---------- 輸入 ---------- */
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()){ return; }
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -11387,7 +11391,7 @@ const RR3D=(()=>{
  /* ---------- 輸入 ---------- */
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()){ return; }
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -12196,7 +12200,7 @@ HSDEF.push(
  {id:'out-hid-trs',scene:'out:timeriftSea',get name(){ const h=hiddenNow(); return h?h.name:''; },get at(){ const h=hiddenNow(); return h?h.at:{x:-50,y:-50}; },layer:3,track:false,show:()=>!!hiddenNow(),imp:()=>true,act:()=>hiddenOpen()},
  ...[0,1,2,3].map(i=>({id:`out-f${i}-trs`,scene:'out:timeriftSea',name:'閃著微光的東西',get at(){ const f=forageNow(); return f&&f.spots[i]?{x:f.spots[i].x,y:f.spots[i].y}:{x:-50,y:-50}; },layer:2,track:false,imp:()=>true,show:forageShow(i),act:()=>forageTake(i)})),
  {id:'out-comp-trs',scene:'out:timeriftSea',name:()=>state.companion?PASSENGERS[state.companion].name:'',shape:'npc',cls:'idle-stand',color:()=>state.companion?PASSENGERS[state.companion].color:'#fff',get sprite(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?p.image:null; },get sx(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?`;--sh:22%;--ar:${p.ar||'590/420'}`:''; },at:COMP_SLOT,layer:4,track:false,show:()=>!!state.companion,act:()=>compTalk()},
- {id:'out-back-trs',scene:'out:timeriftSea',name:'返回列車',shape:'back',at:{x:9,y:50},act:'back:'});
+ {id:'out-back-trs',scene:'out:timeriftSea',name:'上車',shape:'back',at:{x:9,y:50},act:'back:'});
 
 /* =====================================================================
    時隙之海（月界）3D：下車之後，在停住的浪之間自由飛行
@@ -12321,7 +12325,7 @@ HSDEF.push(
  {id:'out-hid-bc',scene:'out:boundlessCorridor',get name(){ const h=hiddenNow(); return h?h.name:''; },get at(){ const h=hiddenNow(); return h?h.at:{x:-50,y:-50}; },layer:3,track:false,show:()=>!!hiddenNow(),imp:()=>true,act:()=>hiddenOpen()},
  ...[0,1,2,3].map(i=>({id:`out-f${i}-bc`,scene:'out:boundlessCorridor',name:'閃著微光的東西',get at(){ const f=forageNow(); return f&&f.spots[i]?{x:f.spots[i].x,y:f.spots[i].y}:{x:-50,y:-50}; },layer:2,track:false,imp:()=>true,show:forageShow(i),act:()=>forageTake(i)})),
  {id:'out-comp-bc',scene:'out:boundlessCorridor',name:()=>state.companion?PASSENGERS[state.companion].name:'',shape:'npc',cls:'idle-stand',color:()=>state.companion?PASSENGERS[state.companion].color:'#fff',get sprite(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?p.image:null; },get sx(){ const p=state.companion&&PASSENGERS[state.companion]; return p&&p.sprite?`;--sh:22%;--ar:${p.ar||'590/420'}`:''; },at:COMP_SLOT,layer:4,track:false,show:()=>!!state.companion,act:()=>compTalk()},
- {id:'out-back-bc',scene:'out:boundlessCorridor',name:'返回列車',shape:'back',at:{x:9,y:50},act:'back:'});
+ {id:'out-back-bc',scene:'out:boundlessCorridor',name:'上車',shape:'back',at:{x:9,y:50},act:'back:'});
 Object.assign(LOOK_REW,{'out-hall-bc':[['stardust',2],['sd:memnut',1]],'out-stair-bc':[['sand',2],['sd:trilight',1]],'out-desk-bc':[['stardust',2],['sd:inkseed',1]],'out-twin-bc':[['dew',2],['sd:lantern',1]]});
 ['out-hall-bc','out-stair-bc','out-desk-bc','out-twin-bc'].forEach(id=>{ const h=HSDEF.find(x=>x.id===id); if(!h) return; const im=h.imp; h.imp=()=>!(state.lookGot||{})[id]||(typeof im==='function'?im():!!im); });
 { const h=HSDEF.find(x=>x.id==='out-twin-bc'), a0=h.act; h.act=function(el){ lookReward('out-twin-bc'); return a0.apply(this,arguments); }; }
@@ -12371,7 +12375,7 @@ const TRS3D=(()=>{
  /* ---------- 輸入（同星河浮島） ---------- */
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -13386,7 +13390,7 @@ const BC3D=(()=>{
  /* ---------- 輸入（同其他 3D 場景） ---------- */
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -13862,7 +13866,7 @@ HSDEF.push(
  {id:'out-door-sv',scene:'out:silentVoid',name:'最後的門',at:{x:52,y:44},layer:2,imp:()=>!state.ending,
   act:el=>{ if(typeof SV3D!=='undefined'&&SV3D.on()) return whisper(el,'一道門，立在什麼都沒有的地方。門裡有光。……飛過去，穿過它。'); svFinale(); }},
  {id:'out-frag-sv',scene:'out:silentVoid',name:'漂著的殘片',at:{x:26,y:58},layer:1,hint:'一片褪了色的樹皮、半道拱門、幾根骨頭、一小塊晶體……都是去過的地方。它們慢慢散成光，往門那邊漂過去。'},
- {id:'out-back-sv',scene:'out:silentVoid',name:'返回列車',shape:'back',at:{x:9,y:50},act:'back:'});
+ {id:'out-back-sv',scene:'out:silentVoid',name:'上車',shape:'back',at:{x:9,y:50},act:'back:'});
 const SV3D=(()=>{
  const LOC='silentVoid';
  const BD=[-520,520,-160,300,-760,240], MARGIN=110, TRAIN=[0,0,150], DOOR={x:0,y:22,z:-540,w:9,h:15};
@@ -13889,7 +13893,7 @@ const SV3D=(()=>{
  function reset(){ P.x=TRAIN[0]+6; P.y=6; P.z=TRAIN[2]-30; P.yaw=Math.PI; P.pitch=-.03; P.vx=P.vy=P.vz=0; P.bst=0; dSide=0; }
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -14163,7 +14167,7 @@ const DF3D=(()=>{
  function reset(){ P.x=TRAIN_X+22; P.y=gy(TRAIN_X+22,150)+7; P.z=150; P.yaw=Math.atan2(TREE[0]-P.x,TREE[2]-P.z); P.pitch=.04; P.vx=P.vy=P.vz=0; P.bst=0; }
  const KD=e=>{ if(!el||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if(blocked()) return;
   keys[e.code]=true; if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
-  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if(e.code==='KeyR'&&!e.repeat) back(); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
+  if(e.code==='KeyE'&&!e.repeat&&near) fire(near); if((e.code==='KeyM'||e.code==='KeyV')&&!e.repeat) dimToggle(); };
  const KU=e=>{ keys[e.code]=false; };
  const BL=()=>{ for(const k in keys) keys[k]=false; tch.mx=tch.mz=tch.up=tch.dn=0; };
  function bind(){ addEventListener('keydown',KD,true); addEventListener('keyup',KU); addEventListener('blur',BL);
@@ -16872,7 +16876,8 @@ function compStep(m,C){ const cv=m.cv, id=state.companion; if(!cv||!id||cv.id!==
  /* 「！」：這裡有想做的事（請求），還沒做 */
  const want=(typeof reqHere==='function'&&reqHere(id))||!!sp; cv.bub.visible=cv.ok&&want; cv.bub.position.y=cv.H+1.1+Math.sin(T*3)*.15+cv.sp.position.y; cv.bub.material.opacity=.75+.25*Math.sin(T*4);
  /* 帶路的光點 */
- if(cv.rib){ cv.ribA+=((lead?1:0)-cv.ribA)*Math.min(1,dt*2); cv.rib.visible=cv.ribA>.02; if(cv.rib.visible){ const a=cv.rib.geometry.attributes.position, N=a.count, x0=P.x, y0=P.y+.6, z0=P.z, x1=cv.pos[0], y1=cv.pos[1]+cv.H*.5, z1=cv.pos[2], L=Math.hypot(x1-x0,z1-z0)||1, nx=-(z1-z0)/L, nz=(x1-x0)/L;
+ if(cv.rib){ const now3=performance.now(); if(lead&&(!COMPV.ribId||COMPV.ribId===id||now3-(COMPV.ribT||0)>600)){ COMPV.ribId=id; COMPV.ribT=now3; }   /* 2026-12-10：同時只有一條銀河（從你連到帶路的那一位），乘客彼此之間不會連起來 */
+  const ribOn=lead&&COMPV.ribId===id; cv.ribA+=((ribOn?1:0)-cv.ribA)*Math.min(1,dt*2); cv.rib.visible=cv.ribA>.02; if(cv.rib.visible){ const a=cv.rib.geometry.attributes.position, N=a.count, x0=P.x, y0=P.y+.6, z0=P.z, x1=cv.pos[0], y1=cv.pos[1]+cv.H*.5, z1=cv.pos[2], L=Math.hypot(x1-x0,z1-z0)||1, nx=-(z1-z0)/L, nz=(x1-x0)/L;
    for(let i=0;i<N;i++){ const u=(i/N+T*.12)%1, w=(cv.ri[i]-.5)*1.6*Math.sin(Math.PI*u)+Math.sin(u*9+T*1.5)*.5*Math.sin(Math.PI*u); a.setXYZ(i,x0+(x1-x0)*u+nx*w,y0+(y1-y0)*u+Math.sin(Math.PI*u)*1.4+(cv.ri[i]-.5)*.6,z0+(z1-z0)*u+nz*w); } a.needsUpdate=true; cv.rib.material.opacity=.85*cv.ribA; } }   /* 銀河：從你連到前面帶路的牠，光點一直往牠那邊流 */
  cv.tr.forEach((t,i)=>{ t.a=Math.max(0,t.a-dt*.7); if(lead&&t.a<=0&&Math.random()<dt*2.2){ t.a=1; t.p=[cv.pos[0]+(Math.random()-.5)*1.2,cv.pos[1]+cv.H*.4+Math.random(),cv.pos[2]+(Math.random()-.5)*1.2]; }
   t.s.position.set(t.p[0],t.p[1]+(1-t.a)*1.5,t.p[2]); t.s.material.opacity=t.a*.8; });
