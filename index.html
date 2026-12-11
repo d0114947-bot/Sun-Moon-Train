@@ -4760,7 +4760,7 @@ function laneAdd(t,kind,ic,dur,lb,typing){ const el=laneEl(), it=document.create
  while(el.children.length>LANE.max) el.lastElementChild.remove();
  it._t=setTimeout(()=>{ it.classList.add('out'); setTimeout(()=>it.remove(),500); },dur); return it; }
 function noteNext(){ if(NOTEQ.busy||!NOTEQ.q.length) return; if(document.querySelector('#layer .ov:not(.closing),#layer .cine:not(.clear)')){ clearTimeout(noteNext.w); noteNext.w=setTimeout(noteNext,800); return; }
- const t=NOTEQ.q.shift(); if(LANE_GOAL.test(t)){ trkNoteAdd(t); return noteNext(); } if(LANE_DROP.test(t)) return noteNext(); const k=laneKind(t); if(k[0]==='mood'||k[0]==='info'||k[0]==='moon'||(k[0]==='get'&&!(typeof RARE_RE!=='undefined'&&RARE_RE.test(t)))) return noteNext(); NOTEQ.busy=true; laneAdd(t,k[0],k[1],k[2]); setTimeout(()=>{ NOTEQ.busy=false; noteNext(); },400); };
+ const t=NOTEQ.q.shift(); if(LANE_GOAL.test(t)){ trkNoteAdd(t); return noteNext(); } if(LANE_DROP.test(t)) return noteNext(); const k=laneKind(t); if(k[0]==='warn'&&/界染/.test(t)&&!/危機/.test(t)) return noteNext(); if(typeof DISC_RE!=='undefined'&&DISC_RE.test(t)&&!/請求|委託|危機/.test(t)) return noteNext(); if(k[0]==='mood'||k[0]==='info'||k[0]==='moon'||(k[0]==='get'&&!(typeof RARE_RE!=='undefined'&&RARE_RE.test(t)))) return noteNext(); NOTEQ.busy=true; laneAdd(t,k[0],k[1],k[2]); setTimeout(()=>{ NOTEQ.busy=false; noteNext(); },400); };
 function annTry(){ if(!ANN.q) return; if(document.querySelector('#layer .cine,#layer .dlg,#mainscreen')){ ANN.t=setTimeout(annTry,700); return; }
  const t=ANN.q; ANN.q=null; SFX.tone(784,0,.5,'sine',.025); SFX.tone(1046,.18,.6,'sine',.025); paSay(t); };
 /* 列車廣播：畫面上方一條廣播欄，叮咚一聲之後，一個字一個字說出來，說完幾秒淡掉 */
@@ -20625,5 +20625,28 @@ document.addEventListener('click',e=>{ const tk=e.target.closest&&e.target.close
 
 /* 訊息欄：好消息（界染度下降）用浮出的小字，不進訊息欄 */
 { const t1=toast; toast=function(t){ try{ const s=String(t||'').replace(/^✦\s*/,''); if(/界染度下降/.test(s)&&!/請求/.test(s)){ const rec=Date.now()-PTR.t<3500; floatAt(rec?PTR.x:innerWidth/2,rec?PTR.y:innerHeight*.55,s); BL.push('',s); return; } }catch(e){} return t1.apply(this,arguments); }; }
+
+
+/* ================================================================
+   2026-12-11：訊息欄再整理（依玩家選擇）
+   ・到站小結：不進訊息欄，收進「這一站」視窗（到站準備視窗）裡的一段
+   ・少見的發現（新線索、新座標、稀有種子…）：在點的位置浮出小字，筆記本按鈕亮一下
+   ・界染度升高的警告：不顯示（右上角的界染度自己看）
+   ・下方提示拿掉：「現在沒有特別要做的事…」「棲息車廂目前沒有乘客」「下一站改成〇〇」
+   ================================================================ */
+const DISC_RE=/座標|線索|稀有|古種|隱藏訪客|舊日回聲|星座盤多了|讀懂了|新的種子|圖鑑/;
+const HINT_DROP=/^現在沒有特別要做的事|棲息車廂目前沒有乘客|^下一站改成/;
+{ const t2=toast; toast=function(t){ try{ const s=String(t||'').replace(/^✦\s*/,'');
+   if(HINT_DROP.test(s)){ BL.push('',s); return; }
+   if(DISC_RE.test(s)&&!/請求|委託|危機|去告訴|月台上等著/.test(s)){ const rec=Date.now()-PTR.t<3500; floatAt(rec?PTR.x:innerWidth/2,rec?PTR.y:innerHeight*.55,s); try{ nbFlash(); }catch(e){} BL.push('',s); return; }
+   if(/界染/.test(s)&&laneKind(s)[0]==='warn'&&!/危機|請求/.test(s)){ BL.push('',s); return; } }catch(e){}
+  return t2.apply(this,arguments); }; }
+arrShow=function(){ if(!ARR.items.length) return; state.arrLast={loc:ARR.loc||state.currentLocation,items:ARR.items.slice(0,6),j:state.journeyCount}; ARR.items=[]; try{ save(); renderHUD(); }catch(e){} };
+{ const pp=prepPanel; prepPanel=function(){ const docked=state.currentPhase!=='voyage', A=state.arrLast&&state.arrLast.loc===state.currentLocation&&state.arrLast.j===state.journeyCount?state.arrLast:null;
+  if(docked&&A){ const L=LOCATIONS[A.loc];
+   return panel(`${locImg(A.loc)?`<div class="pp-ban"><img src="${locImg(A.loc)}" alt=""></div>`:''}<div class="eyebrow">這一站</div><h2>${L.name}</h2><h3 class="prep-h">到站的時候</h3><ul class="arr-ul">${A.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`,'small prepov'); }
+  const r=pp.apply(this,arguments); return r; }; }
+{ const rh=renderHUD; renderHUD=function(){ const r=rh.apply(this,arguments); try{ const A=state&&state.arrLast; if(A&&A.loc===state.currentLocation&&A.j===state.journeyCount&&state.currentPhase!=='voyage'){ const R=document.querySelector('#hud .right'); if(R&&!R.querySelector('[data-act="arrprep:open"]')) R.insertAdjacentHTML('afterbegin','<button class="evt where" data-act="arrprep:open">這一站</button>'); } }catch(e){} return r; }; }
+{ const st=document.createElement('style'); st.textContent=`.prepov .arr-ul{margin:6px 0 4px;padding-left:1.2em;line-height:1.9;font-size:15px}.prepov .arr-ul li::marker{color:#f3cf7a}`; document.head.appendChild(st); }
 
 </script>
