@@ -10126,7 +10126,7 @@ const SL3D=(()=>{
  /* 每一格：用 2D 畫面同一套相機（位置、方向、焦距、地平線高度）畫 3D 場景。回傳 true＝3D 已經畫好 */
  function frame(C,W,H,DPR,t){ if(!ready||!host||!R||R.domElement.parentNode!==host) return false;
   /* 2026-12-10：畫得太慢（例如貼近瀑布、整面水幕擋在眼前）就自動降低畫質，不讓畫面和精靈像卡住一樣 */
-  { const nw=performance.now(), d=Math.min(120,nw-(WT.lt||nw)); WT.lt=nw; WT.av=(WT.av==null?16:WT.av*.92+d*.08); WT.q=WT.q==null?2:WT.q;
+  { const nw=performance.now(), d=Math.min(120,nw-(WT.lt||nw)); WT.lt=nw; WT.av=(WT.av==null?16:WT.av*.92+d*.08); WT.q=WT.q==null?2:WT.q; if(PREFS.lowq) WT.q=Math.min(WT.q,0);
    if(WT.av>48){ WT.slow=(WT.slow||0)+d; WT.fast=0; if(WT.slow>1500&&WT.q>0){ WT.q--; WT.slow=0; WT.av=30; } } else if(WT.av<24){ WT.fast=(WT.fast||0)+d; WT.slow=0; if(WT.fast>20000&&WT.q<2&&(WT.ups||0)<1){ WT.q++; WT.fast=0; WT.ups=(WT.ups||0)+1; } } else { WT.slow=0; WT.fast=0; } }
   DPR=DPR*(WT.q===0?.55:WT.q===1?.8:1);
   const pw=Math.round(W*DPR), ph=Math.round(H*DPR); if(R.domElement.width!==pw||R.domElement.height!==ph){ R.setPixelRatio(DPR); R.setSize(W,H,false); }
@@ -10418,7 +10418,7 @@ const SI3D=(()=>{
   cv.addEventListener('pointerdown',e=>{ if(e.target.closest('button,.si-stick,[data-mk]')) return; if(e.pointerType==='touch'&&!touchUI){ touchUI=true; el.classList.add('touch'); }
    drag={x:e.clientX,y:e.clientY,id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
   cv.addEventListener('pointermove',e=>{ if(!drag||drag.id!==e.pointerId||blocked()) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
-   P.yaw-=dx*.005; P.pitch=clamp(P.pitch-dy*.004,-.8,.9); });
+   P.yaw-=dx*.005*SENS(); P.pitch=clamp(P.pitch-dy*.004*SENS()*INVY(),-.8,.9); });
   const de=()=>{ drag=null; }; cv.addEventListener('pointerup',de); cv.addEventListener('pointercancel',de);
   try{ if(matchMedia('(pointer:coarse)').matches){ touchUI=true; el.classList.add('touch'); } }catch(e){} }
  function unbind(){ removeEventListener('keydown',KD,true); removeEventListener('keyup',KU); removeEventListener('blur',BL); BL(); }
@@ -11281,7 +11281,7 @@ const SI3D=(()=>{
   else { const k=Math.max(0,Math.min(1,(C2.y0-P.y)/Math.max(1,C2.y0-wy))); tx=P.y>wy+30?'浮島下方的雲海裡，有一個巨大的影子。往下飛，穿過浮島底下的雲。':'影子就在附近的雲裡。找找看。'; hint=P.y>wy+30?(touchUI?'用下降鍵往下飛':'按 C 往下飛'):''; prog=.3*k; }
   ACT3D.show({title:'第二章・雲海下的巨大影子',count:C2.swim>0&&C2.swim<1?`同游 ${Math.round(C2.swim*100)}%`:'',text:tx,hint,prog}); }
  function frame(){ if(ready&&typeof ACT3D!=='undefined') try{ c2Tick(); }catch(e){ console.warn('c2Tick',e); } if(typeof SCAPE!=="undefined"&&SCAPE.loc==='starIslands'){ let cd=1e9; for(const c of CRYL) cd=Math.min(cd,Math.hypot(c.x-P.x,c.y-P.y,c.z-P.z)); SCAPE.tick({moon:1-U.sun.value,crystal:cd}); }   /* 場景環境音 */
-   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,PREFS.lowq?1:1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20); if(LSK&&LSK.camfix(cam)) cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20); try{ lsTick(); }catch(e){ console.warn('lsTick',e); }
@@ -11413,7 +11413,7 @@ const RR3D=(()=>{
   cv.addEventListener('pointerdown',e=>{ if(e.target.closest('button,.si-stick,[data-mk]')) return; if(e.pointerType==='touch'&&!touchUI){ touchUI=true; el.classList.add('touch'); }
    drag={x:e.clientX,y:e.clientY,id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
   cv.addEventListener('pointermove',e=>{ if(!drag||drag.id!==e.pointerId||blocked()) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
-   P.yaw-=dx*.005; P.pitch=clamp(P.pitch-dy*.004,-.8,.9); });
+   P.yaw-=dx*.005*SENS(); P.pitch=clamp(P.pitch-dy*.004*SENS()*INVY(),-.8,.9); });
   const de=()=>{ drag=null; }; cv.addEventListener('pointerup',de); cv.addEventListener('pointercancel',de);
   try{ if(matchMedia('(pointer:coarse)').matches){ touchUI=true; el.classList.add('touch'); } }catch(e){} }
  function unbind(){ removeEventListener('keydown',KD,true); removeEventListener('keyup',KU); removeEventListener('blur',BL); BL(); }
@@ -12103,7 +12103,7 @@ const RR3D=(()=>{
    F.buds.forEach((b,i)=>{ const k=clamp((W.t-W.dur*.65-i*.15)/3,0,1); b.visible=k>0&&k<1; b.position.set(c[0]+Math.cos(i*2.4)*c[3]*.5,c[1]-c[3]*.3+Math.sin(i*1.7)*c[3]*.2,c[2]+Math.sin(i*2.4)*c[3]*.5); b.scale.setScalar(6+k*4); b.material.opacity=.8*Math.sin(k*Math.PI); });
    if(W.t>W.dur+3){ D.lon=null; F.im.visible=false; F.buds.forEach(b=>b.visible=false); } } }
  function frame(){ if(ready&&typeof ACT3D!=='undefined') try{ c4Tick(); }catch(e){ console.warn('c4Tick',e); } try{ sqaTick(); }catch(e){} if(typeof SCAPE!=="undefined"&&SCAPE.loc==='reverseRealm'){ let fd=1e9; for(const f of L.falls) fd=Math.min(fd,Math.hypot(f[0]-P.x,(f[1]+f[3])/2-P.y,(f[2]+f[4])/2-P.z)); SCAPE.tick({moon:U.moon.value,falls:fd}); }   /* 場景環境音 */
-   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,PREFS.lowq?1:1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20); if(LSK&&LSK.camfix(cam)) cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20); try{ lsTick(); }catch(e){ console.warn('lsTick',e); }
@@ -12396,7 +12396,7 @@ const TRS3D=(()=>{
   cv.addEventListener('pointerdown',e=>{ if(e.target.closest('button,.si-stick,[data-mk]')) return; if(e.pointerType==='touch'&&!touchUI){ touchUI=true; el.classList.add('touch'); }
    drag={x:e.clientX,y:e.clientY,id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
   cv.addEventListener('pointermove',e=>{ if(!drag||drag.id!==e.pointerId||blocked()) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
-   P.yaw-=dx*.005; P.pitch=clamp(P.pitch-dy*.004,-1.1,.9); });
+   P.yaw-=dx*.005*SENS(); P.pitch=clamp(P.pitch-dy*.004*SENS()*INVY(),-1.1,.9); });
   const de=()=>{ drag=null; }; cv.addEventListener('pointerup',de); cv.addEventListener('pointercancel',de);
   try{ if(matchMedia('(pointer:coarse)').matches){ touchUI=true; el.classList.add('touch'); } }catch(e){} }
  function unbind(){ removeEventListener('keydown',KD,true); removeEventListener('keyup',KU); removeEventListener('blur',BL); BL(); }
@@ -13321,7 +13321,7 @@ const TRS3D=(()=>{
     D.tr.fade.forEach(f=>{ f.m.opacity=(f.o==null?1:f.o)*fa; f.m.transparent=true; }); D.tr.smoke.forEach(s=>{ const u=(s.t+G.t*.35)%1; s.sp.position.set(28-u*60,8+u*22,Math.sin(u*9+s.t*20)*2); s.sp.scale.setScalar(4+u*16); s.sp.material.opacity=.32*fa*(1-u); });
     if(k>=1){ D.ton=null; GHOST.visible=false; } } } }
  function frame(dt){ if(ready&&typeof ACT3D!=='undefined') try{ c6Tick(); }catch(e){ console.warn('c6Tick',e); } if(typeof SCAPE!=="undefined"&&SCAPE.loc==='timeriftSea') SCAPE.tick({moon:1-U.day.value,uw:U.uw.value,lh:Math.hypot(P.x-LH.x,P.z-LH.z)});   /* 場景環境音 */
-   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,PREFS.lowq?1:1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); { const fy=floorH(cam.position.x,cam.position.z)+1.5; if(cam.position.y<fy) cam.position.y=fy; } lsCam();
@@ -13411,7 +13411,7 @@ const BC3D=(()=>{
   cv.addEventListener('pointerdown',e=>{ if(e.target.closest('button,.si-stick,[data-mk]')) return; if(e.pointerType==='touch'&&!touchUI){ touchUI=true; el.classList.add('touch'); }
    drag={x:e.clientX,y:e.clientY,id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
   cv.addEventListener('pointermove',e=>{ if(!drag||drag.id!==e.pointerId||blocked()) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
-   P.yaw-=dx*.005; P.pitch=clamp(P.pitch-dy*.004,-1.1,.9); });
+   P.yaw-=dx*.005*SENS(); P.pitch=clamp(P.pitch-dy*.004*SENS()*INVY(),-1.1,.9); });
   const de=()=>{ drag=null; }; cv.addEventListener('pointerup',de); cv.addEventListener('pointercancel',de);
   try{ if(matchMedia('(pointer:coarse)').matches){ touchUI=true; el.classList.add('touch'); } }catch(e){} }
  function unbind(){ removeEventListener('keydown',KD,true); removeEventListener('keyup',KU); removeEventListener('blur',BL); BL(); }
@@ -13832,7 +13832,7 @@ const BC3D=(()=>{
    if(W.t>4.2+12*.08+.3){ S.ori=W.no; S.flip=W.nf; S.steps.forEach((m,i)=>{ m.userData.clk=0; m.position.set(...W.B[i]); m.rotation.set(0,S.ori,0); }); D.son=null; } }
   S.balls.forEach((b,i)=>{ const p=S.steps[i].getWorldPosition(new T3.Vector3()); b[0]=p.x; b[1]=p.y; b[2]=p.z; }); }
  function frame(dt){ try{ bcDynTick(dt); }catch(e){} if(ready&&typeof ACT3D!=='undefined') try{ c5Tick(); }catch(e){ console.warn('c5Tick',e); } if(typeof SCAPE!=="undefined"&&SCAPE.loc==='boundlessCorridor') SCAPE.tick({moon:DIM?DIM.U.moon.value:0,dark:inDark,desk:Math.hypot(P.x-DESK_C[0],P.y-DESK_C[1],P.z-DESK_C[2]),door:Math.max(0,P.z-CZ1)});   /* 場景環境音 */
-   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,PREFS.lowq?1:1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=(inDark?6.5:9)*(1+.3*P.bst), CH=inDark?1.8:2.4;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD);
@@ -13914,7 +13914,7 @@ const SV3D=(()=>{
   cv.addEventListener('pointerdown',e=>{ if(e.target.closest('button,.si-stick,[data-mk]')) return; if(e.pointerType==='touch'&&!touchUI){ touchUI=true; el.classList.add('touch'); }
    drag={x:e.clientX,y:e.clientY,id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
   cv.addEventListener('pointermove',e=>{ if(!drag||drag.id!==e.pointerId||blocked()) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
-   P.yaw-=dx*.005; P.pitch=clamp(P.pitch-dy*.004,-1.1,.9); });
+   P.yaw-=dx*.005*SENS(); P.pitch=clamp(P.pitch-dy*.004*SENS()*INVY(),-1.1,.9); });
   const de=()=>{ drag=null; }; cv.addEventListener('pointerup',de); cv.addEventListener('pointercancel',de);
   try{ if(matchMedia('(pointer:coarse)').matches){ touchUI=true; el.classList.add('touch'); } }catch(e){} }
  function unbind(){ removeEventListener('keydown',KD,true); removeEventListener('keyup',KU); removeEventListener('blur',BL); BL(); }
@@ -14102,7 +14102,7 @@ const SV3D=(()=>{
   const dd=Math.hypot(P.x-DOOR.x,P.y-DOOR.y,P.z-DOOR.z), near2=1-clamp(dd/260,0,1);
   try{ svDynTick(dt); }catch(e){}
   DG.lm.uniforms.k.value=.7+.5*near2+.3*B; DG.gl.material.opacity=.4+.25*Math.sin(T*.7)+.2*near2; DG.g2.material.opacity=.1+.08*B+.06*near2; DG.pl.intensity=1.6+1.4*near2; }
- function frame(dt){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+ function frame(dt){ const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,PREFS.lowq?1:1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.4;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); cam.lookAt(P.x+s*20,P.y+1+Math.tan(P.pitch)*20,P.z+c*20);
@@ -14188,7 +14188,7 @@ const DF3D=(()=>{
   cv.addEventListener('pointerdown',e=>{ if(e.target.closest('button,.si-stick,[data-mk]')) return; if(e.pointerType==='touch'&&!touchUI){ touchUI=true; el.classList.add('touch'); }
    drag={x:e.clientX,y:e.clientY,id:e.pointerId}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
   cv.addEventListener('pointermove',e=>{ if(!drag||drag.id!==e.pointerId||blocked()) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY;
-   P.yaw-=dx*.005; P.pitch=clamp(P.pitch-dy*.004,-1.1,.9); });
+   P.yaw-=dx*.005*SENS(); P.pitch=clamp(P.pitch-dy*.004*SENS()*INVY(),-1.1,.9); });
   const de=()=>{ drag=null; }; cv.addEventListener('pointerup',de); cv.addEventListener('pointercancel',de);
   try{ if(matchMedia('(pointer:coarse)').matches){ touchUI=true; el.classList.add('touch'); } }catch(e){} }
  function unbind(){ removeEventListener('keydown',KD,true); removeEventListener('keyup',KU); removeEventListener('blur',BL); BL(); }
@@ -15006,7 +15006,7 @@ const DF3D=(()=>{
    else { tx='光暈就在前面。你往前一步，它就往後一步。'; hint='放慢腳步，靠近一點，然後停下來'; prog=.6+.4*C3.trust; } }
   ACT3D.show({title,count:C3.trust>0&&C3.trust<1?`信任 ${Math.round(C3.trust*100)}%`:'',text:tx,hint,prog}); }
  function frame(dt){ if(ready&&typeof ACT3D!=='undefined'){ try{ c1Tick(ACT3D.dt('c1')); }catch(e){ console.warn('c1',e); } try{ c3Tick(ACT3D.dt('c3')); }catch(e){ console.warn('c3',e); } } if(typeof SCAPE!=="undefined"&&SCAPE.loc==='dawnForest') SCAPE.tick({moon:DIM?DIM.U.moon.value:0,river:Math.abs(P.z-zs(P.x))});   /* 場景環境音 */
-   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,1.5);
+   const W=el.clientWidth||innerWidth, H=el.clientHeight||innerHeight, DPR=Math.min(devicePixelRatio||1,PREFS.lowq?1:1.5);
   if(R.domElement.width!==Math.round(W*DPR)||R.domElement.height!==Math.round(H*DPR)){ R.setPixelRatio(DPR); R.setSize(W,H,false); cam.aspect=W/H; cam.updateProjectionMatrix(); if(COMP){ COMP.setPixelRatio(DPR); COMP.setSize(W,H); } }
   const s=Math.sin(P.yaw), c=Math.cos(P.yaw), CD=9*(1+.3*P.bst), CH=2.6;
   cam.position.set(P.x-s*CD,P.y+CH-Math.sin(P.pitch)*CD*.5,P.z-c*CD); const g=gy(cam.position.x,cam.position.z)+1; if(cam.position.y<g) cam.position.y=g;
@@ -15238,7 +15238,7 @@ body.in-act1>:not(#act1):not(#rfx):not(#rlArrow):not(script):not(style){visibili
   cv.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') setTouch();
    drag={x:e.clientX,y:e.clientY,id:e.pointerId,mv:0,left:e.pointerType==='mouse'&&e.button!==2}; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
   cv.addEventListener('pointermove',e=>{ if(!drag||drag.id!==e.pointerId) return; const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY; drag.mv+=Math.abs(dx)+Math.abs(dy);
-   if(lock) return; P.yaw+=dx*.005; P.pitch=clamp(P.pitch-dy*.004,-.75,.9); rot.x+=Math.abs(dx); rot.y+=Math.abs(dy); });
+   if(lock) return; P.yaw+=dx*.005*SENS(); P.pitch=clamp(P.pitch-dy*.004*SENS()*INVY(),-.75,.9); rot.x+=Math.abs(dx); rot.y+=Math.abs(dy); });
   const de=e=>{ if(drag&&e&&(e.pointerType==='touch'||drag.left)&&drag.mv<8) sayClick(); drag=null; }; cv.addEventListener('pointerup',de); cv.addEventListener('pointercancel',()=>{ drag=null; });
   el.addEventListener('touchstart',setTouch,{passive:true,once:true});
   try{ if(matchMedia('(pointer:coarse)').matches) setTouch(); }catch(e){}
@@ -15247,7 +15247,7 @@ body.in-act1>:not(#act1):not(#rfx):not(#rlArrow):not(script):not(style){visibili
  function unbind(){ removeEventListener('keydown',KD); removeEventListener('keyup',KU); removeEventListener('blur',BL); removeEventListener('resize',resize); }
  let autoF=!!PREFS.autoFly;
  addEventListener('keydown',e=>{ if(e.code==='KeyF'&&el&&!e.repeat&&!/INPUT|TEXTAREA/.test(e.target.tagName)){ autoF=!autoF; PREFS.autoFly=autoF; savePrefs(); const ab=el.querySelector('.a1-auto'); if(ab){ ab.classList.toggle('on',autoF); ab.setAttribute('aria-pressed',autoF); } } });
- function input(){ const k=keys, af=autoF&&!['wake','tut'].includes((S()||{}).stage)&&!(k.KeyS||k.ArrowDown);
+ function input(){ autoF=!!PREFS.autoFly; const k=keys, af=autoF&&!['wake','tut'].includes((S()||{}).stage)&&!(k.KeyS||k.ArrowDown);
   let f=Math.max(af?1:0,(k.KeyW||k.ArrowUp?1:0))-(k.KeyS||k.ArrowDown?1:0)+tch.mz, s=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+tch.mx,
    v=tch.up-tch.dn, t=0, b=!!(k.ShiftLeft||k.ShiftRight)||Math.hypot(tch.mx,tch.mz)>.92;   /* Shift＝加速；上下靠「抬頭／低頭再前進」 */
   if(lock) f=s=v=t=0, b=false; return {f:clamp(f,-1,1),s:clamp(s,-1,1),v:clamp(v,-1,1),t,b}; }
@@ -20490,5 +20490,134 @@ body:has(#trm.show) #hud .right{margin-right:56px}
   if(!on){ ar.classList.remove('on'); if(b) b.classList.remove('rl-ping'); return; }
   const r=b.getBoundingClientRect(); ar.classList.add('on'); b.classList.add('rl-ping');
   const w=ar.offsetWidth||140; ar.style.left=Math.max(8,r.left-w+4)+'px'; ar.style.top=(r.bottom+2)+'px'; },250); }
+
+
+/* ================================================================
+   2026-12-11：設定整理成分頁（聲音／對話／畫面／操作／遊戲）
+   畫面上不一定要一直在的東西收進設定：熱點名稱切換、列車廣播的小圖示、念頭小字、車廂捷徑列
+   ================================================================ */
+const SENS=()=>Math.max(.4,Math.min(2.2,(+PREFS.sens||100)/100)), INVY=()=>PREFS.invY?-1:1;
+function prefsApply(){ const b=document.body; if(!b) return;
+ for(let i=0;i<4;i++) b.classList.toggle('fs'+i,(PREFS.fs==null?1:+PREFS.fs)===i);
+ b.classList.toggle('no-qk',!!PREFS.noQk); b.classList.toggle('no-pa',!!PREFS.noPA); b.classList.toggle('no-sense',!!PREFS.noSense);
+ try{ calmApply(); }catch(e){} try{ lbPass(); }catch(e){} }
+{ const ds=dlgSpd; dlgSpd=function(){ const base=ds.apply(this,arguments), k=[1.7,1,.55,.04][PREFS.tys==null?1:+PREFS.tys]; return Math.max(1,Math.round(base*k)); }; }
+{ const ss=senseShow; senseShow=function(t){ if(PREFS.noSense){ try{ BL.push('',t); }catch(e){} return; } return ss.apply(this,arguments); }; }
+{ const st=document.createElement('style'); st.textContent=`
+body.fs0 .dlg .tx,body.fs0 .a1-say .tx,body.fs0 .cine .txt,body.fs0 #sense,body.fs0 #layer .panel>p,body.fs0 .mesay{zoom:.9}
+body.fs2 .dlg .tx,body.fs2 .a1-say .tx,body.fs2 .cine .txt,body.fs2 #sense,body.fs2 #layer .panel>p,body.fs2 .mesay{zoom:1.15}
+body.fs3 .dlg .tx,body.fs3 .a1-say .tx,body.fs3 .cine .txt,body.fs3 #sense,body.fs3 #layer .panel>p,body.fs3 .mesay{zoom:1.3}
+body.no-qk #qkbar{display:none!important}body.no-pa #pabar{display:none!important}body.no-sense #sense{display:none!important}
+#lbtog{display:none!important}   /* 熱點名稱的切換收進設定 */
+#pabar.mini{display:none!important}   /* 廣播說完就收起來，不留小圖示（回看裡查得到） */
+.ov.setov{align-items:center!important}.ov.setov .panel{width:min(640px,95vw)!important;height:min(560px,calc(100vh - 120px))!important;max-height:none!important;overflow:auto;margin:0!important}
+.set-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 14px;border-bottom:1px solid rgba(232,201,131,.25);padding-bottom:10px;position:sticky;top:-2px;z-index:2;background:inherit}
+.set-tabs button{flex:1;min-width:64px;padding:8px 10px;border-radius:999px;border:1px solid rgba(232,201,131,.35);background:rgba(255,255,255,.04);color:#efe3c4;font:inherit;font-size:14px;letter-spacing:.12em;cursor:pointer}
+.set-tabs button.on{background:#e8c983;color:#1a1530;border-color:#e8c983}
+.set-pg{display:none}.set-pg.on{display:block}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed rgba(232,201,131,.14)}
+.set-row>span{flex:1}.set-row small{display:block;opacity:.65;font-size:12px;margin-top:2px}
+.set-row .set-seg{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.set-row .set-seg .btn{padding:5px 11px;font-size:13px}
+.set-row input[type=range]{width:min(220px,40vw);accent-color:#e8c983}.set-row input[type=checkbox]{width:20px;height:20px;accent-color:#e8c983}
+.set-keys{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px;margin-top:8px}.set-keys kbd{font-family:inherit;border:1px solid rgba(232,201,131,.5);border-radius:5px;padding:0 6px;color:#ffe9b8;white-space:nowrap}
+.set-acts{display:flex;flex-direction:column;gap:8px;margin-top:6px}.set-acts .btn{text-align:left}
+/* 追蹤欄：點「追蹤中」往左收起，左邊留一個小籤，點了再滑出來 */
+#trk{transition:transform .35s ease,opacity .4s}#trk.hide{transform:translateX(calc(-100% - 24px));pointer-events:none}
+#trk h4{cursor:pointer;display:flex;align-items:center;gap:6px;pointer-events:auto}#trk h4::after{content:'‹ 收起';margin-left:auto;font-size:11px;letter-spacing:.1em;opacity:.7;border:1px solid rgba(243,227,191,.35);border-radius:999px;padding:1px 8px}
+#trkTab{position:fixed;left:0;top:96px;z-index:55;display:none;padding:10px 10px 10px 8px;border-radius:0 12px 12px 0;border:1px solid rgba(232,201,131,.45);border-left:none;background:rgba(14,12,34,.78);color:#f3e3bf;font:inherit;font-size:12.5px;letter-spacing:.18em;writing-mode:vertical-rl;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+#trkTab.on{display:block}#trkTab b{color:#f3cf7a;font-weight:500}
+body:has(#layer .ov:not(.closing)) #trkTab,body:has(#layer .dlg) #trkTab,body:has(#layer .cine) #trkTab{opacity:.15;pointer-events:none}
+@media (max-width:640px){#trkTab{top:auto;bottom:96px}}
+#trk .tk-ch.ok,#trk .tk-ch.miss{display:none!important}   /* 做完（或這趟沒做到）的小挑戰不留在追蹤欄 */
+`; document.head.appendChild(st); }
+prefsApply(); setTimeout(prefsApply,800);
+
+function settingsPanel(tab){ tab=tab||settingsPanel.last||'sound'; settingsPanel.last=tab; const on=PREFS.sound!==false;
+ const seg=(key,labels,cur)=>`<div class="set-seg">${labels.map((l,k)=>`<button class="btn ${cur===k?'':'ghost'}" data-seg="${key}" data-v="${k}">${l}</button>`).join('')}</div>`;
+ const chk=(key,lbl,sub,val)=>`<label class="set-row"><span>${lbl}${sub?`<small>${sub}</small>`:''}</span><input type="checkbox" data-chk="${key}" ${val?'checked':''}></label>`;
+ const vol=(k,lbl,max,lo,hi,hint)=>`<div class="aud-row"><div class="aud-h"><b>${lbl}</b><span class="aud-v" data-v2="${k}">${audioV(k)}</span></div><div class="aud-bar"><i class="aud-rec" style="left:${lo/max*100}%;width:${(hi-lo)/max*100}%" title="建議範圍"></i><input type="range" min="0" max="${max}" step="1" value="${audioV(k)}" data-aud="${k}" aria-label="${lbl}音量"></div><small>建議 ${lo}～${hi}${hint?'・'+hint:''}</small></div>`;
+ const L=['ferry'].concat(state&&state.tunes||[]), nxt=(typeof MILES!=='undefined'?MILES:[]).filter(M=>M.tune&&!((state&&state.miles)||{})[M.id]).map(M=>{ try{ return `${MILE_K[M.k][0]} ${MILE_K[M.k][1]()}／${M.n}`; }catch(e){ return ''; } }).filter(Boolean);
+ const inGame=!!(state&&state.introDone&&typeof RUNNING!=='undefined'&&RUNNING);
+ const TABS=[['sound','聲音'],['dlg','對話'],['view','畫面'],['ctrl','操作'],['game','遊戲']];
+ const ov=panel(`<h2>設定</h2><div class="set-tabs" role="tablist">${TABS.map(([k,n])=>`<button role="tab" data-tab="${k}" class="${k===tab?'on':''}">${n}</button>`).join('')}</div>
+  <div class="set-pg ${tab==='sound'?'on':''}" data-pg="sound">
+   ${chk('sound','音樂與音效','總開關',on)}
+   ${vol('music','音樂',100,30,55,'')}${vol('sfx','音效',150,80,120,'含環境音')}
+   <div class="zask"><button class="btn ghost" data-aud-test="music">試聽：渡守的歌</button><button class="btn ghost" data-aud-test="sfx">試聽：音效</button></div>
+   <div class="aud-box"><b>音樂盒</b><div class="aud-tunes">${L.filter(k=>typeof TUNES!=='undefined'&&TUNES[k]).map(k=>`<button class="btn ghost" data-tune="${k}">♪ ${TUNES[k].n}</button>`).join('')}</div>${nxt.length?`<small>下一首：${nxt[0]}</small>`:''}</div></div>
+  <div class="set-pg ${tab==='dlg'?'on':''}" data-pg="dlg">
+   <div class="set-row"><span>播放方式<small>手動：點一下才換下一句，不會自己消失</small></span>${seg('dlgAuto',['手動','自動','自動 2×','自動 3×'],dlgMode())}</div>
+   <div class="set-row"><span>文字出現的速度</span>${seg('tys',['慢','標準','快','一次出現'],PREFS.tys==null?1:+PREFS.tys)}</div>
+   <div class="set-row"><span>文字大小<small>對話、旁白、視窗裡的說明</small></span>${seg('fs',['小','標準','大','特大'],PREFS.fs==null?1:+PREFS.fs)}</div></div>
+  <div class="set-pg ${tab==='view'?'on':''}" data-pg="view">
+   <div class="set-row"><span>熱點名稱<small>精簡：只顯示還沒看過、有新東西的</small></span>${seg('lball',['精簡','全部'],PREFS.lball?1:0)}</div>
+   ${chk('noQk','車廂捷徑列','右下角那一排車廂（第二章以後）',!PREFS.noQk)}
+   ${chk('noPA','列車廣播的字幕','到站、出發時畫面上方的廣播',!PREFS.noPA)}
+   ${chk('noSense','精靈的念頭小字','畫面上偶爾冒出的一句心裡話（回看裡都查得到）',!PREFS.noSense)}
+   ${chk('calm','減少動態效果','不震動、不閃光，天氣和光影不流動',!!PREFS.calm)}
+   ${chk('lowq','省電畫質','3D 場景降低解析度、不畫海面倒影；平板發燙或卡頓時打開',!!PREFS.lowq)}
+   <div class="set-row"><span>全螢幕</span><button class="btn ghost" data-fs-btn>${document.fullscreenElement?'離開全螢幕':'切換成全螢幕'}</button></div></div>
+  <div class="set-pg ${tab==='ctrl'?'on':''}" data-pg="ctrl">
+   <div class="set-row"><span>轉向的靈敏度<small>3D 場景裡拖曳畫面轉方向</small></span><input type="range" min="40" max="220" step="10" value="${+PREFS.sens||100}" data-sens><b data-sensv style="min-width:3em;text-align:right">${+PREFS.sens||100}%</b></div>
+   ${chk('invY','上下反轉','往上拖變成低頭',!!PREFS.invY)}
+   ${chk('autoFly','沉睡之地：自動往前飛','也可以按 F 切換',!!PREFS.autoFly)}
+   <div class="set-keys"><kbd>W A S D</kbd><span>移動（3D 場景）</span><kbd>拖曳畫面</kbd><span>轉方向；往上、往下拖可以抬頭、低頭</span><kbd>Shift</kbd><span>加速</span><kbd>E</kbd><span>和附近的東西互動</span><kbd>V</kbd><span>切換日界／月界</span><kbd>空白鍵／Enter</kbd><span>下一句對話</span><kbd>Esc</kbd><span>關閉視窗</span></div></div>
+  <div class="set-pg ${tab==='game'?'on':''}" data-pg="game"><div class="set-acts">
+   ${inGame?'<button class="btn ghost" data-g="save">存檔與讀檔</button>':''}
+   <button class="btn ghost" data-g="expl">重新顯示所有說明<small style="display:block;opacity:.65;font-size:12px">收起來的「？」說明，下次打開會再完整顯示</small></button>
+   ${inGame?'<button class="btn ghost" data-g="home">回到主畫面<small style="display:block;opacity:.65;font-size:12px">會先自動存檔</small></button>':''}</div></div>`,'small audov setov');
+ const P=ov.querySelector('.panel');
+ P.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ settingsPanel.last=b.dataset.tab; P.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b)); P.querySelectorAll('[data-pg]').forEach(x=>x.classList.toggle('on',x.dataset.pg===b.dataset.tab)); try{ SFX.tap(); }catch(e){} });
+ P.querySelectorAll('[data-aud]').forEach(r=>r.oninput=()=>{ const k=r.dataset.aud; PREFS['v_'+k]=+r.value; savePrefs(); P.querySelector(`[data-v2="${k}"]`).textContent=r.value; audioApply(); });
+ P.querySelectorAll('[data-aud-test]').forEach(b=>b.onclick=()=>{ if(b.dataset.audTest==='music') ferrySong(false,.05); else SFX.chime(); });
+ P.querySelectorAll('[data-tune]').forEach(b=>b.onclick=()=>tunePlay(b.dataset.tune));
+ P.querySelectorAll('[data-seg]').forEach(b=>b.onclick=()=>{ const k=b.dataset.seg, v=+b.dataset.v; if(k==='lball') PREFS.lball=!!v; else PREFS[k]=v; savePrefs(); P.querySelectorAll(`[data-seg="${k}"]`).forEach(x=>x.classList.toggle('ghost',x!==b)); prefsApply(); });
+ P.querySelectorAll('[data-chk]').forEach(c=>c.onchange=()=>{ const k=c.dataset.chk;
+  if(k==='sound'){ if(c.checked!==(PREFS.sound!==false)) act('sound','toggle'); return; }
+  if(/^no/.test(k)) PREFS[k]=!c.checked; else PREFS[k]=c.checked; savePrefs(); prefsApply(); });
+ const sr=P.querySelector('[data-sens]'); sr.oninput=()=>{ PREFS.sens=+sr.value; savePrefs(); P.querySelector('[data-sensv]').textContent=sr.value+'%'; };
+ P.querySelector('[data-fs-btn]').onclick=e=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }catch(err){} setTimeout(()=>{ e.target.textContent=document.fullscreenElement?'離開全螢幕':'切換成全螢幕'; },400); };
+ P.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{ const g=b.dataset.g;
+  if(g==='save'){ closeAll(); savePanel('game'); }
+  else if(g==='expl'){ try{ EXPL={}; localStorage.removeItem(EXPL_K); }catch(e){} b.firstChild.textContent='已重新顯示 ✓'; }
+  else if(g==='home'){ try{ save(); }catch(e){} closeAll(); showMain(); } });
+ return ov; }
+audioPanel=function(){ return settingsPanel(); };
+{ const rh=renderHUD; renderHUD=function(){ const r=rh.apply(this,arguments); try{ const s=document.querySelector('#hud [data-act="sound:toggle"]'); if(s){ s.title='設定：聲音、對話、畫面、操作、遊戲'; } }catch(e){} return r; }; }
+
+/* 轉向靈敏度、上下反轉：所有 3D 場景共用 */
+
+/* ================================================================
+   追蹤欄：做完的不留；點一條目標就指出要去哪裡；可以往左收起
+   ================================================================ */
+function trkOpenTexts(){ const out=[]; try{ questCats().forEach(c=>c.L.forEach(x=>{ if(x.st!=='done') out.push(String(qsSplit(x.t)[0]).replace(/<[^>]+>/g,'')); })); }catch(e){} try{ const G=goalNow(); if(G) out.push(G.t); }catch(e){} return out; }
+function noteStillOpen(t){ const body=t.replace(/^(新的值勤|新的目標|新的請求|新的事件|新的委託|目標)[：:]\s*/,'').replace(/[「」]/g,''); if(body.length<3) return true;
+ const open=trkOpenTexts(); if(!open.length) return false;
+ const key=s=>s.replace(/[\s　・，。、！？「」（）：:]/g,''); const b=key(body);
+ return open.some(o=>{ const k=key(o); if(!k) return false; if(k.includes(b)||b.includes(k)) return true; let hit=0; for(let i=0;i+2<=b.length;i+=2) if(k.includes(b.slice(i,i+2))) hit++; return hit>=Math.max(2,Math.floor(b.length/2*.6)); }); }
+{ const tr=trkRender; trkRender=function(force){ try{ if(state&&Array.isArray(state.trkNote)&&state.trkNote.length){ const now=Date.now(); const N=state.trkNote.filter(x=>{ x.ts=x.ts||now; return now-x.ts<6*60000&&noteStillOpen(x.t); }); if(N.length!==state.trkNote.length){ state.trkNote=N; save(); } } }catch(e){}
+  const r=tr.apply(this,arguments);
+  try{ const el=document.getElementById('trk'); if(!el) return r; el.classList.toggle('hide',!!PREFS.trkHide);
+   let tb=document.getElementById('trkTab'); if(!tb){ tb=document.createElement('button'); tb.id='trkTab'; tb.innerHTML='<b>★</b> 目標 ›'; tb.setAttribute('aria-label','展開目標'); tb.onclick=()=>{ PREFS.trkHide=false; savePrefs(); trkRender(true); try{ SFX.tap(); }catch(e){} }; document.body.appendChild(tb); }
+   tb.classList.toggle('on',!!PREFS.trkHide&&!el.hidden&&!!el.querySelector('.tk'));
+   const h4=el.querySelector('h4'); if(h4&&!h4.__b){ h4.__b=1; h4.title='點一下往左收起'; h4.addEventListener('click',e=>{ e.stopPropagation(); PREFS.trkHide=true; savePrefs(); trkRender(true); try{ SFX.tap(); }catch(err){} }); }
+   el.querySelectorAll('.tk:not(.main) small').forEach(s=>{ if(!/點一下/.test(s.textContent)&&!s.closest('.tk-ch')) s.textContent=s.textContent.replace(/・?$/,'')+'・點一下指出方向'; });
+  }catch(e){} return r; }; }
+/* 點一條目標：找得到的東西就用箭頭指出來；在別的車廂就說在哪裡；要下車才做得到就說要去哪一站 */
+function tkGuide(t){ t=String(t||''); const nm=h=>{ try{ return String(typeof h.name==='function'?h.name():h.name||''); }catch(e){ return ''; } };
+ let T=HSDEF.filter(h=>{ try{ if(h.show&&!h.show()) return false; }catch(e){ return false; } const n=nm(h); return n.length>=2&&t.includes(n)&&!/^(上車|返回列車)$/.test(n); });
+ T.sort((a,b)=>(b.scene===HS_SCENE())-(a.scene===HS_SCENE())||nm(b).length-nm(a).length);
+ if(T.length){ const gt=goalTargets; goalTargets=()=>T; try{ goalPoint(); }finally{ goalTargets=gt; } return; }
+ const pid=Object.keys(PASSENGERS).find(id=>t.includes(PASSENGERS[id].name));
+ if(pid&&aboard(pid)){ const pl=(state.passengers[pid]||{}).place||'habitat'; return toast(`${PASSENGERS[pid].name}現在在${PLACE_NAME[pl]||'棲息車廂'}`); }
+ const loc=Object.keys(LOCATIONS).find(k=>t.includes(LOCATIONS[k].name));
+ if(loc&&loc!==state.currentLocation) return toast(`要到${LOCATIONS[loc].name}才做得到`);
+ if(loc&&state.currentPhase!=='outside') return toast(`就在這一站：下車去${LOCATIONS[loc].name}看看`);
+ try{ notebookPanel('quest'); }catch(e){} }
+document.addEventListener('click',e=>{ const tk=e.target.closest&&e.target.closest('#trk .tk'); if(!tk||tk.classList.contains('main')||e.target.closest('[data-untrk],[data-chx],.tk-more')) return;
+ e.stopPropagation(); e.preventDefault(); const tx=(tk.querySelector('div')||tk).childNodes[0]; tkGuide(tx?tx.textContent:tk.textContent); },true);
+
+/* 訊息欄：好消息（界染度下降）用浮出的小字，不進訊息欄 */
+{ const t1=toast; toast=function(t){ try{ const s=String(t||'').replace(/^✦\s*/,''); if(/界染度下降/.test(s)&&!/請求/.test(s)){ const rec=Date.now()-PTR.t<3500; floatAt(rec?PTR.x:innerWidth/2,rec?PTR.y:innerHeight*.55,s); BL.push('',s); return; } }catch(e){} return t1.apply(this,arguments); }; }
 
 </script>
