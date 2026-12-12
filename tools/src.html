@@ -20643,4 +20643,52 @@ arrShow=function(){ if(!ARR.items.length) return; state.arrLast={loc:ARR.loc||st
 { const rh=renderHUD; renderHUD=function(){ const r=rh.apply(this,arguments); try{ const A=state&&state.arrLast; if(A&&A.loc===state.currentLocation&&A.j===state.journeyCount&&state.currentPhase!=='voyage'){ const R=document.querySelector('#hud .right'); if(R&&!R.querySelector('[data-act="arrprep:open"]')) R.insertAdjacentHTML('afterbegin','<button class="evt where" data-act="arrprep:open">這一站</button>'); } }catch(e){} return r; }; }
 { const st=document.createElement('style'); st.textContent=`.prepov .arr-ul{margin:6px 0 4px;padding-left:1.2em;line-height:1.9;font-size:15px}.prepov .arr-ul li::marker{color:#f3cf7a}`; document.head.appendChild(st); }
 
+
+/* ================================================================
+   2026-12-13：3D 下車場景的「看起來」整理
+   ・沒有貼圖的動物、植物、植栽、石頭：依顏色自動加上細紋（毛、樹皮、葉脈、石紋），不再是一塊平平的顏色
+   ・太亮的水晶：自發光減半、顏色壓暗一點並加上切面紋，看得到紋理
+   ・整體曝光：每個場景略降（無界迴廊、寂滅虛空降最多），後製的亮部白光減半
+   ================================================================ */
+const LOOK3D=(()=>{ let TT=null; const TEX={};
+ const cv=(f)=>{ const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d'); f(g,c); return c; };
+ const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(12345);
+ const noiseFill=(g,base,amp,n,sz)=>{ g.fillStyle=`rgb(${base},${base},${base})`; g.fillRect(0,0,256,256); for(let i=0;i<n;i++){ const v=base+(rnd()*2-1)*amp|0; g.fillStyle=`rgba(${v},${v},${v},.5)`; const s=sz*(.5+rnd()); g.fillRect(rnd()*256,rnd()*256,s,s); } };
+ const mk={
+  fur:g=>{ noiseFill(g,215,40,2600,3); g.lineWidth=1; for(let i=0;i<1600;i++){ const x=rnd()*256,y=rnd()*256,l=4+rnd()*7,v=150+rnd()*100|0; g.strokeStyle=`rgba(${v},${v},${v},.55)`; g.beginPath(); g.moveTo(x,y); g.lineTo(x+(rnd()-.5)*2,y+l); g.stroke(); } },
+  bark:g=>{ noiseFill(g,200,30,1500,4); for(let i=0;i<70;i++){ const x=rnd()*256, w=2+rnd()*5, v=110+rnd()*70|0; g.fillStyle=`rgba(${v},${v*.95|0},${v*.9|0},.6)`; g.beginPath(); g.moveTo(x,0); for(let y=0;y<=256;y+=16) g.lineTo(x+Math.sin(y*.05+i)*3,y); g.lineTo(x+w,256); for(let y=256;y>=0;y-=16) g.lineTo(x+w+Math.sin(y*.05+i)*3,y); g.fill(); } },
+  leaf:g=>{ noiseFill(g,215,26,1400,5); g.strokeStyle='rgba(255,255,255,.45)'; g.lineWidth=2; for(let k=0;k<4;k++){ const cx=32+k*64; g.beginPath(); g.moveTo(cx,0); g.lineTo(cx,256); g.stroke(); g.lineWidth=1; for(let y=8;y<256;y+=18){ g.beginPath(); g.moveTo(cx,y); g.quadraticCurveTo(cx+14,y-4,cx+28,y-14); g.moveTo(cx,y); g.quadraticCurveTo(cx-14,y-4,cx-28,y-14); g.stroke(); } g.lineWidth=2; } g.fillStyle='rgba(0,0,0,.12)'; for(let i=0;i<500;i++) g.fillRect(rnd()*256,rnd()*256,2,2); },
+  stone:g=>{ noiseFill(g,212,34,3200,6); g.strokeStyle='rgba(90,90,90,.35)'; for(let i=0;i<26;i++){ let x=rnd()*256,y=rnd()*256; g.lineWidth=.6+rnd(); g.beginPath(); g.moveTo(x,y); for(let k=0;k<6;k++){ x+=(rnd()-.5)*40; y+=(rnd()-.5)*40; g.lineTo(x,y); } g.stroke(); } },
+  facet:g=>{ g.fillStyle='rgb(205,205,215)'; g.fillRect(0,0,256,256); for(let i=0;i<34;i++){ const v=160+rnd()*95|0; g.fillStyle=`rgba(${v},${v},${Math.min(255,v+12)},.75)`; g.beginPath(); const x=rnd()*256,y=rnd()*256; g.moveTo(x,y); for(let k=0;k<3;k++) g.lineTo(x+(rnd()-.5)*140,y+(rnd()-.5)*140); g.fill(); } g.strokeStyle='rgba(255,255,255,.7)'; g.lineWidth=1.2; for(let i=0;i<22;i++){ g.beginPath(); g.moveTo(rnd()*256,rnd()*256); g.lineTo(rnd()*256,rnd()*256); g.stroke(); } } };
+ const texR=(k,rp)=>{ const key=k+rp; if(TEX[key]) return TEX[key]; const t=tex(k).clone(); t.repeat.set(rp,rp); t.needsUpdate=true; return TEX[key]=t; };
+ const tex=k=>{ if(TEX[k]) return TEX[k]; const t=new TT.CanvasTexture(cv(mk[k])); t.wrapS=t.wrapT=TT.RepeatWrapping; t.colorSpace=TT.SRGBColorSpace; t.anisotropy=4; return TEX[k]=t; };
+ const lum=c=>.299*c.r+.587*c.g+.114*c.b;
+ function kindOf(m){ const c=m.color, hsl={}; c.getHSL(hsl); const em=m.emissive?Math.max(m.emissive.r,m.emissive.g,m.emissive.b)*(m.emissiveIntensity??1):0, L=lum(c);
+  if(em>.45&&L>.4) return 'crys'; if(m.transparent&&L>.55&&(m.opacity??1)<.95) return 'crys';
+  if(hsl.s>.18&&hsl.h>.2&&hsl.h<.47) return 'leaf'; if(hsl.s>.15&&hsl.h>.03&&hsl.h<.13&&L<.5) return 'bark';
+  if(hsl.s<.12) return 'stone'; return 'fur'; }
+ function fix(scene){ if(!TT) return; let n=0; const B=new TT.Vector3();
+  scene.traverse(o=>{ if(!(o.isMesh||o.isInstancedMesh)||!o.visible||!o.geometry) return; const ms=Array.isArray(o.material)?o.material:[o.material];
+   if(!o.geometry.boundingSphere) try{ o.geometry.computeBoundingSphere(); }catch(e){} const bs=o.geometry.boundingSphere; if(!bs) return; o.getWorldScale(B); const r=bs.radius*Math.max(B.x,B.y,B.z); if(r>260) return;
+   ms.forEach(m=>{ if(!m||m.userData.lf||!m.isMeshStandardMaterial&&!m.isMeshLambertMaterial&&!m.isMeshPhongMaterial) return; m.userData.lf=1; if(m.map||!m.color) return; if(m.transparent&&(m.opacity??1)<.35) return;
+    const k=kindOf(m), rp=Math.max(1,Math.min(8,Math.round(r/2.5)));
+    if(k==='crys'){ if(m.emissiveIntensity!=null){ let v=m.emissiveIntensity; Object.defineProperty(m,'emissiveIntensity',{configurable:true,get(){ return Math.min(v*.4,.42); },set(x){ v=x; }}); }   /* 場景裡會一閃一閃改亮度，也一樣壓住 */ if(m.emissive) m.emissive.multiplyScalar(.75); m.color.multiplyScalar(.72); if('metalness' in m) m.metalness=Math.max(m.metalness||0,.15); m.map=texR('facet',rp); if('roughness' in m) m.roughness=Math.min(m.roughness??.3,.35); }
+    else { m.map=texR(k,rp); if(k==='stone'&&lum(m.color)>.85) m.color.multiplyScalar(.86); if('bumpMap' in m){ m.bumpMap=m.map; m.bumpScale=k==='fur'?.6:1.1; } }
+    m.needsUpdate=true; n++; }); });
+  return n; }
+ const fixMaybe=scene=>{ const u=scene.userData, now=performance.now(); if(!u.lfT){ u.lfT=now; u.lfN=0; return; } if(u.lfN<3&&now-u.lfT>(u.lfN===0?600:u.lfN===1?6000:20000)){ u.lfN++; try{ fix(scene); }catch(e){ console.warn(e); } } };
+ function patch(m){ if(TT||!m||!m.Scene) return; TT=m;   /* WebGLRenderer 的 render 是每個實體自己的，改掛在 Scene 的 onBeforeRender／onAfterRender */
+  const B0=m.Scene.prototype.onBeforeRender, A0=m.Scene.prototype.onAfterRender;
+  m.Scene.prototype.onBeforeRender=function(R,scene,cam,rt){ try{ if(R&&R.domElement&&R.domElement.classList.contains('si-cv')){ fixMaybe(this); if(!rt&&!R.__pnt&&R.__e0==null){ R.__e0=R.toneMappingExposure; R.toneMappingExposure=R.__e0*(R.__expK||.92); } } }catch(e){} return B0&&B0.apply(this,arguments); };
+  m.Scene.prototype.onAfterRender=function(R){ try{ if(R&&R.__e0!=null){ R.toneMappingExposure=R.__e0; R.__e0=null; } }catch(e){} return A0&&A0.apply(this,arguments); }; }
+ { const ld=PAINT3D.load; PAINT3D.load=function(){ const r=ld.apply(this,arguments); try{ import(new URL(SL3D_URL,location.href).href).then(patch).catch(()=>{}); }catch(e){} return r; }; }   /* 要畫 3D 時才接上（three 已經載入，不多下載） */
+ return { patch, fix };
+})();
+{ const mk0=PAINT3D.make; PAINT3D.make=function(T,R,scene,cam,A,B){
+  try{ LOOK3D.patch(T); }catch(e){}
+  const k=A.bloom>=.4?.82:A.vig<=.27?.76:A.bloom>=.14?.88:.9;   /* 寂滅虛空、無界迴廊、星河浮島、其他 */
+  const soft=o=>Object.assign({},o,{bloom:o.bloom*.7,th:o.th+.12,hi:o.hi.map(v=>v*.5)});
+  const p=mk0.call(this,T,R,scene,cam,soft(A),soft(B)); if(!p) { R.__expK=k; return p; }
+  R.__pnt=1; R.__expK=k; const r0=p.render; p.render=function(W,H,D){ const e=R.toneMappingExposure; R.toneMappingExposure=e*k; try{ return r0.call(this,W,H,D); }finally{ R.toneMappingExposure=e; } }; return p; }; }
+
 </script>
