@@ -11024,16 +11024,24 @@ const SI3D=(()=>{
    const stemM=new T.MeshStandardMaterial({color:new T.Color(.3,.36,.38),emissive:new T.Color(.12,.2,.26),emissiveIntensity:.5,roughness:.6}); MMreg(stemM,{c:[.95,.95,.98],e:[.3,.3,.35]});
    const capG=new T.SphereGeometry(.6,14,8,0,Math.PI*2,0,Math.PI/2); capG.scale(1,.55,1);
    const stemG=new T.CylinderGeometry(.1,.16,1,7); stemG.translate(0,.5,0);
-   const bulbG=new T.SphereGeometry(.32,10,8), orbG=new T.SphereGeometry(.7,16,12), rootG=new T.CylinderGeometry(.08,.2,1,5); rootG.translate(0,-.5,0);
+   /* 2026-12-13：原本的「光球草」是一顆顆大圓球，改成一叢叢半透明的晶體珊瑚樹（主幹往上，分出好幾根斜斜的晶枝） */
+   const coralG=(()=>{ const P=[], N=[]; let sd=97; const r=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+    const add=(rad,h,x,y,z,tx,tz,ry)=>{ const g=new T.ConeGeometry(rad,h,5,1).toNonIndexed(); g.translate(0,h/2,0); g.rotateZ(tz); g.rotateX(tx); g.rotateY(ry); g.translate(x,y,z); g.computeVertexNormals(); P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); };
+    add(.16,1.5,0,0,0,0,0,0);
+    for(let i=0;i<7;i++){ const a=i/7*6.283+r()*.5, hy=.25+r()*.75, len=.45+r()*.6, tilt=.55+r()*.5; add(.07+r()*.05,len,Math.cos(a)*.05,hy,Math.sin(a)*.05,Math.sin(a)*tilt,-Math.cos(a)*tilt,0);
+     if(r()<.6){ const hy2=hy+len*.55, ox=Math.cos(a)*len*.4, oz=Math.sin(a)*len*.4; add(.045,len*.55,ox,hy2,oz,Math.sin(a+.8)*(tilt+.4),-Math.cos(a+.8)*(tilt+.4),0); } }
+    const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(P,3)); g.setAttribute('normal',new T.Float32BufferAttribute(N,3)); g.computeBoundingSphere(); return g; })();
+   const coralM=c=>{ const m=new T.MeshPhysicalMaterial({color:new T.Color(c[0]*.7,c[1]*.7,c[2]*.7),emissive:new T.Color(...c),emissiveIntensity:.35,roughness:.12,metalness:0,clearcoat:1,clearcoatRoughness:.08,iridescence:.6,transparent:true,opacity:.86,flatShading:true,envMapIntensity:1.1}); return m; };
+   const bulbG=new T.SphereGeometry(.32,10,8), orbG=coralG, rootG=new T.CylinderGeometry(.08,.2,1,5); rootG.translate(0,-.5,0);
    let tot=0; ISL.forEach(I=>I.cl.forEach(c=>tot+=c.n));
-   const caps=GLOW.map(c=>mk(capG,em(c,1.3),tot)), stems=mk(stemG,stemM,tot*2), bulbs=GLOW.map(c=>mk(bulbG,em(c,1.5),tot)), orbs=GLOW.map(c=>mk(orbG,em(c,1.1),tot));
+   const caps=GLOW.map(c=>mk(capG,em(c,1.3),tot)), stems=mk(stemG,stemM,tot*2), bulbs=GLOW.map(c=>mk(bulbG,em(c,1.5),tot)), orbs=GLOW.map(c=>mk(orbG,coralM(c),tot));
    const roots=mk(rootG,new T.MeshStandardMaterial({color:new T.Color(.2,.18,.26),roughness:.8}),600), tips=mk(bulbG,em([.4,.95,1],1.6),600);
    const d=new T.Object3D(), put=(im,x,y,z,sx,sy,sz,ry)=>{ d.position.set(x,y,z); d.rotation.set(0,ry||0,0); d.scale.set(sx,sy,sz); d.updateMatrix(); im.setMatrixAt(im.count++,d.matrix); };
    ISL.forEach((I,n)=>{ let sd=n*31337+7; const rnd=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
     I.cl.forEach(c=>{ for(let j=0;j<c.n;j++){ const a=rnd()*6.28, rr=rnd()*6*c.s, x=I.x+c.x+Math.cos(a)*rr, z=I.z+c.z-Math.sin(a)*rr, y=I.y+topH(I,x-I.x,z-I.z)+.1, s=c.s*(.5+rnd()*1.1)*(rnd()<.08?3:1);
       if(c.type===0){ const h=1.2*s; put(stems,x,y,z,s,h,s); put(caps[c.type],x,y+h,z,s*1.3,s*1.3,s*1.3,a); }
       else if(c.type===1||c.type===3){ const h=(1.6+rnd()*2)*s; put(stems,x,y,z,s*.6,h,s*.6); put(bulbs[c.type],x,y+h,z,s,s*1.3,s); }
-      else { put(stems,x,y,z,s*.5,.6*s,s*.5); put(orbs[c.type],x,y+.6*s+.5*s,z,s,s,s); } } });
+      else { const k=s*(1.7+rnd()*.7); put(orbs[c.type],x,y-.05,z,k,k*(1+rnd()*.4),k,a); } } });
     /* 島底垂下的發光根 */
     const nr=Math.min(24,Math.round(I.r/7)); for(let j=0;j<nr&&roots.count<600;j++){ const a=rnd()*6.28, q=.25+rnd()*.5, rr=radAt(I,Math.cos(a)*100,-Math.sin(a)*100)*(1-q), y=I.y-q*I.d*.95, len=6+rnd()*30;
      const x=I.x+Math.cos(a)*rr, z=I.z-Math.sin(a)*rr; put(roots,x,y,z,1,len,1); put(tips,x,y-len,z,.9,1.2,.9); } });
@@ -20690,5 +20698,31 @@ const LOOK3D=(()=>{ let TT=null; const TEX={};
   const soft=o=>Object.assign({},o,{bloom:o.bloom*.7,th:o.th+.12,hi:o.hi.map(v=>v*.5)});
   const p=mk0.call(this,T,R,scene,cam,soft(A),soft(B)); if(!p) { R.__expK=k; return p; }
   R.__pnt=1; R.__expK=k; const r0=p.render; p.render=function(W,H,D){ const e=R.toneMappingExposure; R.toneMappingExposure=e*k; try{ return r0.call(this,W,H,D); }finally{ R.toneMappingExposure=e; } }; return p; }; }
+
+
+/* ================================================================
+   2026-12-13：自由旅行太久沒事 → 曦淵提醒下一步
+   ・沒有主線目標（「自由地旅行吧」）時，三分鐘裡沒有任何進展（沒到站、沒新目標、沒完成請求），曦淵說一句該去哪裡
+   ・同一個提示不連著說；最少隔六分鐘
+   ================================================================ */
+const IDLEH={sig:'',t:Date.now(),last:0,lastTip:''};
+function idleSig(){ try{ const R=Object.keys(REQ).map(id=>{ const r=reqOf(id); return r?id+r.st:''; }).join(''); return [state.journeyCount,state.currentLocation,state.currentPhase,(state.trkNote||[]).length,R,(state.grown||[]).length,Object.keys(state.storyFlags||{}).length,(state.miles&&Object.keys(state.miles).length)||0].join('|'); }catch(e){ return ''; } }
+function idleTip(){ try{
+  const Q=mainQuest().find(x=>!x.done); if(Q&&!/^……/.test(Q.t)) return [`${Q.t}。`,Q.sub?`……${Q.sub}。`:null];
+  const rid=Object.keys(REQ).find(id=>{ const r=reqOf(id); return r&&r.st==='on'&&aboard(id); }); if(rid) return [`${PASSENGERS[rid].name}拜託你的事，還記得嗎？`,`「${REQ[rid].goal}」。`];
+  if((state.pods||[]).some(c=>c&&c.st>=2)) return ['溫室的培育艙裡，有花開了。','去收成吧。'];
+  const nv=Object.keys(LOCATIONS).find(k=>!(state.visitedLocations||[]).includes(k)&&LOCATIONS[k].realm); if(nv) return [`還沒去過的地方……像是${LOCATIONS[nv].name}。`,'到駕駛室的控制晶盤，選一個新的方向吧。'];
+  const talkable=Object.keys(state.passengers||{}).find(id=>{ const x=state.passengers[id]; return x.aboard&&!x.left&&x.talks<(PASSENGERS[id].talks||[]).length; }); if(talkable) return [`${PASSENGERS[talkable].name}好像還有話想對你說。`,'去找牠聊聊吧。'];
+  return ['不知道要做什麼的時候，就去下車走走吧。','每一站，都會有一點不一樣。'];
+ }catch(e){ return null; } }
+setInterval(()=>{ try{
+  if(navigator.webdriver&&!window.IDLE_TEST) return; if(!RUNNING||document.hidden||!state||!state.prologueDone||!(state.act3&&state.act3.introduced)) return;
+  const s=idleSig(); if(s!==IDLEH.sig){ IDLEH.sig=s; IDLEH.t=Date.now(); return; }
+  const G=goalNow(); if(G&&!/自由地旅行/.test(G.t)) { IDLEH.t=Date.now(); return; }
+  if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing)')||crActive()) return;
+  const wait=window.IDLE_TEST?4000:180000; if(Date.now()-IDLEH.t<wait||Date.now()-IDLEH.last<(window.IDLE_TEST?4000:360000)) return;
+  const tip=idleTip(); if(!tip) return; const key=tip.join(''); IDLEH.last=Date.now(); IDLEH.t=Date.now(); if(key===IDLEH.lastTip&&!window.IDLE_TEST){ IDLEH.last=Date.now()-180000; } IDLEH.lastTip=key;
+  dialogueScript([['dragon','（曦淵的聲音，從車頭那邊傳過來。）'],['dragon',tip[0]]].concat(tip[1]?[['dragon',tip[1]]]:[]),()=>{ try{ render(); }catch(e){} });
+ }catch(e){} },5000);
 
 </script>
