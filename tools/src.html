@@ -20690,7 +20690,7 @@ const LOOK3D=(()=>{ let TT=null; const TEX={};
   m.Scene.prototype.onBeforeRender=function(R,scene,cam,rt){ try{ if(R&&R.domElement&&R.domElement.classList.contains('si-cv')){ fixMaybe(this); if(!rt&&!R.__pnt&&R.__e0==null){ R.__e0=R.toneMappingExposure; R.toneMappingExposure=R.__e0*(R.__expK||.92); } } }catch(e){} return B0&&B0.apply(this,arguments); };
   m.Scene.prototype.onAfterRender=function(R){ try{ if(R&&R.__e0!=null){ R.toneMappingExposure=R.__e0; R.__e0=null; } }catch(e){} return A0&&A0.apply(this,arguments); }; }
  { const ld=PAINT3D.load; PAINT3D.load=function(){ const r=ld.apply(this,arguments); try{ import(new URL(SL3D_URL,location.href).href).then(patch).catch(()=>{}); }catch(e){} return r; }; }   /* 要畫 3D 時才接上（three 已經載入，不多下載） */
- return { patch, fix };
+ return { patch, fix, TT:()=>TT };
 })();
 { const mk0=PAINT3D.make; PAINT3D.make=function(T,R,scene,cam,A,B){
   try{ LOOK3D.patch(T); }catch(e){}
@@ -20724,5 +20724,47 @@ setInterval(()=>{ try{
   const tip=idleTip(); if(!tip) return; const key=tip.join(''); IDLEH.last=Date.now(); IDLEH.t=Date.now(); if(key===IDLEH.lastTip&&!window.IDLE_TEST){ IDLEH.last=Date.now()-180000; } IDLEH.lastTip=key;
   dialogueScript([['dragon','（曦淵的聲音，從車頭那邊傳過來。）'],['dragon',tip[0]]].concat(tip[1]?[['dragon',tip[1]]]:[]),()=>{ try{ render(); }catch(e){} });
  }catch(e){} },5000);
+
+
+/* ================================================================
+   2026-12-14：下車的 3D 場景再整理
+   ①下方的鍵盤說明：前兩次下車才顯示（平板本來就不顯示）
+   ②離你最近的三個點：直接寫出名稱（不用飛到旁邊才知道是什麼）
+   ⑤找不到列車：離列車遠了，列車那裡升起一道淡金色的光柱；畫面外時，邊緣有箭頭「列車・距離」
+   ⑧靠近時「上車」只留下方那一顆（熱點上的同名標籤先藏起來）
+   ⑩追蹤欄：下車時先收起來，只留左邊的「★ 目標 ›」；點了才展開（這一趟下車有效）
+   ================================================================ */
+const OUT3={n:+(PREFS.outN||0),open:false,el:null};
+new MutationObserver(()=>{ const e=document.querySelector('.si3d'); if(e&&e!==OUT3.el){ OUT3.el=e; OUT3.open=false; OUT3.n++; PREFS.outN=OUT3.n; try{ savePrefs(); }catch(_){} document.body.classList.toggle('si-vet',OUT3.n>2); try{ trkRender(true); }catch(_){} }
+  else if(!e&&OUT3.el){ OUT3.el=null; try{ trkRender(true); }catch(_){} } }).observe(document.body,{childList:true});
+{ const st=document.createElement('style'); st.textContent=`
+body.si-vet .si3d .si-help{display:none}
+.si3d:has(.si-pr:not([hidden])) .si-lb.near{opacity:0!important;pointer-events:none}
+.si3d .hs-edge.train{--hc:#e8c37a}`; document.head.appendChild(st); }
+{ const tr=trkRender; trkRender=function(){ const r=tr.apply(this,arguments); try{ const el=document.getElementById('trk'), tb=document.getElementById('trkTab'); if(!el||!tb) return r;
+   const outHide=!!OUT3.el&&!OUT3.open&&!PREFS.trkHide; if(outHide){ el.classList.add('hide'); tb.classList.toggle('on',!!el.querySelector('.tk')); } }catch(e){} return r; }; }
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#trkTab')) OUT3.open=true; if(e.target.closest&&e.target.closest('#trk h4')&&OUT3.el) OUT3.open=false; },true);
+{ const hd=hs3Decor; hs3Decor=function(scene,marks,P){
+  /* ② 最近的三個（還沒做完、名字夠長）直接寫出名稱 */
+  try{ const near=marks.filter(m=>m.lb&&m.st!=='done'&&m.dist!=null&&m.name&&!/^out-back/.test(m.id)).sort((a,b)=>a.dist-b.dist).slice(0,3);
+   marks.forEach(m=>{ m.__nn=near.includes(m); }); }catch(e){}
+  hd.apply(this,arguments);
+  try{ marks.forEach(m=>{ const lb=m.lb; if(!lb||!lb.classList.contains('hs3')) return; if(m.__nn&&lb.classList.contains('tm')){ lb.classList.remove('tm'); lb.classList.add('tn'); lb._hs3=''; } }); }catch(e){}
+  /* ⑤ 列車的光柱＋畫面外的箭頭 */
+  try{ const T=LOOK3D&&LOOK3D.TT&&LOOK3D.TT(); const bk=marks.find(m=>/^out-back/.test(m.id)); if(!bk||!bk.obj) return; const d=bk.dist==null?0:bk.dist;
+   if(T&&!bk.beam){ const g=new T.CylinderGeometry(2.2,2.2,320,14,1,true); g.translate(0,160,0);
+    const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,uniforms:{a:{value:0}},
+     vertexShader:'varying float vy; void main(){ vy=position.y/320.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+     fragmentShader:'varying float vy; uniform float a; void main(){ float k=(1.-vy)*(1.-vy)*a; gl_FragColor=vec4(vec3(1.,.82,.5)*k,k); }'});
+    bk.beam=new T.Mesh(g,mat); bk.beam.frustumCulled=false; bk.obj.add(bk.beam); }
+   if(bk.beam) bk.beam.material.uniforms.a.value=Math.max(0,Math.min(1,(d-90)/180))*.55;
+   const cont=bk.lb&&bk.lb.parentElement; if(!cont) return; let e=cont.querySelector('.hs-edge.train');
+   if(d<220||bk.vis&&bk.vz<=1){ if(e) e.hidden=true; return; }
+   if(!e){ e=document.createElement('div'); e.className='hs-edge train'; e.innerHTML='<b>⇠</b><span></span><i>▶</i>'; cont.appendChild(e); }
+   const W=cont.clientWidth,H=cont.clientHeight,cx=W/2,cy=H/2,M=46; let dx=bk.sx-cx, dy=bk.sy-cy; if(bk.sx==null) return; if(bk.vz>1){ dx=-dx; dy=-dy; }
+   const k=Math.min((W/2-M)/Math.max(1e-3,Math.abs(dx)),(H/2-M)/Math.max(1e-3,Math.abs(dy))), x=cx+dx*k, y=cy+dy*k;
+   e.hidden=false; e.querySelector('span').textContent=`列車・${Math.round(d)}m`; e.querySelector('i').style.transform=`rotate(${Math.atan2(dy,dx)}rad)`;
+   e.style.left=Math.max(M,Math.min(W-M,x)).toFixed(0)+'px'; e.style.top=Math.max(M,Math.min(H-M,y)).toFixed(0)+'px'; e.style.transform=`translate(${x>W*.6?'-100%':x<W*.4?'0':'-50%'},-50%)`;
+  }catch(err){ if(!hs3Decor.e2){ hs3Decor.e2=1; console.warn('train beacon',err); } } }; }
 
 </script>
