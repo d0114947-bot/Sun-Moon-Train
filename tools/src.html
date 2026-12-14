@@ -9295,7 +9295,7 @@ function crNode(phase){ if(navigator.webdriver&&!window.CRISIS_TEST) return; sta
  let ch=(state.crChain||[]).shift(); if(ch&&(ch.id==='S4'?crCap()<4:CRISES[ch.id].sev[0]>crCap())) ch=null;   /* 前期：太重的連鎖事件不會發生 */
  if(ch){ save(); if(ch.id==='S4'){ state.crS4ok=1; return crStart('D04',{sev:4,cause:'連鎖：界染擴散'}); } return crStart(ch.id,{cause:'連鎖：'+(CRISES[ch.from]?CRISES[ch.from].n:'')}); }
  if(state.crCalm!=null&&state.journeyCount<state.crCalm) return; if(state.disaster) return;
- const p=(.18+crTier()*.06)*(phase==='depart'&&state.routeNext==='calm'?.5:1); if(Math.random()>p) return; const id=crPick(phase); if(id) crStart(id); }
+ const p=(.18+crTier()*.06)*(phase==='depart'&&state.routeLane==='calm'?.5:1); if(Math.random()>p) return; const id=crPick(phase); if(id) crStart(id); }
 /* 局部污染擴散：只有在條件符合時才影響全局 */
 const CAR_NEXT={cab:['observation'],observation:['cab','memory'],memory:['observation','nature'],nature:['memory','habitat'],habitat:['nature','observatory'],observatory:['habitat']};
 setInterval(()=>{ try{ if(state&&state.carPol&&Object.values(state.carPol).some(v=>v>0)){ state.carPol={}; save(); } }catch(e){} },2000);
@@ -18232,7 +18232,7 @@ function goalPoint(){ garrClear(); const G=goalNow(), T=goalTargets(); SFX.tap()
   if(PANO.active&&PANO.list.some(o=>o.hotspotId===id)){ panoFace(id); setTimeout(()=>{ const e2=document.querySelector(`[data-hs="${id}"]`); if(e2) garrShow(e2,label); },500); return true; } return false; };
  if(h.scene===here){ if(point(h.id,nm2)) return;
   if(PANO.active&&PANO_VIEWS[PANO.active]){ panoTurn(); setTimeout(()=>{ if(!point(h.id,nm2)) toast(`目標：${nm2}`); },750); return; }
-  if(['habitat','memory','nature','observation'].includes(state.currentCarriage)){ turnView(); setTimeout(()=>{ if(!point(h.id,nm2)) toast(`目標：${nm2}`); },700); return; }
+  if(['cab','habitat','memory','nature','observation'].includes(state.currentCarriage)){ turnView(); setTimeout(()=>{ if(!point(h.id,nm2)) toast(`目標：${nm2}`); },700); return; }
   return toast(`目標：${nm2}`); }
  /* 在別的地方：先指出要往哪個門走 */
  if(state.currentPhase==='outside'){ const b=HSDEF.find(x=>x.scene===here&&x.act==='back:'&&(!x.show||x.show())); if(b&&point(b.id,'先回到列車上')) return; return toast('先回到列車上吧。'); }
@@ -18749,7 +18749,7 @@ function trkRender(force){ try{ if(!state||!state.introDone||!document.getElemen
   let el=document.getElementById('trk'); if(!el){ el=document.createElement('div'); el.id='trk'; document.body.appendChild(el);
    el.addEventListener('click',e=>{ const x=e.target.closest('[data-untrk]'); if(x){ e.stopPropagation(); trkToggle(x.dataset.untrk); return; } if(e.target.closest('.tk.main')){ try{ goalPoint(); }catch(err){} return; } if(e.target.closest('.tk')){ try{ notebookPanel('quest'); }catch(err){} } }); }
   const G=goalNow(), I=trkItems().filter(x=>!G||x.t!==G.t), cc=k=>(NB_CAT[k]||['#8a6a3a','•']);
-  const h=(G?`<div class="tk main" style="--c:${NB_CAT.main[0]}" title="點一下：指出方向"><i>${NB_CAT.main[1]}</i><div>${esc(G.t)}<small>現在的目標・點一下指出方向</small></div></div>`:'')+I.map(x=>`<div class="tk" style="--c:${cc(x.ck)[0]}"><i>${cc(x.ck)[1]}</i><div>${esc(x.t)}<small>${esc(x.sub)}</small></div><b data-untrk="${esc(x.k)}" title="取消追蹤" role="button" aria-label="取消追蹤">✕</b></div>`).join('');
+  const h=(G?`<div class="tk main" style="--c:${NB_CAT.main[0]}" title="點一下：指出方向"><i>${NB_CAT.main[1]}</i><div>${esc(G.t)}<small>${G.sub?esc(G.sub):'現在的目標・點一下指出方向'}</small></div></div>`:'')+I.map(x=>`<div class="tk" style="--c:${cc(x.ck)[0]}"><i>${cc(x.ck)[1]}</i><div>${esc(x.t)}<small>${esc(x.sub)}</small></div><b data-untrk="${esc(x.k)}" title="取消追蹤" role="button" aria-label="取消追蹤">✕</b></div>`).join('');
   if(h!==trkLast||force){ trkLast=h; el.innerHTML=h?`<h4>追蹤中</h4>${h}`:''; }
   el.classList.toggle('dim',!!document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing),#act1.on,.a1-on'));
   el.hidden=!!(typeof ACT1!=='undefined'&&ACT1.active&&ACT1.active()); }catch(e){} }
@@ -20225,8 +20225,8 @@ const routeOn=()=>dutyCh3()&&!(typeof proOn==='function'&&proOn())&&(state.journ
 const VROUTE={fast:{n:'快的航道',d:'早一點到。看不到星象，穿越界壁時界染多 4。'},calm:{n:'穩的航道',d:'慢一點。看得到星象，路上比較不容易出事。'}};
 { const sd2=startDeparture; let pass=false;
  startDeparture=function(){ const args=arguments, self=this; if(pass||!routeOn()) return sd2.apply(self,args);
-  const go=k=>{ state.routePref=k; state.routeNext=k; save(); pass=true; try{ sd2.apply(self,args); }finally{ pass=false; }
-   const v=state.voyage; if(v){ v.route=k; if(k==='fast'){ v.sky=null; trainTAdd(2); logJ('走了快的航道：早一點到，界染多了一些。'); if(v.ch&&v.ch.k==='sky'&&!v.ch.done){ delete v.ch; state.vchLast='sky'; try{ vchNew(v); trkRender(true); }catch(e){} } } else logJ('走了穩的航道。'); state.routeNext=null; save(); render(); } };
+  const go=k=>{ state.routePref=k; state.routeLane=k; save(); pass=true; try{ sd2.apply(self,args); }finally{ pass=false; }
+   const v=state.voyage; if(v){ v.route=k; if(k==='fast'){ v.sky=null; trainTAdd(2); logJ('走了快的航道：早一點到，界染多了一些。'); if(v.ch&&v.ch.k==='sky'&&!v.ch.done){ delete v.ch; state.vchLast='sky'; try{ vchNew(v); trkRender(true); }catch(e){} } } else logJ('走了穩的航道。'); state.routeLane=null; save(); render(); } };
   if(window.__autoDep){ return go(state.routePref||'calm'); }
   const ov=panel(`<div class="eyebrow">出發</div><h2>走哪一條航道？</h2><div class="rt-opts">${Object.entries(VROUTE).map(([k,R])=>`<button class="rt-o ${state.routePref===k?'last':''}" data-rt="${k}"><b>${R.n}</b><small>${R.d}</small>${state.routePref===k?'<i>上次走的</i>':''}</button>`).join('')}</div>`,'small routeov');
   ov.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{ closeOv(ov); setTimeout(()=>go(b.dataset.rt),250); }); }; }
@@ -20820,5 +20820,99 @@ new MutationObserver(()=>{ const e=document.querySelector('.si3d'); if(e&&!e.__v
 body:has(.si3d) #hud .loc{animation:locDim 6s ease forwards;transition:opacity .3s}body:has(.si3d) #hud .loc:hover{animation:none;opacity:1}
 @keyframes locDim{0%,80%{opacity:1}100%{opacity:.38}}
 #hud .loc .ex-chip{display:inline-block;margin-left:10px;font-size:12px;letter-spacing:.08em;color:#f3d58f;opacity:.95;white-space:nowrap}#hud .loc .ex-chip.full{color:#bfe6c2}`; document.head.appendChild(st); }
+
+
+/* ================================================================
+   2026-12-14：指引補洞（自動跟著指引玩的測試找到的）
+   ・目標是「找曦淵聊聊」，可是停靠時曦淵要等出發前報備完才會出現 → 箭頭改指「下一個值勤步驟」，不會指向空的地方
+   ================================================================ */
+{ const gt0=goalTargets; goalTargets=function(){ const T=gt0.apply(this,arguments); if(T&&T.length) return T;
+  try{ const G=goalNow(); if(G&&/曦淵/.test(G.t)&&state.currentPhase==='docked'&&!state.duty.reported){ const i=dutyNow(); const ids=i>=0?[DUTY_STEPS[i][0]]:['cab-disc'];
+    return ids.map(id=>HSDEF.find(h=>h.id===id)).filter(h=>h&&(!h.show||h.show())); } }catch(e){}
+  return T; }; }
+
+
+/* ・目標是「讀封存種子・甲（乙、丙）封印上的刻紋」：打開種子典藏櫃時，自動拉開那一格抽屜、那顆種子發光，
+     上面寫一句「點○○，再按『讀封印上的刻紋』」；點開後，讀刻紋的按鈕也會發光（原本是不起眼的灰按鈕，容易漏掉） */
+function sqGoalKey(){ try{ const G=goalNow(); const m=G&&/讀封存種子・([甲乙丙])/.exec(G.t); if(!m) return null; return {甲:'a',乙:'b',丙:'c'}[m[1]]; }catch(e){ return null; } }
+{ const sp=seedPanel; seedPanel=function(){ const r0=sp.apply(this,arguments), L=[...document.querySelectorAll('#layer .ov:not(.closing)')], ov=(r0&&r0.querySelector)?r0:L[L.length-1]; try{ const k=sqGoalKey(); if(!k||sq(k)>=1||!ov) return r0; const id=SEEDQ[k].id, jar=ov.querySelector(`[data-seed="${id}"]`); if(!jar) return r0;
+   const d=jar.closest('.drw'); if(d&&!d.classList.contains('open')){ d.parentElement.querySelectorAll('.drw').forEach(x=>x.classList.toggle('open',x===d)); }
+   jar.classList.add('sq-goal'); const nm=(COLLECTIBLES[id]||{}).name||'封存種子';
+   const h2=ov.querySelector('h2'); if(h2) h2.insertAdjacentHTML('afterend',`<p class="sq-tip">✦ 點「${nm}」，再按「讀封印上的刻紋」</p>`);
+   setTimeout(()=>{ try{ jar.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} },300);
+  }catch(e){} return r0; }; }
+{ const sb=seedQBtn; seedQBtn=function(ov,id){ const r=sb.apply(this,arguments); try{ const k=sqKey(id); if(k&&k===sqGoalKey()&&sq(k)<1){ const b=ov.querySelector('.sq-read'); if(b){ b.classList.remove('ghost'); b.classList.add('sq-goal'); } } }catch(e){} return r; }; }
+{ const st=document.createElement('style'); st.textContent=`.sq-goal{box-shadow:0 0 0 2px #f3cf7a,0 0 18px rgba(243,207,122,.7)!important;animation:sqg 1.4s ease-in-out infinite;border-radius:12px}
+@keyframes sqg{50%{box-shadow:0 0 0 2px #f3cf7a,0 0 30px rgba(243,207,122,.95)}}.sq-tip{color:#f3d58f;font-size:14px;letter-spacing:.06em;margin:-4px 0 10px}`; document.head.appendChild(st); }
+
+
+/* ・目標是「在培育艙種下一顆種子」，可是手上一顆種子都沒有：目標改寫成「先下車採集種子」，箭頭指向車門／採集點 */
+const noSeeds=()=>{ try{ return !Object.keys(PLANTS).some(p=>seedN(p)>0); }catch(e){ return false; } };
+{ const g0=goalNow; goalNow=function(){ const G=g0.apply(this,arguments); try{ if(G&&G.t==='在培育艙種下一顆種子'&&noSeeds()) return Object.assign({},G,{sub:state.currentPhase==='outside'?'還沒有種子：先在這裡採集（發光的 ❦）':state.currentPhase==='docked'&&!(state.duty&&state.duty.doors)?'還沒有種子：先下車，在外面採集':'還沒有種子：到了下一站，下車採集'}); }catch(e){} return G; }; }
+{ const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const G=goalNow(); if(G&&G.t==='在培育艙種下一顆種子'&&noSeeds()){
+   const vis=h=>h&&(!h.show||h.show());
+   if(state.currentPhase==='outside'){ const L=HSDEF.filter(h=>h.scene===HS_SCENE()&&/^out-f\d/.test(h.id)&&vis(h)); if(L.length) return L; }
+   else if(state.currentPhase==='voyage') return [];
+   else if(state.currentPhase==='docked'&&state.duty&&state.duty.doors){ const i=dutyNow(), dc=HSDEF.find(h=>h.id===(i>=0?DUTY_STEPS[i][0]:'cab-disc')); return dc&&(!dc.show||dc.show())?[dc]:[]; }
+   else if(state.currentPhase==='docked'){ const ex=HSDEF.filter(h=>h.act==='exit:'&&vis(h)); if(ex.length) return ex; } } }catch(e){} return T; }; }
+
+
+/* ・出發前：廣播完了、號誌還在等轉綠 → 箭頭指號誌（不指曦淵，免得一直被說「號誌還沒確認」） */
+{ const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const d=state.duty;
+   if(state.currentPhase==='docked'&&d&&d.mic&&!d.signal&&!d.reported&&T&&T.some(h=>h&&h.id==='cab-dragon')){ const h=HSDEF.find(x=>x.id==='cab-signal'); if(h) return [h]; } }catch(e){} return T; }; }
+
+
+/* ・航行中有「交會事件」在等你（列車會放慢等你處理）：目標欄直接寫去哪一節、箭頭指過去 */
+const hapWait=()=>{ try{ const v=state.voyage; if(state.currentPhase!=='voyage'||!v||!v.haps) return null; const h=v.haps.find(h=>h.on&&!h.done&&VOY_HAPS[h.id]&&VOY_HAPS[h.id].cross); return h?{h,H:VOY_HAPS[h.id],car:VOY_HAPS[h.id].car}:null; }catch(e){ return null; } };
+{ const g0=goalNow; goalNow=function(){ const G=g0.apply(this,arguments); try{ if(state.crisis) return G; const w=hapWait(); if(w&&w.car&&CARRIAGES[w.car]) return {t:`到${CARRIAGES[w.car].name}看看：${w.H.name}`,sub:'列車放慢了速度，在等你'}; }catch(e){} return G; }; }
+{ const gt=goalTargets; goalTargets=function(){ try{ if(!state.crisis){ const w=hapWait(); if(w&&w.car){ const h=HSDEF.find(x=>x.id==='hap-'+w.car); if(h) return [h]; } } }catch(e){} return gt.apply(this,arguments); }; }
+
+
+/* ・航行中星象出現、還沒看：列車會停在星象裡慢慢走，等你去看 → 目標欄寫出來、箭頭指展望台 */
+const skyWait=()=>{ try{ const k=skyNow(); return k&&!k.watched&&SKY[k.type]?k:null; }catch(e){ return null; } };
+{ const g0=goalNow; goalNow=function(){ const G=g0.apply(this,arguments); try{ if(state.crisis||hapWait()) return G; const k=skyWait(); if(k) return {t:`到火車尾的展望台，看星象：${SKY[k.type].name}`,sub:'列車放慢了速度，等你看完再走'}; }catch(e){} return G; }; }
+{ const gt=goalTargets; goalTargets=function(){ try{ if(!state.crisis&&!hapWait()&&skyWait()){ const h=HSDEF.find(x=>x.id==='ot-sky'); if(h) return [h]; } }catch(e){} return gt.apply(this,arguments); }; }
+
+
+/* ・左側目標欄蓋住了車廂裡的熱點（例如溫室左上的培育艙）：這個畫面先自動把目標欄收到左邊，只留「★ 目標」小籤 */
+const TRKOV={auto:'',keep:''};
+const trkOvKey=()=>{ try{ return state.currentPhase+':'+HS_SCENE()+':'+(state[vKey(state.currentCarriage)]||0); }catch(e){ return ''; } };
+function trkOvCheck(){ try{ const el=document.getElementById('trk'), tb=document.getElementById('trkTab'); if(!el||!tb||OUT3.el||PREFS.trkHide||document.querySelector('#layer .ov:not(.closing),#layer .dlg,#layer .cine')) return;
+  const k=trkOvKey(); if(TRKOV.keep===k){ return; }
+  if(TRKOV.auto===k){ el.classList.add('hide'); tb.classList.toggle('on',!!el.querySelector('.tk')); return; }
+  if(TRKOV.auto){ TRKOV.auto=''; el.classList.remove('hide'); tb.classList.remove('on'); }
+  if(el.hidden||el.classList.contains('hide')) return; const R=el.getBoundingClientRect(); if(R.width<10) return;
+  const hit=[...document.querySelectorAll('#scene [data-hs]')].some(b=>{ const m=b.querySelector('.mk')||b, r=m.getBoundingClientRect(); if(!r.width) return false; const x=r.left+r.width/2, y=r.top+r.height/2; return x>R.left-6&&x<R.right+6&&y>R.top-6&&y<R.bottom+6; });
+  if(hit){ TRKOV.auto=k; el.classList.add('hide'); tb.classList.toggle('on',!!el.querySelector('.tk')); } }catch(e){} }
+{ const tr=trkRender; trkRender=function(){ const r=tr.apply(this,arguments); trkOvCheck(); return r; }; }
+setInterval(trkOvCheck,900);
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#trkTab')&&TRKOV.auto){ TRKOV.keep=TRKOV.auto; TRKOV.auto=''; } if(e.target.closest&&e.target.closest('#trk h4')) TRKOV.keep=''; },true);
+
+
+/* ・目標是「前往某地」：停靠時，還沒設成下一站 → 指月界導航裝置（選下一站）；已經設好 → 指下一個值勤步驟／控制晶盤 */
+const goLocOf=t=>{ try{ const m=/^前往([^，,、。]+)/.exec(t||''); if(!m) return null; return Object.keys(LOCATIONS).find(k=>LOCATIONS[k].name&&m[1].startsWith(LOCATIONS[k].name))||null; }catch(e){ return null; } };
+{ const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ if(T&&T.length) return T; const G=goalNow(), L=G&&goLocOf(G.t);
+   if(L&&state.currentPhase==='docked'&&state.currentLocation!==L){ const vis=h=>h&&(!h.show||h.show());
+    if(nextStop()!==L&&state.duty.reported){ const h=HSDEF.find(x=>x.id==='cab-disc'); if(vis(h)) return [h]; }
+    if(nextStop()!==L){ const h=HSDEF.find(x=>x.id==='obs-nav'); if(vis(h)) return [h]; }
+    else { const i=dutyNow(), h=HSDEF.find(x=>x.id===(i>=0?DUTY_STEPS[i][0]:'cab-disc')); if(vis(h)) return [h]; } } }catch(e){} return T; }; }
+{ const g0=goalNow; goalNow=function(){ const G=g0.apply(this,arguments); try{ const L=G&&goLocOf(G.t); if(L&&state.currentPhase==='docked'&&state.currentLocation!==L&&nextStop()!==L&&state.duty.reported) return Object.assign({},G,{sub:`這一趟已經跟曦淵說好去${LOCATIONS[nextStop()].name}了：先出發，到站後再到導航裝置改成${LOCATIONS[L].name}`});
+   if(L&&state.currentPhase==='docked'&&state.currentLocation!==L&&nextStop()!==L) return Object.assign({},G,{sub:'先到星月觀測車廂的月界導航裝置，把下一站設成'+LOCATIONS[L].name+'（出發前，跟曦淵報備之前）'}); }catch(e){} return G; }; }
+
+
+/* ・展望台的留言：日界時讀不到（只會說「月光下也許看得見」），所以日界不發亮；看過一次提示後，名稱寫成「月光下才看得見」 */
+{ const H=HSDEF.find(h=>h.id==='ot-msg'); if(H){ const im=H.imp; H.imp=function(){ if(!state.trainMoon) return false; return im?im.apply(this,arguments):true; };
+  const nm=H.name; H.name=function(){ return state.trainMoon?(typeof nm==='function'?nm():nm):'刻紋裡的字（月光下才看得見）'; }; } }
+
+
+/* ・目標「找曦淵聊聊」但還沒報備：曦淵在車頭也只會問「出發的事？」→ 箭頭先指下一個值勤步驟 */
+{ const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const G=goalNow(); if(G&&/找曦淵聊聊/.test(G.t)&&state.currentPhase==='docked'&&!state.duty.reported&&T&&T.some(h=>h&&h.id==='cab-dragon')){
+   const i=dutyNow(); if(i>=0&&DUTY_STEPS[i][0]!=='cab-dragon'){ const h=HSDEF.find(x=>x.id===DUTY_STEPS[i][0]); if(h&&(!h.show||h.show())) return [h]; } } }catch(e){} return T; }; }
+
+
+/* ・目標「前往某地」，可是那裡的座標還沒解讀（導航裝置上只是一團「訊號微弱」）：目標欄寫出還缺什麼；缺星座就指星座盤 */
+const goLocMiss=L=>{ try{ if(!L||revealed(L)||!UNLOCK[L]) return null; const m=UNLOCK[L].filter(([,f])=>!f()).map(([t])=>t); return m.length?m:null; }catch(e){ return null; } };
+{ const g0=goalNow; goalNow=function(){ const G=g0.apply(this,arguments); try{ const L=G&&goLocOf(G.t), m=goLocMiss(L); if(m) return Object.assign({},G,{sub:`還找不到去${LOCATIONS[L].name}的座標：還要${m.join('、')}`}); }catch(e){} return G; }; }
+{ const gt=goalTargets; goalTargets=function(){ try{ const G=goalNow(), L=G&&goLocOf(G.t), m=goLocMiss(L); if(m){ if(m.some(t=>/星座/.test(t))){ const h=HSDEF.find(x=>x.id==='obs-const'); if(h) return [h]; } return []; } }catch(e){} return gt.apply(this,arguments); }; }
 
 </script>
