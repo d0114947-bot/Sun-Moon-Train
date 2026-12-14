@@ -4226,7 +4226,7 @@ function act(k,v){
    if(state.currentLocation==='origin') return toast(`列車停泊在${LOCATIONS.origin.name}，這裡無法下車`);
    if(resStage()>=5) return dialogueScript([['self','……身體太重了。現在下車，可能會回不來。'],['self','先去淨化吧。']]);
    /* 車門聯鎖已經確認鎖上：準備出發，不能再下車 */
-   if(state.duty&&state.duty.doors) return dialogueScript([['self','車門聯鎖已經鎖上了。列車準備出發，不能再下車了。']]);
+   if(state.duty&&state.duty.doors){ if(!window.__exitAsk) return confirmPop('車門聯鎖已經鎖上了。要解開聯鎖、再下車一次嗎？<br><small>回來之後，要重新確認車門'+(state.duty.reported?'，再跟曦淵報備一次':'')+'。</small>','解開，下車',()=>{ state.duty.doors=false; state.duty.reported=false; save(); window.__exitAsk=1; try{ act('exit',''); }finally{ window.__exitAsk=0; } }); }
    return exitChooser(()=>transition(()=>{ state.exitFrom=state.currentCarriage; state.currentPhase='outside'; if(TAINT.once('out')) TAINT.add(TAINT_GAIN[realmKey(state.currentLocation)].out); logOnce('outside_'+state.currentLocation+'_'+state.journeyCount,'走出列車，踏上'+LOCATIONS[state.currentLocation].name+'。'); },null,true));
   case 'back': return transition(()=>{ state.currentPhase='docked'; state.currentCarriage=state.exitFrom==='cab'?'cab':'habitat'; state.lastComp=state.companion?{id:state.companion,loc:state.currentLocation,j:state.journeyCount}:state.lastComp; state.companion=null; },()=>{ if(state.duty.signal) boardCheck(); try{ giftTry(); }catch(e){} },true);
   case 'talk': return talk(v);
@@ -7638,19 +7638,19 @@ function navPanel(){ const ov=panel('','navov'), pn=ov.querySelector('.panel'); 
    <line x1="${fx}" y1="${fy}" x2="${tx}" y2="${ty}" stroke="#e8c983" stroke-width="2.4" stroke-dasharray="6 8" opacity=".9"/>${pts}
    ${wallSvg()}
    <g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)})"><circle r="12" fill="none" stroke="#7fe6f0" stroke-width="2"><animate attributeName="r" values="9;18;9" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.3;1" dur="2.4s" repeatCount="indefinite"/></circle><circle r="4" fill="#7fe6f0"/></g></svg>
-   <div class="nav-tip" id="smi"></div><div class="nav-hint">${voy?'航行中，航程不能更改。':state.duty.reported?'已經跟曦淵說好要出發了。':'點星可改變下一站'}</div>${to&&state.duty.obs&&state.duty.obs.to===to&&state.duty.obs.known?`<div class="nav-obs"><b>航程觀測</b>${obsReport(to)}</div>`:''}</div>`;
+   <div class="nav-tip" id="smi"></div><div class="nav-hint">${voy?'航行中，航程不能更改。':state.duty.reported?'點星可改變下一站（改了要重新核對符牒、再跟曦淵報備）':'點星可改變下一站'}</div>${to&&state.duty.obs&&state.duty.obs.to===to&&state.duty.obs.known?`<div class="nav-obs"><b>航程觀測</b>${obsReport(to)}</div>`:''}</div>`;
   pn.querySelectorAll('[data-st]').forEach(g=>g.addEventListener('click',e=>{ e.stopPropagation(); sel=g.dataset.st; draw(); tip(g.dataset.st); }));
   { const ob=pn.querySelector('#nv-obs'); if(ob) ob.onclick=e=>{ e.stopPropagation(); obsWall(); draw(); }; }
   pn.querySelector('.nav-map').addEventListener('click',()=>{ sel=null; pn.querySelectorAll('.st.sel').forEach(x=>x.classList.remove('sel')); pn.querySelector('#smi').classList.remove('on'); }); };
  const tip=id=>{ const voy=state.currentPhase==='voyage', st=locStatus(id), N=LOCATIONS[id], cur=voy?null:state.currentLocation, to=voy?state.voyage.to:nextStop(), box=pn.querySelector('#smi'), map=pn.querySelector('.nav-map');
-  const can=!voy&&!state.duty.reported&&routeOk(id)&&id!==to;
+  const can=!voy&&routeOk(id)&&id!==to;
   box.innerHTML=st==='fog'?'<b>訊號微弱</b><br>'+unlockInfo(id):`<b>${N.name}</b><br><span style="color:var(--mute)">${N.realm}・${N.domain}・座標 ${N.coord}</span><br>${st==='seen'?N.desc:revealed(id)&&!N.ready?'座標已解讀，但通往這裡的航道還沒有開通。':'尚未抵達。導航裝置已能鎖定它的訊號。'}${id===cur?'<br><span style="color:var(--gold)">列車目前停靠於此。</span>':''}${id===to?`<br><span style="color:var(--gold)">${voy?'航行目的地':'下一站'}</span>`:''}${can?`<br><button class="btn" data-route="${id}">設為下一站</button>`:''}`;
   if(!voy&&st!=='fog'&&id!==cur&&routeOk(id)) box.insertAdjacentHTML('beforeend',fcHtml(id));
   if(st!=='fog'){ box.insertAdjacentHTML('beforeend',`<br><button class="btn ghost" data-atlas="${['origin',...LOC_ORDER].indexOf(id)}">地方簡介</button>`); const ab=box.querySelector('[data-atlas]'); ab.onclick=e=>{ e.stopPropagation(); const k=+ab.dataset.atlas; closeOv(ov); setTimeout(()=>atlasBook(k),280); }; }
   const g=pn.querySelector(`[data-st="${id}"] circle`), r=g.getBoundingClientRect(), m=map.getBoundingClientRect(), x=r.left+r.width/2-m.left, y=r.top+r.height/2-m.top;
   box.classList.add('on'); const bw=box.offsetWidth, bh=box.offsetHeight; box.style.left=Math.max(8,Math.min(m.width-bw-8,x+(x>m.width/2?-bw-24:24)))+'px'; box.style.top=Math.max(8,Math.min(m.height-bh-8,y-bh/2))+'px';
   const b=box.querySelector('[data-route]'); if(b) b.onclick=e=>{ e.stopPropagation(); setRoute(id); draw(); tip(id); }; box.onclick=e=>e.stopPropagation(); };
- const setRoute=id=>{ state.routeNext=id; if(state.duty.briefing){ state.duty.briefing=false; toast('航程改了，星途符牒要重新核對一次'); } else toast(`下一站改成${LOCATIONS[id].name}`);
+ const setRoute=id=>{ state.routeNext=id; if(state.duty.reported){ state.duty.reported=false; state.duty.briefing=false; toast('航程改了：符牒要重新核對，再跟曦淵報備一次'); } else if(state.duty.briefing){ state.duty.briefing=false; toast('航程改了，星途符牒要重新核對一次'); } else toast(`下一站改成${LOCATIONS[id].name}`);
   logJ(`在月界導航裝置把下一站改成${LOCATIONS[id].name}。`); SFX.tone(988,0,.5,'sine',.03); save(); render(); };
  draw(); }
 
@@ -20899,11 +20899,9 @@ document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#t
 const goLocOf=t=>{ try{ const m=/^前往([^，,、。]+)/.exec(t||''); if(!m) return null; return Object.keys(LOCATIONS).find(k=>LOCATIONS[k].name&&m[1].startsWith(LOCATIONS[k].name))||null; }catch(e){ return null; } };
 { const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ if(T&&T.length) return T; const G=goalNow(), L=G&&goLocOf(G.t);
    if(L&&state.currentPhase==='docked'&&state.currentLocation!==L){ const vis=h=>h&&(!h.show||h.show());
-    if(nextStop()!==L&&state.duty.reported){ const h=HSDEF.find(x=>x.id==='cab-disc'); if(vis(h)) return [h]; }
     if(nextStop()!==L){ const h=HSDEF.find(x=>x.id==='obs-nav'); if(vis(h)) return [h]; }
     else { const i=dutyNow(), h=HSDEF.find(x=>x.id===(i>=0?DUTY_STEPS[i][0]:'cab-disc')); if(vis(h)) return [h]; } } }catch(e){} return T; }; }
-{ const g0=goalNow; goalNow=function(){ const G=g0.apply(this,arguments); try{ const L=G&&goLocOf(G.t); if(L&&state.currentPhase==='docked'&&state.currentLocation!==L&&nextStop()!==L&&state.duty.reported) return Object.assign({},G,{sub:`這一趟已經跟曦淵說好去${LOCATIONS[nextStop()].name}了：先出發，到站後再到導航裝置改成${LOCATIONS[L].name}`});
-   if(L&&state.currentPhase==='docked'&&state.currentLocation!==L&&nextStop()!==L) return Object.assign({},G,{sub:'先到星月觀測車廂的月界導航裝置，把下一站設成'+LOCATIONS[L].name+'（出發前，跟曦淵報備之前）'}); }catch(e){} return G; }; }
+{ const g0=goalNow; goalNow=function(){ const G=g0.apply(this,arguments); try{ const L=G&&goLocOf(G.t);    if(L&&state.currentPhase==='docked'&&state.currentLocation!==L&&nextStop()!==L) return Object.assign({},G,{sub:'先到星月觀測車廂的月界導航裝置，把下一站設成'+LOCATIONS[L].name}); }catch(e){} return G; }; }
 
 
 /* ・展望台的留言：日界時讀不到（只會說「月光下也許看得見」），所以日界不發亮；看過一次提示後，名稱寫成「月光下才看得見」 */
@@ -20917,8 +20915,28 @@ const goLocOf=t=>{ try{ const m=/^前往([^，,、。]+)/.exec(t||''); if(!m) re
 
 
 /* ・目標「前往某地」，可是那裡的座標還沒解讀（導航裝置上只是一團「訊號微弱」）：目標欄寫出還缺什麼；缺星座就指星座盤 */
-const goLocMiss=L=>{ try{ if(!L||revealed(L)||!UNLOCK[L]) return null; const m=UNLOCK[L].filter(([,f])=>!f()).map(([t])=>t); return m.length?m:null; }catch(e){ return null; } };
+const goLocMiss=L=>{ try{ if(!L||revealed(L)||!UNLOCK[L]) return null; const m=UNLOCK[L].filter(([,f])=>!f()).map(([t])=>{ const c=CONSTS.find(c=>t.includes(c.name)); if(c&&c.sky==='moon'&&skyHere()!=='moon') return t+'（它在月界的天空：航行中，或停在月界的地方才看得到）';
+   const n=/讀取 (\d+) 則守護者線索/.exec(t); if(n) return t+`（現在 ${state.clues.length} 則）`; return t; }); return m.length?m:null; }catch(e){ return null; } };
 { const g0=goalNow; goalNow=function(){ const G=g0.apply(this,arguments); try{ const L=G&&goLocOf(G.t), m=goLocMiss(L); if(m) return Object.assign({},G,{sub:`還找不到去${LOCATIONS[L].name}的座標：還要${m.join('、')}`}); }catch(e){} return G; }; }
-{ const gt=goalTargets; goalTargets=function(){ try{ const G=goalNow(), L=G&&goLocOf(G.t), m=goLocMiss(L); if(m){ if(m.some(t=>/星座/.test(t))){ const h=HSDEF.find(x=>x.id==='obs-const'); if(h) return [h]; } return []; } }catch(e){} return gt.apply(this,arguments); }; }
+{ const gt=goalTargets; goalTargets=function(){ try{ const G=goalNow(), L=G&&goLocOf(G.t), m=goLocMiss(L); if(m){ if(m.some(t=>/星座/.test(t)&&!/看得到）/.test(t))){ const h=HSDEF.find(x=>x.id==='obs-const'); if(h) return [h]; }
+   if(state.currentPhase==='docked'&&m.every(t=>/看得到）/.test(t))){ const i=dutyNow(), h=HSDEF.find(x=>x.id===(i>=0?DUTY_STEPS[i][0]:'cab-disc')); if(h&&(!h.show||h.show())) return [h]; } return []; } }catch(e){} return gt.apply(this,arguments); }; }
+
+
+/* ・後面四站（逆生之境、無界迴廊、時隙之海、寂滅虛空）的場景都做好了：打開。實際開通仍照劇情條件（ACTS／UNLOCK） */
+['reverseRealm','boundlessCorridor','timeriftSea','silentVoid'].forEach(k=>{ if(LOCATIONS[k]) LOCATIONS[k].ready=true; });
+
+
+/* ・修正：連點控制晶盤的水晶兩次，會出發兩次；第二次在航行中重新出發，目的地被換回預設路線（選好的下一站不見了）。已經在航行就不再出發 */
+{ const sd=startDeparture; startDeparture=function(){ if(state.currentPhase!=='docked') return; return sd.apply(this,arguments); }; }
+{ const di=discIgnite; discIgnite=function(ov){ if(ov&&ov.__ign) return; if(ov) ov.__ign=1; return di.apply(this,arguments); }; }
+
+
+/* ・古種的第二步（到了那一站）：從駕駛室的窗看過之後，要「下車」去做 —— 箭頭原本一直停在窗戶上。看過窗外就改指車門；到了外面指那裡的目標 */
+Object.keys(SEEDQ).forEach(k=>{ const h=HSDEF.find(x=>x.id==='sq-win-'+k); if(!h) return; const a0=h.act; h.act=function(){ if(sq(k)>=1){ state.storyFlags['sqwin_'+k]=1; save(); } return a0.apply(this,arguments); }; });
+{ const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const k=Object.keys(SEEDQ).find(k=>T&&T.some(h=>h&&h.id==='sq-win-'+k)); if(!k) return T; const Q=SEEDQ[k];
+   if(state.currentLocation!==Q.loc||!state.storyFlags['sqwin_'+k]) return T; const vis=h=>h&&(!h.show||h.show());
+   if(state.currentPhase==='docked'){ const ex=HSDEF.filter(h=>h.act==='exit:'&&vis(h)); if(ex.length) return ex; } } catch(e){} return T; }; }
+{ const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ if(state.currentPhase!=='outside'||(T&&T.length)) return T; const k=Object.keys(SEEDQ).find(k=>sq(k)===1&&SEEDQ[k].loc===state.currentLocation&&!seedOpen(SEEDQ[k].id)); if(!k) return T;
+   const L=HSDEF.filter(h=>h.id.startsWith('out-sq'+k)&&(!h.show||h.show())); return L.length?L:T; }catch(e){} return T; }; }
 
 </script>
