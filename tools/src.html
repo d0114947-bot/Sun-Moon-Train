@@ -9473,7 +9473,7 @@ function hsRefresh(){ tipPick(hsList(HS_SCENE())); setTimeout(stepClamp,30); doc
 const HSC={until:0,last:null,lastT:0,layer:0};
 document.addEventListener('click',e=>{ let el=e.target.closest('[data-hs]'); if(!el||!el.closest('#scene')) return;
  if(el.classList.contains('sprite')&&!e.target.closest('.lb')&&!spriteHit(el,e.clientX,e.clientY)){   // 點到動態立繪的透明處 → 交給下方的熱點
-  el=document.elementsFromPoint(e.clientX,e.clientY).map(n=>n.closest&&n.closest('[data-hs]')).find(n=>n&&n!==el&&n.closest('#scene')); if(!el) return; }
+  const under=document.elementsFromPoint(e.clientX,e.clientY).map(n=>n.closest&&n.closest('[data-hs]')).find(n=>n&&n!==el&&n.closest('#scene')); if(under) el=under; }   /* 2026-12-15：下面沒有別的熱點時，還是算點到這隻（像冰霧那樣半透明的立繪，原本怎麼點都沒反應） */
  hsClick(el.dataset.hs,el); });
 function spriteHit(el,x,y){ const img=el.querySelector('.spr img'); if(!img||!img.naturalWidth) return true;
  const r=img.getBoundingClientRect(), k=Math.min(r.width/img.naturalWidth,r.height/img.naturalHeight), ox=r.left+(r.width-img.naturalWidth*k)/2, oy=r.top+(r.height-img.naturalHeight*k)/2;
@@ -16755,7 +16755,7 @@ function chapS(){ if(!state.chap){ state.chap={said:{},arr:{},ended:[],shown:[],
 function chapSteps(n){ const C=CHAP[n-1], S=state.chap||{said:{},arr:{}}, L=LOCATIONS[C.to], heard=id=>(state.storyFlags.dragonLore||[]).includes(id), out=[];
  if(n===7){ const q=mainQuest().find(x=>x.k==='end'); return [{k:'end',t:q.t,sub:q.sub,done:!!state.ending}]; }
  if(C.seed) out.push({k:'seal',t:SEEDQ[C.seed].goal[0],sub:SEEDQ[C.seed].sub[0],done:sq(C.seed)>=1||seedOpen(SEEDQ[C.seed].id)});
- out.push({k:'go',t:`搭列車前往${L.name}`,sub:ROUTE.includes(C.to)?'完成出發前的值勤，就會往那裡開':'在星月觀測車廂的導航裝置改航道，再出發',done:!!S.arr[n]});
+ out.push({k:'go',t:`搭列車前往${L.name}`,sub:ROUTE.includes(C.to)?'完成出發前的值勤，就會往那裡開':'在星月觀測車廂的導航裝置改航道，再出發',done:!!S.arr[n]||(state.currentPhase!=='voyage'&&state.currentLocation===C.to&&(()=>{ try{ return !!S.arr&&(S.arr[n]=1); }catch(e){ return false; } })())});
  (C.lore||[]).forEach(id=>{ const D=DRAGON_LORE.find(x=>x.id===id); out.push({k:'lore',id,t:'聽曦淵說列車的往事',sub:'航行中，或出發前報備完之後，到駕駛室點曦淵',done:heard(id)}); });
  if(C.hero){ const P=PASSENGERS[C.hero]; out.push({k:'hero',t:aboard(C.hero)?`到棲息車廂，和${P.name}聊聊`:`認識新的乘客`,sub:aboard(C.hero)?'牠有話想跟你說':(CHAP_MEET[C.n]?`抵達${L.name}之後下車找一找——${CHAP_MEET[C.n].hint}`:`抵達${L.name}之後，有生命會在棲息車廂等你`),done:!!S.said[n]}); }
  if(C.seed){ const k=C.seed, st=Math.min(Math.max(sq(k),1),2); out.push({k:'seed',t:SEEDQ[k].goal[st],sub:SEEDQ[k].sub[st],done:seedOpen(SEEDQ[k].id)}); }
@@ -17383,7 +17383,7 @@ chapSteps=function(n){ const C=CHAP[n-1], S=state.chap||{said:{},arr:{},heart:{}
  const P=PASSENGERS[C.hero], said=!!(S.said||{})[n];
  if(n===1) out.push({k:'crystal',t:'到記憶車廂，看看回憶水晶',sub:'索拉留下了什麼',done:!!S.crys1||ENGR_OK('dawnForest')});
  if(C.seed) out.push({k:'seal',t:SEEDQ[C.seed].goal[0],sub:SEEDQ[C.seed].sub[0],done:sq(C.seed)>=1||seedOpen(SEEDQ[C.seed].id)});
- out.push({k:'go',t:`搭列車前往${L.name}`,sub:ROUTE.includes(C.to)?'完成出發前的值勤，就會往那裡開':'在星月觀測車廂的導航裝置改航道，再出發',done:!!(S.arr||{})[n]});
+ out.push({k:'go',t:`搭列車前往${L.name}`,sub:ROUTE.includes(C.to)?'完成出發前的值勤，就會往那裡開':'在星月觀測車廂的導航裝置改航道，再出發',done:!!(S.arr||{})[n]||(state.currentPhase!=='voyage'&&state.currentLocation===C.to&&!!state.chap&&(state.chap.arr=state.chap.arr||{},state.chap.arr[n]=1))});
  (C.lore||[]).forEach((id,li)=>out.push({k:'lore',id,t:C.lore.length>1?`聽曦淵說列車的往事（${'一二三四'[li]}）`:'聽曦淵說列車的往事',sub:'航行中，或出發前報備完之後，到駕駛室點曦淵',done:heard(id)}));
  out.push({k:'hero',t:aboard(C.hero)?`到棲息車廂，和${P.name}聊聊`:'認識新的乘客',sub:!aboard(C.hero)?(CHAP_MEET[C.n]?`抵達${L.name}之後下車找一找——${CHAP_MEET[C.n].hint}`:`抵達${L.name}之後，有生命會在棲息車廂等你`):(n===5&&foxHiding()?(state.trainMoon?'牠還躲著……再去找牠說說話':'牠躲著不出來；切到月界，再去找牠說說話'):'牠有話想跟你說'),done:said});
  if(said){
@@ -20967,5 +20967,11 @@ try{ Object.defineProperty(DUTY_STEPS[0],1,{get(){ if(!scanFirstDone()) return '
 const sqcWait=()=>{ try{ return sq('c')>=2&&!seedOpen('seed_ancient_c')&&!!(state.seedQ&&state.seedQ.cOn); }catch(e){ return false; } };
 { const gn=goalNow; goalNow=function(){ const G=gn.apply(this,arguments); if(G&&sqcWait()&&/溫室晶石/.test(G.t)) return Object.assign({},G,{sub:'種子已經在晶石上了：按右上角的日月（V），切換一次日界／月界'}); return G; }; }
 { const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); if(sqcWait()) return T.filter(h=>h.id!=='nat-crystal'); return T; }; }
+
+
+/* 2026-12-15：章節主角「下車找一找」——停靠在那一站時，指引指車門；下車後指那位乘客 */
+{ const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const n=chapMeetHere(); if(!n) return T; const vis=h=>h&&(!h.show||h.show());
+   if(state.currentPhase==='outside'){ const h=HSDEF.find(x=>x.id===`out-hero${n}-${CHAP_MEET[n].sx}`); if(vis(h)&&h.scene===HS_SCENE()) return [h]; }
+   else if(state.currentPhase==='docked'&&!T.length){ const ex=HSDEF.filter(h=>h.act==='exit:'&&vis(h)); if(ex.length) return ex; } }catch(e){} return T; }; }
 
 </script>
