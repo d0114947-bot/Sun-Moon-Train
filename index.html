@@ -15321,7 +15321,7 @@ body.in-act1>:not(#act1):not(#rfx):not(#rlArrow):not(script):not(style){visibili
  const wrap=(v,c,R)=>v+2*R*Math.round((c-v)/(2*R));
 
  /* ---------- 繪製 ---------- */
- function draw(){ const x=g; x.setTransform(DPR,0,0,DPR,0,0); setCam(); const hy=C.hy, f=C.f;
+ function draw(){ const x=g; x.setTransform(DPR,0,0,DPR,0,0); x.globalCompositeOperation='source-over'; x.globalAlpha=1; x.filter='none'; setCam(); const hy=C.hy, f=C.f;   /* 2026-12-16：每一幀先把混色模式歸零——之前某處留下了 'screen'，2D 畫面會越疊越白、看起來像當機，縫隙裡的晨曦森林也看不見 */
   /* 沉睡之地 3D 場景：畫好了就不畫 2D 的天空、星星、海面與波紋 */
   const D3=SL3D.frame(C,W,H,DPR,T); if(D3) x.clearRect(0,0,W,H);
   /* 天空 */
@@ -16030,7 +16030,7 @@ const ACT3=(()=>{
  function guideStart(){ if(S3().trainSeen) return; const a=A(); if(Math.hypot(a.P.x-RC.x,a.P.z-RC.z)<200){ followShow(false); if(!lockedNow()) a.say(['……有一片碎片在發光。好像……在叫我。']); return; } if(lockedNow()){ a.after(1,guideStart); return; } a.setLock(true); turnTo(2.2); a.after(.6,()=>{ a.say(['……碎片？大大小小的，浮在那裡……','……有一片在發光。好像……在叫我。']); if(SFX.on()){ [988,1319,1568].forEach((f,i)=>SFX.tone(f,i*.4,1.6,'sine',.008)); } }); a.after(2.4,()=>{ a.setLock(false); followShow(true); let tries=0; const go=()=>{ if(S3().trainSeen) return; if(!lockedNow()) return follow(); if(++tries<12) a.after(1,go); }; a.after(.5,go); }); }
  function followShow(v){ if(!fbtn) return; fbtn.classList.toggle('on',!!v&&!S3().trainSeen); }
  function follow(){ const a=A(), P=a.P; if(S3().trainSeen||lockedNow()) return; followShow(false); a.setLock(true); P.vx=P.vy=P.vz=0; P.vt=0;
-  const dx=P.x-RC.x, dz=P.z-RC.z, L=Math.hypot(dx,dz)||1, k=Math.min(1,120/L), tx=RC.x+dx*k, tz=RC.z+dz*k, dur=clamp(Math.hypot(P.x-tx,P.z-tz)/80,1.5,6);
+  const dx=P.x-RC.x, dz=P.z-RC.z, L=Math.hypot(dx,dz)||1, k=Math.min(1,250/L), tx=RC.x+dx*k, tz=RC.z+dz*k, dur=clamp(Math.hypot(P.x-tx,P.z-tz)/80,1.5,6);
   turnTo(1.2); a.tw(P,'x',tx,dur); a.tw(P,'z',tz,dur); a.tw(P,'y',18,dur,()=>{ turnTo(.8); a.after(.9,()=>a.setLock(false)); }); }
  let fbtn=null;
  function nudge(again){ const a=A(), C=a.cam, P=a.P; if(lockedNow()||S3().trainSeen) return; nudgeN++;
