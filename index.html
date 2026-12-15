@@ -16535,7 +16535,9 @@ const DMG_IMG={'assets/nature-front.jpg':'assets/nature-front-dmg.jpg','assets/n
  'assets/habitat-front.jpg':'assets/habitat-front-dmg.jpg','assets/habitat-back.jpg':'assets/habitat-back-dmg.jpg','assets/observation-front.jpg':'assets/observation-front-dmg.jpg','assets/observation-back.jpg':'assets/observation-back-dmg.jpg','assets/cab-rear.jpg':'assets/cab-rear-dmg.jpg'};
 MOON_IMG['assets/cab-rear.jpg']='assets/cab-rear-moon.jpg';
 const tImg=src=>crDmg()&&DMG_IMG[src]||state&&state.trainMoon&&MOON_IMG[src]||src;
-const trmOn=()=>RUNNING&&state.introDone&&state.currentPhase!=='outside'&&!document.querySelector('#mainscreen');
+const out3DOn=()=>{ try{ return [SI3D,RR3D,TRS3D,BC3D,SV3D,DF3D].some(x=>x&&x.on&&x.on()); }catch(e){ return false; } };
+/* 2026-12-15：外景沒有 3D（2D 備援）時，日月切換也要在：不然要月光的任務（長廊盡頭的門）永遠做不到 */
+const trmOn=()=>RUNNING&&state.introDone&&(state.currentPhase!=='outside'||!out3DOn())&&!document.querySelector('#mainscreen');
 function crDmg(){ const C=state&&state.crisis; return !!(C&&C.real&&!C.done&&C.stage==='W4'&&state.currentPhase!=='outside'); }
 function trmSync(){ let b=document.getElementById('trm'); if(!trmOn()){ if(b) b.remove(); return; } if(!b){ if(!document.getElementById('a2css')){ const st=document.createElement('style'); st.id='a2css'; st.textContent=ACT2.css; document.head.appendChild(st); }
   b=document.createElement('button'); b.id='trm'; b.className='a2-moon trm'; b.setAttribute('aria-label','切換日界／月界（V）'); b.innerHTML=ACT2.moonSvg+'<span class="kv">V</span>';
@@ -17228,7 +17230,7 @@ HID_ALL.push(HIDDEN.starIslands[HIDDEN.starIslands.length-1]);
 HSDEF.push({id:'out-sqb-bc',scene:'out:boundlessCorridor',name:'長廊盡頭的門',at:{x:52,y:30},layer:2,track:false,imp:()=>true,
  show:()=>state.currentLocation==='boundlessCorridor'&&sq('b')===1&&!seedOpen('seed_ancient_b'),
  act:()=>{ if(!(sq('b')===1&&!seedOpen('seed_ancient_b'))) return;
-  { const moon=(typeof BC3D!=='undefined'&&BC3D.on()&&BC3D.ready&&BC3D.dim)?BC3D.dim.target===1:!!(state.world&&state.world.dimension==='moon');
+  { const moon=(typeof BC3D!=='undefined'&&BC3D.on()&&BC3D.ready&&BC3D.dim)?BC3D.dim.target===1:!!(state.trainMoon||(state.world&&state.world.dimension==='moon'));
    if(!moon) return dialogueScript([['self','（長廊的盡頭，是一扇門。）'],['self','門是冷的，摸上去像石頭。耳朵貼上去……什麼聲音都沒有。'],['self','「潮水，只回應月光。」……現在照著這裡的，是日界的光。換成月光，再來推一次吧。']],()=>render()); }   /* 只有在月界的光裡，門的另一邊才有潮聲 */
   dialogueScript([['self','（長廊的盡頭，是一扇門。門縫裡，有潮聲。）'],['self','推開門——門的後面，是一片海。夜裡的海，月亮掛得很低，浪一下一下地拍過來。'],['self','可是這裡明明是迴廊。……門的另一邊，是另一個地方的夜。'],['self','種子典藏櫃的方向，傳來很輕的一聲「叮」。那枚封存種子，跟著潮聲一下一下地亮。'],['self','「潮水，只回應月光。」……回到列車，切到月界，打開溫室的天窗，讓月光灌進來吧。']],
    ()=>{ sqSet('b',2); logJ('在無界迴廊的長廊盡頭，推開門，聽見了月光下的潮聲。封存的古種有了反應。','find'); SFX.chime&&SFX.chime(); render(); }); }});
@@ -20938,5 +20940,29 @@ Object.keys(SEEDQ).forEach(k=>{ const h=HSDEF.find(x=>x.id==='sq-win-'+k); if(!h
    if(state.currentPhase==='docked'){ const ex=HSDEF.filter(h=>h.act==='exit:'&&vis(h)); if(ex.length) return ex; } } catch(e){} return T; }; }
 { const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ if(state.currentPhase!=='outside'||(T&&T.length)) return T; const k=Object.keys(SEEDQ).find(k=>sq(k)===1&&SEEDQ[k].loc===state.currentLocation&&!seedOpen(SEEDQ[k].id)); if(!k) return T;
    const L=HSDEF.filter(h=>h.id.startsWith('out-sq'+k)&&(!h.show||h.show())); return L.length?L:T; }catch(e){} return T; }; }
+
+
+/* 2026-12-15：界染 50 以上卡在出發前——沙發一站只能睡一次（月界還減半），睡完還 ≥50 時，指引改指下一個淨化辦法；
+   都用完了，沙發可以再睡（保底，免得永遠出不了站） */
+function taintPurMats(){ return Object.entries(MATS).some(([m,M])=>M.use==='purify'&&matCount(m)>0); }
+function taintFixId(){ if(!TAINT.used('p:vine')) return 'nat-sofa';
+ if(taintPurMats()&&!TAINT.used('p:core')) return 'cab-disc';
+ if((state.grown||[]).length&&!TAINT.used('p:plant')) return 'nat-pod-a';
+ return 'nat-sofa'; }
+try{ Object.defineProperty(DUTY_STEPS[0],0,{get(){ return scanFirstDone()?(TAINT.val()>=50?taintFixId():'nat-sofa'):'cab-scan'; }}); }catch(e){}
+try{ Object.defineProperty(DUTY_STEPS[0],1,{get(){ if(!scanFirstDone()) return '量測界染度'; if(TAINT.val()<50) return '界染度（映心鏡看得到）';
+ const id=taintFixId(); return id==='cab-disc'?'界染還太高：到控制晶盤，打開「列車修復」，把星塵或光苔片的光注入水晶':id==='nat-pod-a'?'界染還太高：用培育艙的淨化植株淨身':TAINT.used('p:vine')?'界染還太高：回溫室的沙發，再睡久一點':'界染太高，先去溫室的沙發休息（降到 50 以下）'; }}); }catch(e){}
+{ const nap=sofaRest; sofaRest=function(){ if(TAINT.used('p:vine')&&TAINT.val()>=50&&taintFixId()==='nat-sofa'){
+   let k=2; while(TAINT.used('p:vine'+k)) k++;
+   TAINT.purify('vine'+k,PURIFY.vine.n,null,PURIFY.vine.log); hsRefresh(); try{ render(); }catch(e){}
+   return dialogueScript([['self','（沙發還是暖的。……再躺一下吧。）'],['self','（這次睡得比較久。守望藤一直沒有把藤葉收回去。）'],['self',`身上輕了一點。界染度 ${TAINT.val()}。`]].concat(TAINT.val()>=50?[['self','……還是有點重。再休息一會兒吧。']]:[['self','好多了。可以回駕駛室了。']]),()=>{ hsRefresh(); try{ trkRender(true); }catch(e){} }); }
+  return nap.apply(this,arguments); }; }
+{ const h=HSDEF.find(x=>x.id==='nat-sofa'); if(h){ const oi=h.imp; h.imp=()=>oi()||(state.currentPhase==='docked'&&TAINT.val()>=50&&taintFixId()==='nat-sofa'); } }
+/* 曦淵說的話也照實際情況說 */
+
+
+/* 2026-12-15：「前往X」的目標，在出發前還有值勤沒做時，小字先說現在要做的那一步（不要先講到站後的事） */
+{ const gn=goalNow; goalNow=function(){ const G=gn.apply(this,arguments); try{ if(!G||state.currentPhase!=='docked') return G; const L=goLocOf(G.t); if(!L||state.currentLocation===L||nextStop()!==L) return G;
+  if(dutyOn&&dutyOn()&&!state.duty.reported){ const i=dutyNow(); if(i>=0&&i<6){ const s=DUTY_STEPS[i][1]; return Object.assign({},G,{sub:'出發前：'+s}); } } }catch(e){} return G; }; }
 
 </script>
