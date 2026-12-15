@@ -20488,7 +20488,7 @@ body:has(#trm.show) #hud .right{margin-right:56px}
  const need=()=>{ try{
    const tips=[...document.querySelectorAll('.a2-tip.on,.a1-tip.on')].map(e=>e.textContent).join(' ');
    if(/切換|Ｖ|\bV\b/.test(tips)&&!/隨時|可以切換回/.test(tips)) return true;
-   if(typeof ACT2!=='undefined'&&ACT2._dbg){ const d=ACT2._dbg(); if(d&&d.phase==='prompt') return true; }
+   try{ if(typeof ACT2!=='undefined'&&ACT2._dbg){ const d=ACT2._dbg(); if(d&&d.phase==='prompt') return true; } }catch(e){}
    const g=document.querySelector('#hud .goal span'), gs=document.querySelector('#hud .goal small'); const gt=(g?g.textContent:'')+(gs?gs.textContent:'');
    if(/切換.{0,4}(日界|月界|日月)|日月（V）|按 ?V/.test(gt)) return true;
    const sb=[...document.querySelectorAll('.say-box:not(.gone),.a1-say.on,.sense.on')].map(e=>e.textContent).join(' ');
@@ -20961,5 +20961,11 @@ try{ Object.defineProperty(DUTY_STEPS[0],1,{get(){ if(!scanFirstDone()) return '
 /* 2026-12-15：「前往X」的目標，在出發前還有值勤沒做時，小字先說現在要做的那一步（不要先講到站後的事） */
 { const gn=goalNow; goalNow=function(){ const G=gn.apply(this,arguments); try{ if(!G||state.currentPhase!=='docked') return G; const L=goLocOf(G.t); if(!L||state.currentLocation===L||nextStop()!==L) return G;
   if(dutyOn&&dutyOn()&&!state.duty.reported){ const i=dutyNow(); if(i>=0&&i<6){ const s=DUTY_STEPS[i][1]; return Object.assign({},G,{sub:'出發前：'+s}); } } }catch(e){} return G; }; }
+
+
+/* 2026-12-15：封存種子・丙已經放在晶石上之後，指引不要再指晶石（點了沒反應）；改說「按右上角的日月切換一次」，箭頭會指著切換鈕 */
+const sqcWait=()=>{ try{ return sq('c')>=2&&!seedOpen('seed_ancient_c')&&!!(state.seedQ&&state.seedQ.cOn); }catch(e){ return false; } };
+{ const gn=goalNow; goalNow=function(){ const G=gn.apply(this,arguments); if(G&&sqcWait()&&/溫室晶石/.test(G.t)) return Object.assign({},G,{sub:'種子已經在晶石上了：按右上角的日月（V），切換一次日界／月界'}); return G; }; }
+{ const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); if(sqcWait()) return T.filter(h=>h.id!=='nat-crystal'); return T; }; }
 
 </script>
