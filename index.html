@@ -21065,4 +21065,25 @@ const bloomState=()=>{ const pods=state.pods||[], POD=['a','b','c','d'];
   const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const c=cOf(goalNow()); if(!c||constDone(c.id)||c.sky===skyHere()||state.currentPhase!=='docked') return T;
     const vis=h=>h&&(!h.show||h.show()), H=id=>HSDEF.find(h=>h.id===id), i=dutyNow(), d=H(i>=0?DUTY_STEPS[i][0]:'cab-disc'); return vis(d)?[d]:T; }catch(e){} return T; }; }
 
+
+/* 2026-12-16：日月切換鈕的外觀（太陽／月亮的輪子）原本要先進過沉睡之地才會載入——直接讀檔進列車時，月亮會露在按鈕下面、還多一個 V 字；改成一開始就載入 */
+{ if(!document.getElementById('a2sm')){ const st=document.createElement('style'); st.id='a2sm'; st.textContent=`.a2-moon .sm-clip{position:absolute;inset:0;border-radius:50%;overflow:hidden}.a2-moon .sm-wheel{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:50% 100%;transition:transform .8s cubic-bezier(.45,-.25,.3,1.25)}.a2-moon.moon .sm-wheel{transform:rotate(180deg)}.a2-moon .sm-wheel svg{position:absolute;left:11%;width:78%;height:78%}.a2-moon .sm-sun{top:11%}.a2-moon .sm-moon{top:111%;transform:rotate(180deg)}.a2-moon .kv{z-index:2}`; document.head.appendChild(st); } }
+{ const st=document.createElement('style'); st.textContent='@media (hover:none),(pointer:coarse){ .a2-moon .kv,.trm .kv{display:none!important} }'; document.head.appendChild(st); }   /* 平板上沒有鍵盤：不顯示 V 字 */
+
+/* 2026-12-16：熱點名稱靠近畫面邊緣時會被切掉（例如展望台右邊的「星光（打開會吸引迷路的小光）」）——把名稱往畫面裡推 */
+{ const fit=()=>{ try{ const W=innerWidth, H=innerHeight; document.querySelectorAll('#scene .lb').forEach(l=>{ l.style.translate=''; const r=l.getBoundingClientRect(); if(!r.width) return; let dx=0; if(r.right>W-8) dx=W-8-r.right; else if(r.left<8) dx=8-r.left; if(dx) l.style.translate=`${Math.round(dx)}px 0`; }); }catch(e){} };
+  const rd=render; render=function(){ const r=rd.apply(this,arguments); requestAnimationFrame(fit); return r; };
+  addEventListener('resize',()=>requestAnimationFrame(fit)); setInterval(fit,800); }
+
+
+/* 2026-12-16：平板尺寸逐一檢查的修正 */
+{ const st=document.createElement('style'); st.textContent=`
+/* 打開視窗時，左側的目標欄先藏起來（筆記本、樣本架會被它蓋住） */
+body:has(#layer .ov:not(.closing)) #trk, body:has(#layer .ov:not(.closing)) #trkTab{opacity:0!important;pointer-events:none!important}
+/* 「終點的光」不要壓在翻頁的箭頭上 */
+.end-light-wrap{bottom:auto!important;left:auto!important;transform:none!important;top:calc(env(safe-area-inset-top,0px) + 64px)!important;right:max(70px,env(safe-area-inset-right))!important;max-width:280px}
+/* 望遠鏡的圓：平板上上面被切掉、下面被對話框蓋住 */
+#layer .ov.scopeov .scope-wrap, body .ov.scopeov .scope-wrap{width:min(82vw,calc(100dvh - 260px))!important}
+`; document.head.appendChild(st); }
+
 </script>
