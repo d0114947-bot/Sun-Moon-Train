@@ -21080,4 +21080,12 @@ body:has(#layer .ov:not(.closing)) #trk, body:has(#layer .ov:not(.closing)) #trk
 #layer .ov.scopeov .scope-wrap, body .ov.scopeov .scope-wrap{width:min(82vw,calc(100dvh - 260px))!important}
 `; document.head.appendChild(st); }
 
+
+/* 2026-12-16：日月按鈕——日界是暖金色、月界是冷藍紫色，一眼就分得出來（列車、外景、沉睡之地都一樣） */
+{ const st=document.createElement('style'); st.textContent=`
+.a2-moon:not(.moon){background:radial-gradient(circle at 50% 40%,rgba(255,214,130,.55),rgba(150,84,20,.72) 72%)!important;border-color:rgba(255,214,140,.85)!important;box-shadow:0 0 14px rgba(255,190,90,.45),inset 0 0 8px rgba(255,236,190,.35)!important}
+.a2-moon.moon{background:radial-gradient(circle at 50% 40%,rgba(140,130,255,.5),rgba(22,20,70,.85) 72%)!important;border-color:rgba(200,190,255,.85)!important;box-shadow:0 0 14px rgba(150,140,255,.45),inset 0 0 8px rgba(220,215,255,.3)!important}
+.a2-moon{transition:opacity 1s,transform 1s,background .8s,border-color .8s,box-shadow .8s!important}
+`; document.head.appendChild(st); }
+
 </script>
