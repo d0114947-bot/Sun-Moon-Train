@@ -17406,7 +17406,7 @@ chapSteps=function(n){ const C=CHAP[n-1], S=state.chap||{said:{},arr:{},heart:{}
 /* 目標列要亮的熱點 */
 { const gh=goalHsIds; goalHsIds=function(){ const c=chapCur(); if(!c) return gh(); const st=chapGoalStep(c); if(!st) return gh(); const C=CHAP[c-1];
   switch(st.k){ case 'crystal': return ['mem-crystal']; case 'engr': return ['ot-floor','obs-front']; case 'rub': return ['mem-rubbing']; case 'const': return ['obs-const']; case 'care': return ['hab-veil','hab-p-sirenora']; case 'lamp': return ['hab-lamp3'];
-   case 'bye': return heartHeroes().filter(h=>aboard(h)&&!((state.chap.bye7||{})[h])).flatMap(h=>['hab-p-'+h,'rm-p-'+h]); case 'heart': return ['hab-p-'+C.hero]; }
+   case 'bye': return heartHeroes().filter(h=>aboard(h)&&!((state.chap.bye7||{})[h])).flatMap(h=>['hab-p-'+h,'rm-p-'+h]); case 'heart': return ['hab-p-'+C.hero,'rm-p-'+C.hero]; }
   return gh(); }; }
 /* 回憶水晶、刻紋拓本、休息處：記下做過了 */
 HSDEF.forEach(h=>{
@@ -20984,13 +20984,13 @@ const sqcWait=()=>{ try{ return sq('c')>=2&&!seedOpen('seed_ancient_c')&&!!(stat
 
 /* 2026-12-15：要到別站拓刻紋時，不要指這一站的展望台地板；先指導航裝置／出發 */
 { const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const G=goalNow(); const m=G&&/拓下(.+?)的刻紋/.exec(G.t); if(!m) return T;
-   const L=Object.keys(LOCATIONS).find(k=>LOCATIONS[k].name===m[1]); if(!L||state.currentLocation===L&&state.currentPhase!=='voyage') return T;
+   const L=Object.keys(LOCATIONS).find(k=>LOCATIONS[k].name===m[1])||(()=>{ try{ const c=chapOn()&&chapCur(); return c&&(chapGoalStep(c)||{}).loc; }catch(e){ return null; } })(); if(!L||state.currentLocation===L&&state.currentPhase!=='voyage') return T;
    if(state.currentPhase==='voyage') return []; const vis=h=>h&&(!h.show||h.show()), H=id=>HSDEF.find(h=>h.id===id);
    if(state.currentPhase==='outside') return T.filter(h=>h.scene===HS_SCENE());
    if(nextStop()!==L){ const n=H('obs-nav'); return vis(n)?[n]:[]; }
    const i=dutyNow(), d=H(i>=0?DUTY_STEPS[i][0]:'cab-disc'); return vis(d)?[d]:[]; }catch(e){} return T; }; }
-{ const gn=goalNow; goalNow=function(){ const G=gn.apply(this,arguments); try{ const m=G&&/拓下(.+?)的刻紋/.exec(G.t); if(!m) return G; const L=Object.keys(LOCATIONS).find(k=>LOCATIONS[k].name===m[1]);
-   if(L&&state.currentLocation!==L&&state.currentPhase==='docked'&&nextStop()!==L) return Object.assign({},G,{sub:`先到星月觀測車廂的導航裝置，把下一站設成${m[1]}`}); }catch(e){} return G; }; }
+{ const gn=goalNow; goalNow=function(){ const G=gn.apply(this,arguments); try{ const m=G&&/拓下(.+?)的刻紋/.exec(G.t); if(!m) return G; const L=Object.keys(LOCATIONS).find(k=>LOCATIONS[k].name===m[1])||(()=>{ try{ const c=chapOn()&&chapCur(); return c&&(chapGoalStep(c)||{}).loc; }catch(e){ return null; } })();
+   if(L&&state.currentLocation!==L&&state.currentPhase==='docked'&&nextStop()!==L) return Object.assign({},G,{sub:`先到星月觀測車廂的導航裝置，把下一站設成${LOCATIONS[L].name}`}); }catch(e){} return G; }; }
 
 
 /* 2026-12-15：第六章「等日月交疊的那一刻，切換一次日月」——告訴玩家哪一趟才會有日月交疊，停靠時指向導航裝置／出發 */
@@ -21033,5 +21033,36 @@ const endGoal=G=>G&&/前往寂滅虛空/.test(G.t)&&!state.ending;
    if(state.currentLocation==='silentVoid'&&state.currentPhase==='docked'){ const ex=HSDEF.filter(h=>h.act==='exit:'&&vis(h)); return ex.length?ex:T; }
    if(state.currentPhase==='voyage') return T.filter(h=>!['obs-nav','cab-disc'].includes(h.id));
    if(state.currentPhase==='docked'){ if(nextStop()!=='silentVoid'){ const n=H('obs-nav'); return vis(n)?[n]:T; } if(TAINT.val()<20||!T.length){ const i=dutyNow(), d=H(i>=0?DUTY_STEPS[i][0]:'cab-disc'); return vis(d)?[d]:T; } } }catch(e){} return T; }; }
+
+
+/* 2026-12-15：映心鏡掛在溫室時，溫室的航行事件光點會跟鏡子疊在一起（點到鏡子）——這時把光點挪到右上 */
+{ const h=HSDEF.find(x=>x.id==='hap-nature'); if(h){ const base=h.at; Object.defineProperty(h,'at',{configurable:true,get(){ return state.mirrorAt==='nature'?{x:84,y:24}:base; }}); } }
+
+
+/* 2026-12-15：第四章「讓一株晨光系的植物開花」——依現在的進度指：正在長的那一艙／有種子就指空的培育艙／沒種子就去晨曦森林採 */
+const dawnP=p=>{ try{ return traitOf(p)==='dawn'; }catch(e){ return false; } };
+const bloomGoal=G=>G&&/讓一株晨光系的植物開花/.test(G.t);
+const bloomState=()=>{ const pods=state.pods||[], POD=['a','b','c','d'];
+ const grow=pods.map((c,i)=>c&&c.p&&dawnP(c.p)?i:-1).filter(i=>i>=0), empty=pods.map((c,i)=>!c||!c.p?i:-1).filter(i=>i>=0), seeds=Object.keys(PLANTS).filter(p=>dawnP(p)&&seedN(p)>0);
+ return {grow:grow.map(i=>'nat-pod-'+POD[i]),empty:empty.map(i=>'nat-pod-'+POD[i]),seeds}; };
+{ const gn=goalNow; goalNow=function(){ const G=gn.apply(this,arguments); try{ if(!bloomGoal(G)) return G; const B=bloomState();
+   if(B.grow.length) return Object.assign({},G,{sub:'晨光系的植物正在長：記得去陪它、澆靈露；再一兩趟旅程就會開'});
+   if(B.seeds.length) return Object.assign({},G,{sub:`你有${B.seeds.map(p=>PLANTS[p].seed).join('、')}：到溫室，種進空的培育艙`});
+   return Object.assign({},G,{sub:state.currentLocation==='dawnForest'&&state.currentPhase!=='voyage'?'還沒有晨光系的種子：在晨曦森林下車，到發光的採集點找（晨鈴花種、金穗扇種……）':'還沒有晨光系的種子：停在晨曦森林的時候，下車到採集點找'}); }catch(e){} return G; }; }
+{ const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const G=goalNow(); if(!bloomGoal(G)) return T; const B=bloomState(), vis=h=>h&&(!h.show||h.show()), H=id=>HSDEF.find(h=>h.id===id);
+   const pick=ids=>ids.map(H).filter(vis);
+   if(B.grow.length) return pick(B.grow);
+   if(B.seeds.length&&B.empty.length) return pick(B.empty);
+   if(state.currentPhase==='outside') return HSDEF.filter(h=>/^out-f\d/.test(h.id)&&h.scene===HS_SCENE()&&vis(h));
+   if(state.currentPhase==='docked'&&state.currentLocation==='dawnForest') return HSDEF.filter(h=>h.act==='exit:'&&vis(h));
+   if(state.currentPhase==='docked'&&nextStop()!=='dawnForest'){ const n=H('obs-nav'); return vis(n)?[n]:T; } }catch(e){} return T; }; }
+
+
+/* 2026-12-15：「在星座盤上連起某某座」——那個星座不在現在的天空時，說清楚什麼時候才連得到，箭頭先指出發 */
+{ const cOf=G=>{ const m=G&&/連起「(.+?)」/.exec(G.t); return m&&CONSTS.find(c=>c.name===m[1]); };
+  const gn=goalNow; goalNow=function(){ const G=gn.apply(this,arguments); try{ const c=cOf(G); if(!c||constDone(c.id)||c.sky===skyHere()) return G;
+    return Object.assign({},G,{sub:c.sky==='moon'?`${c.name}在月界的天空：航行中，或停在月界的車站，才連得到`:`${c.name}在日界的天空：停在日界的車站，才連得到`}); }catch(e){} return G; };
+  const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const c=cOf(goalNow()); if(!c||constDone(c.id)||c.sky===skyHere()||state.currentPhase!=='docked') return T;
+    const vis=h=>h&&(!h.show||h.show()), H=id=>HSDEF.find(h=>h.id===id), i=dutyNow(), d=H(i>=0?DUTY_STEPS[i][0]:'cab-disc'); return vis(d)?[d]:T; }catch(e){} return T; }; }
 
 </script>
