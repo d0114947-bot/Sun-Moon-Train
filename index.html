@@ -17397,7 +17397,8 @@ chapSteps=function(n){ const C=CHAP[n-1], S=state.chap||{said:{},arr:{},heart:{}
   if(n===2) out.push({k:'const',t:'在星座盤上連起「星鯨座」',sub:'星月觀測車廂的星座盤；星鯨座在月界的天空',done:constDone('whale')});
   if(n===3){ out.push({k:'care',t:'把帷幔區調到海葵龍覺得舒服',sub:'棲息車廂・帷幔區',done:careOk('sirenora')}); out.push({k:'lamp',t:'為牠點亮休息處上方那一盞燈',sub:'棲息車廂・休息處上方',done:!!S.lamp3}); }
   if(n===4) out.push({k:'bloom',t:'讓一株晨光系的植物開花（晨鈴花、金穗扇都可以）',sub:'溫室的培育艙；種下之後，要等一兩趟旅程才會開。種子在晨曦森林的採集點找得到',done:dawnBloom()});
-  if(n===6){ out.push({k:'engr',loc:'timeriftSea',t:'在火車尾展望台，拓下時隙之海的刻紋',sub:here==='timeriftSea'?'展望台地板上的刻紋':'停在時隙之海的時候，到展望台的地板',done:ENGR_OK('timeriftSea')}); out.push({k:'rub',t:'到刻紋拓本，把兩半的刻紋放在一起',sub:'記憶典藏車廂・刻紋拓本',done:!!S.rub6}); }
+  if(n===6){ out.push({k:'engr',loc:'timeriftSea',t:'在火車尾展望台，拓下時隙之海的刻紋',sub:here==='timeriftSea'?'展望台地板上的刻紋':'停在時隙之海的時候，到展望台的地板',done:ENGR_OK('timeriftSea')}); if(!ENGR_OK('dawnForest')) out.push({k:'engr',loc:'dawnForest',t:'在火車尾展望台，拓下晨曦森林的刻紋（老樹那一半）',sub:here==='dawnForest'?'展望台地板上的刻紋':'停在晨曦森林的時候，到展望台的地板',done:false});
+  out.push({k:'rub',t:'到刻紋拓本，把兩半的刻紋放在一起',sub:'記憶典藏車廂・刻紋拓本',done:!!S.rub6}); }
  }
  if(C.seed){ const k=C.seed, st=Math.min(Math.max(sq(k),1),2), cw=k==='c'&&state.seedQ&&state.seedQ.cOn; out.push({k:'seed',t:cw?'等日月交疊的那一刻，切換一次日月':SEEDQ[k].goal[st],sub:cw?'航行中會出現日月交疊；按右上角的日月（V）':SEEDQ[k].sub[st],done:seedOpen(SEEDQ[k].id)}); }
  out.push({k:'heart',t:`收下${P.name}的心意`,sub:'完成牠拜託的事',done:!!(S.heart||{})[n]});
@@ -20236,7 +20237,7 @@ const VROUTE={fast:{n:'快的航道',d:'早一點到。看不到星象，穿越�
   const go=k=>{ state.routePref=k; state.routeLane=k; save(); pass=true; try{ sd2.apply(self,args); }finally{ pass=false; }
    const v=state.voyage; if(v){ v.route=k; if(k==='fast'){ v.sky=null; trainTAdd(2); logJ('走了快的航道：早一點到，界染多了一些。'); if(v.ch&&v.ch.k==='sky'&&!v.ch.done){ delete v.ch; state.vchLast='sky'; try{ vchNew(v); trkRender(true); }catch(e){} } } else logJ('走了穩的航道。'); state.routeLane=null; save(); render(); } };
   if(window.__autoDep){ return go(state.routePref||'calm'); }
-  const ov=panel(`<div class="eyebrow">出發</div><h2>走哪一條航道？</h2><div class="rt-opts">${Object.entries(VROUTE).map(([k,R])=>`<button class="rt-o ${state.routePref===k?'last':''}" data-rt="${k}"><b>${R.n}</b><small>${R.d}</small>${state.routePref===k?'<i>上次走的</i>':''}</button>`).join('')}</div>`,'small routeov');
+  const ov=panel(`<div class="eyebrow">出發</div><h2>走哪一條航道？</h2><div class="rt-opts">${Object.entries(VROUTE).map(([k,R])=>`<button class="rt-o ${state.routePref===k?'last':''}" data-rt="${k}"><b>${R.n}</b><small>${R.d}</small>${(()=>{ try{ const f=state.voyage&&state.voyage.sky||skyForecast(nextStop()); if(!f||!SKY[f.type]) return ''; return k==='calm'?`<small class="rt-sky">✦ 這一趟會看到：${SKY[f.type].name}</small>`:`<small class="rt-sky off">✦ 會錯過：${SKY[f.type].name}</small>`; }catch(e){ return ''; } })()}${state.routePref===k?'<i>上次走的</i>':''}</button>`).join('')}</div><style>.rt-sky{color:#ffd98a!important}.rt-sky.off{color:#b9a6c8!important;opacity:.85}</style>`,'small routeov');
   ov.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{ closeOv(ov); setTimeout(()=>go(b.dataset.rt),250); }); }; }
 { const ad=autoDepart; autoDepart=function(){ window.__autoDep=1; try{ return ad.apply(this,arguments); }finally{ window.__autoDep=0; } }; }
 { const rh5=renderHUD; renderHUD=function(){ const r=rh5.apply(this,arguments); try{ const v=state.voyage; if(state.currentPhase==='voyage'&&v&&v.route){ const m=document.querySelector('#hud .loc .meta'); if(m&&!m.querySelector('.rttag')) m.insertAdjacentHTML('beforeend',`<span class="rttag">・${VROUTE[v.route].n}</span>`); } }catch(e){} return r; }; }
@@ -20979,5 +20980,58 @@ const sqcWait=()=>{ try{ return sq('c')>=2&&!seedOpen('seed_ancient_c')&&!!(stat
 { const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const n=chapMeetHere(); if(!n) return T; const vis=h=>h&&(!h.show||h.show());
    if(state.currentPhase==='outside'){ const h=HSDEF.find(x=>x.id===`out-hero${n}-${CHAP_MEET[n].sx}`); if(vis(h)&&h.scene===HS_SCENE()) return [h]; }
    else if(state.currentPhase==='docked'&&!T.length){ const ex=HSDEF.filter(h=>h.act==='exit:'&&vis(h)); if(ex.length) return ex; } }catch(e){} return T; }; }
+
+
+/* 2026-12-15：要到別站拓刻紋時，不要指這一站的展望台地板；先指導航裝置／出發 */
+{ const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const G=goalNow(); const m=G&&/拓下(.+?)的刻紋/.exec(G.t); if(!m) return T;
+   const L=Object.keys(LOCATIONS).find(k=>LOCATIONS[k].name===m[1]); if(!L||state.currentLocation===L&&state.currentPhase!=='voyage') return T;
+   if(state.currentPhase==='voyage') return []; const vis=h=>h&&(!h.show||h.show()), H=id=>HSDEF.find(h=>h.id===id);
+   if(state.currentPhase==='outside') return T.filter(h=>h.scene===HS_SCENE());
+   if(nextStop()!==L){ const n=H('obs-nav'); return vis(n)?[n]:[]; }
+   const i=dutyNow(), d=H(i>=0?DUTY_STEPS[i][0]:'cab-disc'); return vis(d)?[d]:[]; }catch(e){} return T; }; }
+{ const gn=goalNow; goalNow=function(){ const G=gn.apply(this,arguments); try{ const m=G&&/拓下(.+?)的刻紋/.exec(G.t); if(!m) return G; const L=Object.keys(LOCATIONS).find(k=>LOCATIONS[k].name===m[1]);
+   if(L&&state.currentLocation!==L&&state.currentPhase==='docked'&&nextStop()!==L) return Object.assign({},G,{sub:`先到星月觀測車廂的導航裝置，把下一站設成${m[1]}`}); }catch(e){} return G; }; }
+
+
+/* 2026-12-15：第六章「等日月交疊的那一刻，切換一次日月」——告訴玩家哪一趟才會有日月交疊，停靠時指向導航裝置／出發 */
+const eclStops=()=>Object.keys(LOCATIONS).filter(k=>{ try{ return k!==state.currentLocation&&LOCATIONS[k].ready!==false&&(typeof routeOk!=='function'||routeOk(k))&&(skyForecast(k)||{}).type==='eclipse'; }catch(e){ return false; } });
+const eclGoal=G=>G&&G.t==='等日月交疊的那一刻，切換一次日月';
+{ const gn=goalNow; goalNow=function(){ const G=gn.apply(this,arguments); try{ if(!eclGoal(G)) return G; const pre=(G.sub||'').split('・')[0]; const P=pre&&pre!==G.sub?pre+'・':'';
+   if(state.currentPhase==='voyage'){ const k=state.voyage&&state.voyage.sky;
+    if(k&&k.type==='eclipse'&&!k.ended) return Object.assign({},G,{sub:P+(k.started?'日月交疊了！現在按右上角的日月（V）':'這一趟會出現日月交疊：出現的時候，按右上角的日月（V）')});
+    return Object.assign({},G,{sub:P+'這一趟不會有日月交疊：到站之後，選開往日界車站、走穩的航道'}); }
+   if(state.currentPhase==='docked'){ const E=eclStops();
+    if(!E.length) return Object.assign({},G,{sub:P+'這一趟不管去哪裡都不會有日月交疊：先出發一趟，下一趟往日界車站就會有'});
+    if(E.includes(nextStop())) return Object.assign({},G,{sub:P+`這一趟往${LOCATIONS[nextStop()].name}會出現日月交疊：出發時走穩的航道`});
+    return Object.assign({},G,{sub:P+`到星月觀測車廂的導航裝置，把下一站設成${E.map(k=>LOCATIONS[k].name).join('或')}（星象預報會寫「日月交疊」）`}); } }catch(e){} return G; }; }
+{ const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const G=goalNow(); if(!eclGoal(G)||T.length) return T; if(state.currentPhase!=='docked') return T;
+   const vis=h=>h&&(!h.show||h.show()), H=id=>HSDEF.find(h=>h.id===id), E=eclStops();
+   if(E.length&&!E.includes(nextStop())){ const n=H('obs-nav'); return vis(n)?[n]:[]; }
+   const i=dutyNow(), d=H(i>=0?DUTY_STEPS[i][0]:'cab-disc'); return vis(d)?[d]:[]; }catch(e){} return T; }; }
+
+
+/* 2026-12-15：日月交疊出現的那段時間，「到展望台看星象」的目標會蓋掉「現在切換日月」——種子丙在等的時候，切換優先 */
+{ const gn=goalNow; goalNow=function(){ const G=gn.apply(this,arguments); try{ const k=skyNow(); if(k&&k.type==='eclipse'&&state.seedQ&&state.seedQ.cOn&&!seedOpen('seed_ancient_c'))
+   return {t:'等日月交疊的那一刻，切換一次日月',sub:'日月交疊了！現在按右上角的日月（V）'}; }catch(e){} return G; }; }
+{ const gt=goalTargets; goalTargets=function(){ try{ const k=skyNow(); if(k&&k.type==='eclipse'&&state.seedQ&&state.seedQ.cOn&&!seedOpen('seed_ancient_c')) return []; }catch(e){} return gt.apply(this,arguments); }; }
+
+
+/* 2026-12-15：乘客站在一起時立繪會疊住——有話要說（發光）或是目前目標的那一位放到最前面，點得到 */
+{ const st=document.createElement('style'); st.textContent=`#scene .mote.sprite.st-important,#scene .mote.sprite.stepcur,#scene .mote.sprite.goal-front{z-index:60!important}`; document.head.appendChild(st); }
+{ const hr=hsRefresh; hsRefresh=function(){ const r=hr.apply(this,arguments); try{ const ids=new Set((goalTargets()||[]).map(h=>h.id)); document.querySelectorAll('#scene .mote.sprite[data-hs]').forEach(e=>e.classList.toggle('goal-front',ids.has(e.dataset.hs))); }catch(e){} return r; }; }
+
+
+/* 2026-12-15：終章「前往寂滅虛空」——航行中不要指導航裝置（改不了）；停靠時先設下一站，再出發 */
+const endGoal=G=>G&&/前往寂滅虛空/.test(G.t)&&!state.ending;
+{ const gn=goalNow; goalNow=function(){ const G=gn.apply(this,arguments); try{ if(!endGoal(G)) return G; const pre=(G.sub||'').split('・'), P=pre.length>1?pre[0]+'・':'', t=TAINT.val(), tw=t>=20?`（現在界染度 ${t}：降到 20 以下再走，結局會不一樣）`:'';
+   if(state.currentLocation==='silentVoid'&&state.currentPhase!=='voyage') return Object.assign({},G,{sub:P+(state.currentPhase==='outside'?'穿過遠處那道孤零零的門':'下車，去找遠處那道孤零零的門')});
+   if(state.currentPhase==='voyage'&&!(state.voyage&&state.voyage.to==='silentVoid')) return Object.assign({},G,{sub:P+'這一趟到站之後，到星月觀測車廂的導航裝置，把下一站設成寂滅虛空'+tw});
+   if(state.currentPhase==='docked'&&nextStop()!=='silentVoid') return Object.assign({},G,{sub:P+'到星月觀測車廂的導航裝置，把下一站設成寂滅虛空'+tw});
+   if(state.currentPhase==='docked') return Object.assign({},G,{sub:P+(tw?'出發前，'+tw.slice(1,-1):'下一站已經是寂滅虛空：完成出發前的值勤就出發')}); }catch(e){} return G; }; }
+{ const gt=goalTargets; goalTargets=function(){ const T=gt.apply(this,arguments); try{ const G=goalNow(); if(!endGoal(G)) return T; const vis=h=>h&&(!h.show||h.show()), H=id=>HSDEF.find(h=>h.id===id);
+   if(state.currentLocation==='silentVoid'&&state.currentPhase==='outside'){ const d=H('out-door-sv'); return vis(d)?[d]:[]; }
+   if(state.currentLocation==='silentVoid'&&state.currentPhase==='docked'){ const ex=HSDEF.filter(h=>h.act==='exit:'&&vis(h)); return ex.length?ex:T; }
+   if(state.currentPhase==='voyage') return T.filter(h=>!['obs-nav','cab-disc'].includes(h.id));
+   if(state.currentPhase==='docked'){ if(nextStop()!=='silentVoid'){ const n=H('obs-nav'); return vis(n)?[n]:T; } if(TAINT.val()<20||!T.length){ const i=dutyNow(), d=H(i>=0?DUTY_STEPS[i][0]:'cab-disc'); return vis(d)?[d]:T; } } }catch(e){} return T; }; }
 
 </script>
