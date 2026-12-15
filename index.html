@@ -20918,7 +20918,8 @@ const goLocOf=t=>{ try{ const m=/^前往([^，,、。]+)/.exec(t||''); if(!m) re
 
 /* ・目標「前往某地」，可是那裡的座標還沒解讀（導航裝置上只是一團「訊號微弱」）：目標欄寫出還缺什麼；缺星座就指星座盤 */
 const goLocMiss=L=>{ try{ if(!L||revealed(L)||!UNLOCK[L]) return null; const m=UNLOCK[L].filter(([,f])=>!f()).map(([t])=>{ const c=CONSTS.find(c=>t.includes(c.name)); if(c&&c.sky==='moon'&&skyHere()!=='moon') return t+'（它在月界的天空：航行中，或停在月界的地方才看得到）';
-   const n=/讀取 (\d+) 則守護者線索/.exec(t); if(n) return t+`（現在 ${state.clues.length} 則）`; return t; }); return m.length?m:null; }catch(e){ return null; } };
+   const n=/讀取 (\d+) 則守護者線索/.exec(t); if(n) return t+`（現在 ${state.clues.length} 則）`;
+   if(/種星象/.test(t)){ const miss=Object.keys(SKY).filter(k=>!(state.skySeen||[]).includes(k)).map(k=>SKY[k].name); return t+`（還沒看過：${miss.join('、')}。星象只在航行中出現，出發後留意廣播，到展望台就看得到）`; } return t; }); return m.length?m:null; }catch(e){ return null; } };
 { const g0=goalNow; goalNow=function(){ const G=g0.apply(this,arguments); try{ const L=G&&goLocOf(G.t), m=goLocMiss(L); if(m) return Object.assign({},G,{sub:`還找不到去${LOCATIONS[L].name}的座標：還要${m.join('、')}`}); }catch(e){} return G; }; }
 { const gt=goalTargets; goalTargets=function(){ try{ const G=goalNow(), L=G&&goLocOf(G.t), m=goLocMiss(L); if(m){ if(m.some(t=>/星座/.test(t)&&!/看得到）/.test(t))){ const h=HSDEF.find(x=>x.id==='obs-const'); if(h) return [h]; }
    if(state.currentPhase==='docked'&&m.every(t=>/看得到）/.test(t))){ const i=dutyNow(), h=HSDEF.find(x=>x.id===(i>=0?DUTY_STEPS[i][0]:'cab-disc')); if(h&&(!h.show||h.show())) return [h]; } return []; } }catch(e){} return gt.apply(this,arguments); }; }
