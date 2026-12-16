@@ -19694,7 +19694,7 @@ function skitBubble(els,txt,narr){ const b=document.createElement('div'); b.clas
 function skitRun(P){ const {a,b,S}=P, id=++SKIT.id, car=HS_SCENE(), nmA=PASSENGERS[a].name, nmB=PASSENGERS[b].name; SKIT.on=true; SKIT.last=Date.now(); let i=0, cur=null;
  const stop=()=>{ if(cur){ const c=cur; c.classList.remove('on'); setTimeout(()=>c.remove(),400); cur=null; } SKIT.on=false; };
  const fill=t=>t.replace(/\{A\}/g,nmA).replace(/\{B\}/g,nmB).replace(/\{D\}/g,P.ctx.deco||'');
- const step=()=>{ if(SKIT.id!==id) return; if(cur){ const c=cur; c.classList.remove('on'); setTimeout(()=>c.remove(),400); cur=null; }
+ const step=()=>{ if(SKIT.id!==id){ if(cur){ const c=cur; c.classList.remove('on'); setTimeout(()=>c.remove(),400); cur=null; } return; } if(cur){ const c=cur; c.classList.remove('on'); setTimeout(()=>c.remove(),400); cur=null; }
   if(i>=S.L.length||HS_SCENE()!==car||document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing)')) return finish(i>=S.L.length);
   const [w,t0]=S.L[i++], t=fill(t0), ea=skitEl(a), eb=skitEl(b); if(!ea||!eb) return finish(false);
   cur=skitBubble(w==='n'?[ea,eb]:[w==='a'?ea:eb],t,w==='n'); try{ BL.push(w==='n'?'':w==='a'?a:b,t); }catch(e){}
@@ -21093,5 +21093,198 @@ body:has(#layer .ov:not(.closing)) #trk, body:has(#layer .ov:not(.closing)) #trk
 .a2-moon.moon{background:radial-gradient(circle at 50% 40%,rgba(140,130,255,.5),rgba(22,20,70,.85) 72%)!important;border-color:rgba(200,190,255,.85)!important;box-shadow:0 0 14px rgba(150,140,255,.45),inset 0 0 8px rgba(220,215,255,.3)!important}
 .a2-moon{transition:opacity 1s,transform 1s,background .8s,border-color .8s,box-shadow .8s!important}
 `; document.head.appendChild(st); }
+
+
+/* ================================================================
+   2026-12-16：乘客的個性——每一位都有自己的脾氣，有好的一面，也有難相處的一面
+   tag：乘客名冊上看到的個性；hard：難相處（有時候會不想理你）
+   say：平常的碎念（好的一面）；sour：心情不好時（壞的一面）；nag：嫌同車廂的誰（{X} 會換成名字）
+   no：不想理你的時候說的話
+   只是加在原本的故事上面：不會擋住主線、請求、道別，也不會影響信任
+   ================================================================ */
+const PERSONA={
+ sola:{tag:'樂天・愛開玩笑／嚴肅的事會打哈哈躲開',
+  say:['我想到一個新笑話！……等一下，我忘了結尾。','漂流守則第一條：不要往回看。第二條：……我忘了，因為我沒有往回看。','你今天看起來很需要一個笑話。'],
+  sour:['……嗯？島？不要問島的事啦。我們來講笑話好不好。','（牠一直在笑。可是笑聲比平常小。）'],
+  nag:['{X}都不笑。我講了三個笑話，牠一個都沒笑。']},
+ felinia:{tag:'機警・好奇／容易受驚，受驚了會遷怒',
+  say:['（牠的耳翼轉了半圈，又轉回來。）……剛剛那是什麼聲音？','高的地方比較安心。你也可以上來，如果你爬得上來。'],
+  sour:['不要突然走過來！……我、我沒有被嚇到。是你走路太大聲。','（牠把羽翼張開，又收回去。好像在生誰的氣。）'],
+  nag:['{X}一直動來動去。我的耳朵都休息不了。']},
+ leviathaurora:{tag:'寡言・包容／看不起吵鬧的傢伙',hard:1,
+  say:['……水很靜。這樣就好。','（牠往水底沉了一點。光從水面上方，慢慢暗下去。）'],
+  sour:['……太吵了。','（牠沒有回答，只是沉到了更深的地方。）'],
+  nag:['……{X}。太吵。'],
+  no:['……現在，不想說話。','（水面一圈一圈暗下去。牠沉到了你看不見的地方。）']},
+ cinder:{tag:'精明・懂交易／斤斤計較，什麼都要記帳',
+  say:['在沙漠，水比光還貴。你們車上的水，到底怎麼算價錢？','我幫你看過了，你上一站採的東西，賣給商隊可以換三袋水。'],
+  sour:['你上次說要帶東西給我，還沒帶。我記著。','（牠在帆上用爪子劃了一道刻痕。好像是在記帳。）'],
+  nag:['{X}用了我的位子，沒有付錢。','{X}喝的水比我多。這不公平。']},
+ aelis:{tag:'耳朵很好・愛聊天／愛偷聽，還會到處傳話',
+  say:['我跟你說喔，我剛剛聽到駕駛室那邊……算了，你自己去聽。','車廂另一頭有人在嘆氣。不是我。','你的心跳今天比較快。發生什麼事了？'],
+  sour:['……我又不是故意聽到的。是耳朵自己聽到的。','大家說悄悄話的時候，都要我走開。哼。'],
+  nag:['{X}昨天晚上說了你的事喔。……我才不告訴你說了什麼。']},
+ pyro:{tag:'脾氣暴躁・地盤意識強／嘴巴很兇，其實很怕冷清',hard:1,
+  say:['……今天的晶石平台，溫度剛好。','（熔岩的光一明一暗。牠的呼吸，比平常慢。）……不要誤會。我只是在休息。'],
+  sour:['退後。今天不想看到任何人。','（平台的溫度升高了。牠背對著所有人，一動也不動。）'],
+  nag:['{X}，離我的平台遠一點。','誰讓{X}靠過來的？'],
+  no:['……退後。','（牠噴出一口熱氣。這是在叫你走開。）','我說了，今天不想說話。']},
+ vandora:{tag:'狡猾・愛惡作劇／會偷偷藏別人的東西',
+  say:['……猜猜看，我現在在哪裡？','你剛剛走過去的時候，我就在你旁邊喔。你沒發現。'],
+  sour:['那顆亮亮的石頭？……我不知道在哪裡。真的。','（苔葉間有東西窸窸窣窣地動了一下。你的口袋好像輕了一點。）'],
+  nag:['{X}太好騙了。我把牠的東西藏起來，牠找了一整個早上。']},
+ frost:{tag:'守規矩・重先來後到／愛管人、愛教訓',
+  say:['車上要有車上的規矩。先來的人，先選位子。','我在冰原上，是最先到的那一個。所以大家都聽我的。'],
+  sour:['又有人沒有把水盆擺回原位。……是誰？','（牠用前爪把歪掉的苔蘚撥正。臉很臭。）'],
+  nag:['{X}不排隊。','{X}比我晚上車，卻佔了最好的位子。']},
+ sirenora:{tag:'溫柔・怕生／太依賴人，看不到你就不安',
+  say:['……你回來了。','（觸鬚輕輕勾了一下你的衣角，又鬆開。）','車上的燈，今天也很亮。'],
+  sour:['你去好久……我以為你不回來了。','（光暈縮成了一小團，躲在角落裡。）'],
+  nag:['{X}好大聲……我不敢出來。']},
+ titan:{tag:'慢吞吞・溫和／很健忘，答應的事常常忘記',
+  say:['……嗯。','……（牠的肩膀上，又多了一棵小小的蕨。）','……剛剛……想說什麼……忘了。'],
+  sour:['……我……答應過你什麼嗎？……對不起。忘了。'],
+  nag:['……{X}……走路……好快。']},
+ lynx:{tag:'孤僻・獨來獨往／嘴巴很毒，不留情面',hard:1,
+  say:['……外面有雪的味道嗎？……沒有。算了。','冷一點比較好。熱的地方，大家都太愛說話。'],
+  sour:['你又來了。你很閒嗎？','走開。你擋到我的光了。'],
+  nag:['{X}的毛真難看。','{X}一直講話。牠不知道沒有人在聽嗎？'],
+  no:['……我不想說話。你聽不懂嗎？','（牠的冰晶全部豎了起來。這是叫你別靠近。）']},
+ strider:{tag:'謹慎・有經驗／愛潑冷水，總往壞處想',
+  say:['風在轉向。……你最好先準備好。','我不是愛擔心。我只是比較早知道會出事。'],
+  sour:['這一站不太對勁。我說了你也不會聽。','……又要出發了？前面的風，我不喜歡。'],
+  nag:['{X}太樂觀了。這樣遲早出事。']},
+ windkoi:{tag:'自由・優雅／很自戀，愛炫耀',
+  say:['你看到剛剛那一圈了嗎？那是我轉得最漂亮的一次。','沒有比我更會乘風的魚了。……我是說，整個天空。'],
+  sour:['車廂太矮了。我的鰭都張不開。','你都沒有在看我。'],
+  nag:['{X}飛得好笨拙。我看了都替牠難為情。']},
+ mnemo:{tag:'冷靜・看得很清楚／說話太直，常常傷到人',
+  say:['……你剛剛在想一件很久以前的事。我看得到。','記憶不會說謊。會說謊的，是記得的人。'],
+  sour:['你忘了。……你答應過的事，你自己忘了。','你的記憶裡，有一段你不想看的。我看到了。'],
+  nag:['{X}說牠不害怕。牠的記憶裡，全部都是害怕。']},
+ cabbfrog:{tag:'膽小・自卑／愛碎碎念，什麼都抱怨',
+  say:['……呱。今天沒有人想摘我。很好。','（葉子打開了一點點，又合起來。）'],
+  sour:['溫室太亮了。水太冷了。床太硬了。……呱。','大家都說我像菜。我才不像。……很像而已。'],
+  nag:['{X}剛剛看我的眼神，好像在看沙拉。']},
+ skywhale:{tag:'溫柔・慢慢的／不知道自己有多大，常撞到東西',
+  say:['……今天，唱一首，好嗎？','（低低的歌聲從頭頂傳來。車廂的地板，跟著輕輕地震。）'],
+  sour:['……對不起。剛剛，好像，撞到了，什麼。','車，好小。我，好擠。'],
+  nag:['……{X}，說我，唱歌，太大聲。']},
+ treeling:{tag:'慈祥・見多識廣／愛說教，倚老賣老',
+  say:['呵呵。坐吧，孩子。','樹不急。你也不要急。'],
+  sour:['你們年輕的，就是太急。我活了幾百年，從來沒有趕過路。','我說過了，培育艙要多陪。你是不是又忘了？'],
+  nag:['{X}啊，還太年輕。等牠活到我這個年紀就懂了。']},
+ sandwyrm:{tag:'溫和・體貼／太愛道歉，讓人跟著累',
+  say:['……沙子，很溫暖。謝謝你。','（大口慢慢合起來。牠把頭低低地靠在沙堆上。）'],
+  sour:['對不起，我擋到路了嗎？對不起。我馬上移開。對不起。','（牠把身體縮得很小。好像覺得自己太佔位子了。）'],
+  nag:['{X}好像不喜歡我。……一定是我的嘴太大了。對不起。']},
+ moonwyrm:{tag:'古老・高貴／很驕傲，看不起年輕的生命',hard:1,
+  say:['……晨曦的味道。還留著一點。','坐吧，值勤的孩子。'],
+  sour:['你們這一代，什麼都不記得了。','（牠看了你一眼，又閉上眼睛。好像覺得不值得多說。）'],
+  nag:['{X}？……一個連大熄滅都沒見過的小東西。'],
+  no:['……我累了。改天吧，孩子。','（月珀色的眼睛睜開一條縫，又閉上了。）']},
+ skyfox:{tag:'活潑・好奇心爆表／沒耐心、愛插嘴、很吵',
+  say:['嘿！你要去哪裡？我也要去！','我剛剛又在車頂繞了三圈！這次你有看到吧？'],
+  sour:['好無聊——好無聊——好無聊——！','為什麼還沒到？還要多久？還要多久？'],
+  nag:['{X}好慢喔！我都等到睡著又醒來了！']},
+ grinfox:{tag:'膽小・想被喜歡／為了不被討厭，會說小謊',
+  say:['……嘻。你、你今天也來了。','我一直跟著你。……不是壞的那種跟。'],
+  sour:['我、我沒有打破那個杯子。……好啦，是我。對不起。','（牠的臉在笑，可是尾巴整條垂下來了。）'],
+  nag:['{X}說我的笑很可怕……我也不想這樣啊。']},
+ dawnsail:{tag:'有使命感・可靠／很固執，愛命令別人',
+  say:['我的祖先替這輛車找路。現在，換我。','前面的界壁很薄。交給我。'],
+  sour:['航道不是這樣選的。你應該聽我的。','（牠的鰭帆張得高高的。好像在等你承認你錯了。）'],
+  nag:['{X}根本不懂航道，還一直出意見。']},
+ scythe:{tag:'沉靜・看透時間／神神秘秘，說的話很難懂',
+  say:['（左邊的鳥）你剛剛來過。（中間的鳥）你現在在這裡。（右邊的鳥）你等一下會走。','時間在這裡，走得很慢。……是我讓它慢的。'],
+  sour:['（三隻鳥同時轉過頭去，不看你。）','（右邊的鳥）……你以後就會懂。現在說了，也沒有用。'],
+  nag:['（中間的鳥）{X}的時間，打結了。……我不想幫牠解開。']},
+ porcel:{tag:'認真・一絲不苟／很挑剔，受不了一點亂',
+  say:['……兩千零四十一。抱歉，我在數地板的格子。','這節車廂的長度，剛好是我的一百一十七步。很漂亮的數字。'],
+  sour:['誰把盆子移了半步？我算了三次，都不對。','亂。太亂了。我不能在這麼亂的地方走路。'],
+  nag:['{X}走路都不數步數。……我看了很難受。']},
+ tidemane:{tag:'浪漫・愛唱歌／很情緒化，一下開心一下難過',
+  say:['（霧裡傳來很輕的歌聲。）……啊。被聽見了。','今天的霧，很像浪剛碎掉的那一刻。'],
+  sour:['……今天不想唱。今天什麼都不想。','（霧變得好濃。裡面傳來很小聲的啜泣。）'],
+  nag:['{X}打斷了我的歌。……那首歌，再也接不回去了。']},
+ pulsewyrm:{tag:'奇特・感受很多層空間／心不在焉，常答非所問',
+  say:['你好。你好。你好。……抱歉，我又聽到了三個你。','隔壁的空間裡，你剛剛也在說同一句話。'],
+  sour:['……你說什麼？我在聽另一層的你說話。','（觸鬚在空氣裡亂擺。好像抓不到這一層。）'],
+  nag:['{X}只有一層。好單薄。']},
+ rivertrunk:{tag:'憨厚・好脾氣／很貪吃，會偷喝別人的水',
+  say:['……噗。這裡的水，我現在習慣了。','（長鼻子伸進了水盆。又伸進了隔壁的水盆。）'],
+  sour:['我沒有喝那盆水。……好啦，喝了一點點。','……肚子餓。（長鼻子垂得低低的。）'],
+  nag:['{X}的水盆，水比較甜。……我才沒有偷喝。']},
+ bloomeel:{tag:'嘴硬・彆扭／明明在意，偏偏不說',hard:1,
+  say:['……看什麼看。','我才沒有在等你。是你自己剛好走過來。'],
+  sour:['走開啦。……沒有叫你真的走。','（花瓣收得緊緊的。好像在生悶氣。）'],
+  nag:['{X}很煩。……我才沒有在看牠。'],
+  no:['哼。今天不想跟你說話。','……走開啦。（花轉了過去，可是沒有游走。）']},
+ voidroot:{tag:'依戀・溫柔／佔有慾很強，抓住了就不放',
+  say:['……你的形狀，今天也很暖。','（一根細根輕輕碰了碰你的手，又碰了一下。）'],
+  sour:['……不要走。走了，形狀就會不見。','（細根纏住了你的手腕，很久都不鬆開。）'],
+  nag:['{X}，一直靠近你。……我不喜歡。']},
+ husk:{tag:'盡責・守夜／疑心很重，一直盯著別人',
+  say:['……我在看。你睡吧。','夜裡，車廂很安靜。我喜歡這樣的夜。'],
+  sour:['剛剛有人動了典藏櫃。……我看到了。','（殼上的兩隻眼睛，一直盯著車廂的門。）'],
+  nag:['{X}半夜偷偷走來走去。我都看到了。']},
+ jadewing:{tag:'熱情・倒著活的老小孩／很囉嗦，愛講古',
+  say:['哈啾！你好你好！我跟你說，我還很老的時候啊……','我跟你說喔，我年輕的時候，就是我小的時候，也就是我現在……'],
+  sour:['你都沒有在聽！我講到最精彩的地方了！','（牠在你頭頂飛來飛去，一直說，一直說。）'],
+  nag:['{X}一聽到我開口就走掉了！']},
+ witherwalk:{tag:'安靜・珍惜活的東西／很悲觀，總覺得會失去',
+  say:['……這裡的土，是活的。','（牠的腳趾輕輕伸進苔蘚裡，好像在聽什麼。）'],
+  sour:['……反正，最後都會枯掉的。','好的東西，都留不久。……我知道的。'],
+  nag:['{X}笑得那麼開心。……等失去的時候，就笑不出來了。']},
+ silvereye:{tag:'冷靜・只看不說／冷冰冰，像在打量你',hard:1,
+  say:['……你看。','（銀色的眼睛裡，映出你剛剛走進來的樣子。）'],
+  sour:['……（牠只是看著你。一句話也不說。）','你走路的姿勢，跟昨天不一樣。……你在煩惱什麼？'],
+  nag:['……{X}，我看過了。沒什麼特別的。'],
+  no:['……（牠沒有理你。只是一直看著牆上的某個地方。）','……現在，在看別的東西。']},
+ dawnfox:{tag:'',say:[]}
+};
+delete PERSONA.dawnfox;
+const persona=id=>PERSONA[id]||null;
+/* 心情：同車廂有合不來的乘客、界染高、很久沒陪牠，就比較容易說出難聽的話 */
+function personaMood(id){ try{ const s=state.passengers[id]||{}; let bad=.25; if(TAINT.val()>=40) bad+=.2; if((s.trust||0)<=1) bad+=.15; return Math.random()<Math.min(.7,bad)?'sour':'say'; }catch(e){ return 'say'; } }
+const PSN={last:0,idle:Date.now(),nope:{}};
+['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,()=>{ PSN.idle=Date.now(); },{passive:true,capture:true}));
+function psnEl(id){ return document.querySelector(`#scene [data-hs="hab-p-${id}"],#scene [data-hs="rm-p-${id}"]`); }
+function psnHere(){ return Object.keys(PERSONA).filter(id=>{ try{ return aboard(id)&&psnEl(id); }catch(e){ return false; } }); }
+/* 1) 停下來不動的時候，乘客會自己碎念兩句（冒在頭上，不進訊息欄） */
+setInterval(()=>{ try{
+ PSN.why='run'; if(!RUNNING||!state||state.currentPhase==='outside'||document.hidden) return (PSN.why='a');
+ if(document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing),.hdw')) return (PSN.why='b');
+ if(typeof SKIT!=='undefined'&&SKIT.on) return (PSN.why='c'); if(state.crisis) return (PSN.why='d');
+ const now=Date.now(); if(now-PSN.last<70000||now-PSN.idle<9000) return (PSN.why='e');
+ const ids=psnHere(); if(!ids.length) return (PSN.why='f');
+ const id=ids[Math.floor(Math.random()*ids.length)], P=PERSONA[id], el=psnEl(id); if(!el) return;
+ let txt; const others=ids.filter(x=>x!==id);
+ if(P.nag&&P.nag.length&&others.length&&Math.random()<.3){ const o=others[Math.floor(Math.random()*others.length)]; txt=P.nag[Math.floor(Math.random()*P.nag.length)].replace(/\{X\}/g,PASSENGERS[o].name); }
+ else { const L=P[personaMood(id)]||P.say; if(!L||!L.length) return; txt=L[Math.floor(Math.random()*L.length)]; }
+ PSN.last=now; const b=skitBubble([el],txt,/^（/.test(txt)); try{ BL.push(id,txt); }catch(e){}
+ setTimeout(()=>{ b.classList.remove('on'); setTimeout(()=>b.remove(),400); },2800+txt.length*55);
+}catch(e){} },4000);
+/* 2) 難相處的乘客：偶爾不想理你（每一站最多一次）。有故事要說、有請求、要道別、是目前目標要找的，不會拒絕 */
+{ const tk=talk; talk=function(id,next){ try{ const P=persona(id), s=state.passengers[id];
+  if(P&&P.hard&&P.no&&s&&s.talks>=1){ const key=id+'@'+state.journeyCount+':'+state.currentLocation;
+   const busy=(typeof goalTargets==='function'&&goalTargets().some(h=>h.id==='hab-p-'+id||h.id==='rm-p-'+id))||(typeof byeOn==='function'&&byeOn(id))||(typeof reqOf==='function'&&reqOf(id))||(()=>{ try{ const c=chapOn()&&chapCur(); return !!(c&&CHAP[c-1]&&CHAP[c-1].hero===id); }catch(e){ return false; } })();
+   const bad=(s.trust||0)<=2?.4:.2;
+   if(!busy&&!PSN.nope[key]&&Math.random()<bad){ PSN.nope[key]=1; const line=P.no[Math.floor(Math.random()*P.no.length)];
+    return dialogue(id,[line],null,()=>{ tipOnce('t_hardpax',`${PASSENGERS[id].name}的脾氣比較難捉摸。過一會兒再來找牠吧`); render(); next&&next(); }); } } }catch(e){}
+  return tk.apply(this,arguments); }; }
+/* 3) 聊過的乘客，平常的閒話也帶著牠的個性 */
+{ const il=idleLine; idleLine=function(id){ const P=persona(id); if(P&&Math.random()<.55){ const L=P[personaMood(id)]||P.say; if(L&&L.length) return L[Math.floor(Math.random()*L.length)]; } return il.apply(this,arguments); }; }
+
+/* 4) 乘客名冊：聊過一次以後，卡片上看得到牠的個性 */
+{ const rl=relLine; relLine=function(id){ const r=rl.apply(this,arguments); try{ const P=persona(id), s=state.passengers[id]; if(!P||!P.tag||!s||!(s.talks>=1)) return r;
+   const [g,b]=P.tag.split('／'); return `<small class="pxk-psn">${P.hard?'<span class="ph">難相處</span>':''}<span class="pg">${g}</span>${b?`<span class="pb">${b}</span>`:''}</small>`+r; }catch(e){ return r; } }; }
+{ const st=document.createElement('style'); st.textContent=`.pxk-psn{display:flex;flex-direction:column;gap:1px;font-size:11px;line-height:1.35;margin-top:3px;text-align:center}.pxk-psn .pg{color:#f3e6c4}.pxk-psn .pb{color:#c9b6d8;opacity:.9}.pxk-psn .ph{align-self:center;font-size:10px;padding:0 6px;border-radius:8px;background:rgba(220,120,100,.25);color:#ffb9a6;margin-bottom:1px}`; document.head.appendChild(st); }
+
+
+/* 2026-12-16：頭上的對話泡泡保險——小劇場被打斷時，泡泡會一直留在畫面上（例如「不知道從哪裡，傳來一小段音樂盒的聲音」）；超過 15 秒的就收掉，換車廂、打開視窗也收掉 */
+{ const born=new WeakMap(); setInterval(()=>{ try{ const now=Date.now(), block=!!document.querySelector('#layer .dlg,#layer .cine,#layer .ov:not(.closing)');
+  document.querySelectorAll('.skitb').forEach(b=>{ if(!born.has(b)) born.set(b,now); if(now-born.get(b)>15000||block){ b.classList.remove('on'); setTimeout(()=>b.remove(),400); } }); }catch(e){} },1000);
+  const rd=render; render=function(){ const sc=(()=>{ try{ return HS_SCENE(); }catch(e){ return ''; } })(); const r=rd.apply(this,arguments); try{ if(render._sc!==undefined&&render._sc!==sc) document.querySelectorAll('.skitb').forEach(b=>b.remove()); render._sc=sc; }catch(e){} return r; }; }
 
 </script>
